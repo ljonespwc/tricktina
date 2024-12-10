@@ -150,3 +150,4 @@ def get_leaderboard():
     } for idx, (player, wins) in enumerate(leaderboard)]
     
     return jsonify(leaderboard_data)
+#test
