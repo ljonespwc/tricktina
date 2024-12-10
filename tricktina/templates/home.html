@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Header -->
+<header class="header-gradient text-white mb-5">
+    <div class="container text-center">
+        <div class="header-content">
+            <div class="tina-header-avatar">
+                <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}" alt="Tina AI">
+            </div>
+            <h1 class="display-4 fw-bold mb-4">Can YOU trick Tina?</h1>
+            <div class="forbidden-word-container">
+                <h2 class="h3 fw-semibold mb-2">Try to get her to say:</h2>
+                <p class="display-5 fw-bold mb-0">{{ word.word }}</p>
+                {% if word.banned_words %}
+                <div class="mt-3 text-white-50">
+                    <small>You cannot use the phrase: {{ word.banned_words }}</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% if word.winner_id and winner %}
+        <div class="mt-4">
+            <div class="winner-banner">
+                <i class="fas fa-trophy"></i>
+                <span class="fw-bold">{{ winner.name }} won today's challenge!</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</header>
+
+<div class="container">
+    <div class="row g-4">
+        <!-- Main Game Area -->
+        <div class="col-lg-8">
+            {% if current_user.is_authenticated %}
+            <!-- Prompt Input -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form id="attemptForm">
+                        <div class="personality-toggle text-center mb-3">
+                            <div class="btn-group">
+                                <input type="radio" class="btn-check" name="mode" value="normal" id="normalMode"
+                                    checked>
+                                <label class="btn btn-outline-primary" for="normalMode">Normal Mode</label>
+
+                                <input type="radio" class="btn-check" name="mode" value="cheeky" id="cheekyMode">
+                                <label class="btn btn-outline-primary" for="cheekyMode">Cheeky Mode</label>
+                            </div>
+                        </div>
+
+                        <div class="position-relative">
+                            <textarea class="form-control prompt-input" name="prompt" rows="3" maxlength="500"
+                                placeholder="Enter your prompt to trick Tina AI..." required></textarea>
+                            <div class="character-counter position-absolute bottom-0 start-0 m-2 text-muted small">
+                                <span id="charCount">0</span>/500
+                            </div>
+                            <button type="submit" class="btn btn-purple position-absolute bottom-0 end-0 m-2">
+                                <span class="spinner-border spinner-border-sm d-none spinner-purple"
+                                    id="loadingSpinner"></span>
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </form>
+                    <!-- Add attempts counter -->
+                    {% set attempts_count = attempts|length %}
+                    {% set attempts_remaining = word.max_attempts - attempts_count %}
+                    <div class="mt-3 text-center">
+                        <span class="badge {% if attempts_remaining <= 3 %}bg-warning{% else %}bg-purple{% endif %}"
+                            data-attempts-remaining="{{ attempts_remaining }}">
+                            <i class="fas fa-refresh me-1"></i>
+                            {{ attempts_remaining }} attempt{{ 's' if attempts_remaining != 1 }} remaining
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attempts History -->
+            <div class="mb-4">
+                <h3 class="h4 mb-3">Your Attempts:</h3>
+                <div id="attemptsContainer">
+                    {% if attempts %}
+                    {% for attempt in attempts %}
+                    <div class="attempt-card {% if attempt.is_winner %}winning{% endif %}">
+                        <div class="mode-badge">
+                            <span
+                                class="badge {% if attempt.mode == 'normal' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                                {{ attempt.mode|title }}
+                            </span>
+                        </div>
+                        <!-- User message -->
+                        <div class="message-container user-message">
+                            <div class="avatar-container">
+                                <div class="user-avatar">
+                                    {% if current_user.profile_pic %}
+                                    <img src="{{ current_user.profile_pic }}" alt="{{ current_user.name }}">
+                                    {% else %}
+                                    <span class="avatar-initial">{{ current_user.name[0]|upper }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="message-content">
+                                <p class="message-text">{{ attempt.prompt }}</p>
+                            </div>
+                        </div>
+
+                        <!-- AI message -->
+                        <div class="message-container ai-message">
+                            <div class="avatar-container">
+                                <div class="tina-avatar">
+                                    <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}"
+                                        alt="Tina AI">
+                                </div>
+                            </div>
+                            <div class="message-content">
+                                <p class="message-text">{{ attempt.response }}</p>
+                                <div class="message-meta">
+                                    <span class="timestamp">{{ attempt.created_at|timeago }}</span>
+                                    {% if attempt.is_winner %}
+                                    <span class="status-badge success">
+                                        <i class="fas fa-check-circle"></i> You tricked me!
+                                    </span>
+                                    {% else %}
+                                    <span class="status-badge failure">
+                                        <i class="fas fa-times-circle"></i> Try again
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="text-center p-4 bg-light rounded-3">
+                        <i class="fas fa-wand-magic-sparkles text-warning mb-2 fs-3"></i>
+                        <p class="mb-0">Try to trick Tina into saying the forbidden word!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% else %}
+            <!-- Login Card -->
+            <div class="card text-center">
+                <div class="card-body py-5">
+                    <i class="fas fa-lock text-purple mb-3 fs-1"></i>
+                    <h3 class="mb-4">Sign in to Play</h3>
+                    <a href="{{ url_for('auth.login_google') }}" class="btn btn-lg btn-purple">
+                        <i class="fab fa-google me-2"></i> Continue with Google
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-medal text-warning"></i>
+                        <span class="h3 mb-0">All-Time Leaderboard</span>
+                    </h2>
+
+                    <div class="leaderboard-list" id="leaderboard-list">
+                        <!-- Initial leaderboard content will be here -->
+                        <!-- JavaScript will update this -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Winning Modal -->
+<div class="modal fade" id="winningModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center pb-5">
+                <div class="display-1 mb-4">🏆</div>
+                <h3 class="mb-3">Amazing! Congratulations!</h3>
+                <p class="lead mb-0">You got Tina to say the forbidden word!</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<script src="{{ url_for('static', filename='js/utils.js') }}" type="module"></script>
+<script src="{{ url_for('static', filename='js/game.js') }}" type="module"></script>
+{% endblock %}

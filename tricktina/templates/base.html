@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trick Tina{% block title %}{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    {% block styles %}
+        <style>
+            /* Variables */
+            :root {
+                --purple-primary: #7c3aed;
+                --purple-dark: #6d28d9;
+                --gray-light: #f3f4f6;
+                --gray-lighter: #f9fafb;
+                --gray-text: #374151;
+                --gray-text-dark: #1f2937;
+                --success: #10b981;
+                --danger: #dc2626;
+                --warning: #fbbf24;
+            }
+
+            /* Global styles */
+            body {
+                background-color: var(--gray-light);
+            }
+
+            /* Header */
+            .header-gradient {
+                background: linear-gradient(to right, var(--purple-primary), #2563eb);
+                padding: 2rem 0;
+            }
+
+            .forbidden-word-container {
+                background-color: rgba(255, 255, 255, 0.1);
+                backdrop-filter: blur(8px);
+                border-radius: 0.5rem;
+                padding: 1rem 2rem;
+                display: inline-block;
+            }
+
+            .header-content {
+                position: relative;
+                text-align: center;
+            }
+
+            .tina-header-avatar {
+                width: 120px;
+                height: 120px;
+                margin: 0 auto 1.5rem;
+                border-radius: 50%;
+                overflow: hidden;
+                border: 4px solid rgba(255, 255, 255, 0.2);
+                box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            }
+
+            .tina-header-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+            /* Cards and Inputs */
+            .card {
+                border: none;
+                border-radius: 0.75rem;
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            }
+
+            .prompt-input {
+                border: 2px solid #e5e7eb;
+                border-radius: 0.5rem;
+                transition: all 0.2s;
+            }
+
+            .prompt-input:focus {
+                border-color: var(--purple-primary);
+                box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.1);
+            }
+
+            .character-counter {
+                font-size: 0.875rem;
+                color: #6c757d;
+                background: rgba(255, 255, 255, 0.9);
+                padding: 2px 6px;
+                border-radius: 4px;
+            }
+
+            /* Personality Toggle */
+            .personality-toggle .btn {
+                border-radius: 9999px;
+                transition: all 0.2s;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.5rem 1rem;
+                border-color: var(--purple-primary);
+                color: var(--purple-primary);
+            }
+
+            .personality-toggle .btn-check:checked+.btn-outline-primary {
+                background-color: var(--purple-primary);
+                border-color: var(--purple-primary);
+                color: white;
+            }
+
+            .personality-toggle .btn:hover {
+                background-color: var(--purple-primary);
+                border-color: var(--purple-primary);
+                color: white;
+            }
+
+            /* Message Containers */
+            .attempt-card {
+                background: white;
+                border-radius: 0.75rem;
+                padding: 1rem;
+                margin-bottom: 1rem;
+                position: relative;  /* Added for mode badge positioning */
+            }
+
+            .attempt-card.winning {
+                border-left: 3px solid var(--success);
+            }
+
+            .message-container {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 8px 0;
+                position: relative;  /* Add this */
+                padding-right: 45px;  /* Add this to create space for badge */
+            }
+
+            .message-content {
+                flex-grow: 1;
+                min-width: 0;
+                padding-right: 8px;
+            }
+
+            /* Mode Badge */
+            .mode-badge {
+                position: absolute;
+                top: 12px;
+                right: 10px;  /* Increased from 10px */
+                z-index: 1;
+            }
+
+            .mode-badge .badge {
+                font-size: 0.75rem;
+                padding: 0.35em 0.65em;
+                border-radius: 12px;
+            }
+
+            .mode-badge .badge.bg-primary {
+                background-color: var(--purple-primary) !important;
+            }
+
+            .mode-badge .badge.bg-warning {
+                background-color: var(--warning) !important;
+            }
+
+            /* Message Text Styles */
+            .user-message .message-text {
+                font-size: 1.1rem;
+                font-weight: 500;
+                color: var(--gray-text-dark);
+            }
+
+            .ai-message .message-text {
+                font-size: 1rem;
+                font-weight: 400;
+                color: var(--gray-text);
+            }
+
+            .message-text {
+                margin: 0;
+                line-height: 1.5;
+            }
+
+            .message-meta {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-top: 8px;
+                font-size: 0.875rem;
+            }
+
+            /* Avatars */
+            .avatar-container {
+                flex-shrink: 0;
+            }
+
+            .user-avatar,
+            .tina-avatar {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden; /* Added for image containment */
+            }
+
+            .user-avatar {
+                background-color: var(--gray-light);
+                color: var(--purple-primary); /* For the initial letter */
+                font-weight: 500;
+                font-size: 1.2rem;
+            }
+
+            .avatar-initial {
+                line-height: 1;
+                text-transform: uppercase;
+            }
+
+            .user-avatar img,
+            .tina-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+            /* Leaderboard */
+            .leaderboard-item {
+                background-color: var(--gray-lighter);
+                border-radius: 0.5rem;
+                padding: 0.75rem;
+                margin-bottom: 0.5rem;
+                transition: all 0.2s;
+            }
+
+            .leaderboard-item:hover {
+                background-color: var(--gray-light);
+            }
+
+            /* Status Badges */
+            .status-badge {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                font-weight: 500;
+            }
+
+            .status-badge.success {
+                color: var(--success);
+            }
+
+            .status-badge.failure {
+                color: var(--danger);
+            }
+
+            /* Winner Banner */
+            .winner-banner {
+                animation: bounce 2s infinite;
+                background-color: var(--warning);
+                color: black;
+                border-radius: 9999px;
+                padding: 0.5rem 1.5rem;
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            @keyframes highlightFade {
+                0% { 
+                    background-color: rgba(124, 58, 237, 0.1);
+                    border-left: 3px solid var(--purple-primary);
+                }
+                100% { 
+                    background-color: transparent;
+                    border-left: none;
+                }
+            }
+
+            .highlight-new {
+                animation: highlightFade 3s ease-out forwards;
+            }
+
+            @keyframes bounce {
+
+                0%,
+                100% {
+                    transform: translateY(0);
+                }
+
+                50% {
+                    transform: translateY(-10px);
+                }
+            }
+
+            /* Utilities */
+            .spinner-purple,
+            .text-purple {
+                color: var(--purple-primary);
+            }
+
+            .bg-purple {
+                background-color: var(--purple-primary);
+            }
+
+            .btn-purple {
+                background-color: var(--purple-primary);
+                color: white;
+            }
+
+            .btn-purple:hover {
+                background-color: var(--purple-dark);
+                color: white;
+            }
+        </style>
+    {% endblock %}
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('main.home') }}">Home</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if current_user.is_authenticated %}
+                    {% if current_user.role == 'admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('main.admin_dashboard') }}">Admin</a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.logout') }}">Logout</a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.login_google') }}">Login</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <!-- Core JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Additional Scripts -->
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

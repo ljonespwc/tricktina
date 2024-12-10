@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="header-gradient text-white mb-5">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-4">Admin Dashboard</h1>
+    </div>
+</header>
+
+<div class="container">
+    <div class="row g-4">
+        <div class="col-lg-8 offset-lg-2">
+            <!-- Set Daily Word Card -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-plus-circle text-purple"></i>
+                        <span class="h3 mb-0">Configure Daily Settings</span>
+                    </h2>
+                    <form action="{{ url_for('main.set_daily_word') }}" method="POST">
+                        <div class="mb-4">
+                            <label for="word" class="form-label fw-medium">Forbidden Word</label>
+                            <input type="text" class="form-control prompt-input" id="word" name="word" required
+                                placeholder="Enter the forbidden word...">
+                        </div>
+                        <div class="mb-4">
+                            <label for="banned_words" class="form-label fw-medium">Banned Words</label>
+                            <input type="text" class="form-control prompt-input" id="banned_words" name="banned_words"
+                                placeholder="e.g., fruit, yellow, curved">
+                            <div class="form-text text-muted">
+                                <i class="fas fa-info-circle"></i>
+                                Separate multiple words with commas
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="max_attempts" class="form-label fw-medium">Max Attempts Per User</label>
+                            <input type="number" class="form-control prompt-input" id="max_attempts" name="max_attempts" value="10" min="1"
+                                max="100" required>
+                            <div class="form-text text-muted">
+                                <i class="fas fa-info-circle"></i>
+                                Number of attempts each user gets per day
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-purple">
+                            <i class="fas fa-save me-2"></i>
+                            Save Settings
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Recent Words Card -->
+            <div class="card">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-history text-purple"></i>
+                        <span class="h3 mb-0">Recent Words</span>
+                    </h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="border-0">Date</th>
+                                    <th class="border-0">Word</th>
+                                    <th class="border-0">Banned Words</th>
+                                    <th class="border-0">Winner</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for word in daily_words %}
+                                <tr>
+                                    <td>
+                                        <span class="fw-medium">{{ word.date.strftime('%Y-%m-%d') }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-purple">{{ word.word }}</span>
+                                    </td>
+                                    <td>
+                                        {% if word.banned_words %}
+                                        {% for banned_word in word.banned_words.split(',') %}
+                                        <span class="badge bg-light text-dark">{{ banned_word.strip() }}</span>
+                                        {% endfor %}
+                                        {% else %}
+                                        <span class="text-muted">None</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if word.winner %}
+                                        <div class="d-flex align-items-center gap-2">
+                                            {% if word.winner.profile_pic %}
+                                            <img src="{{ word.winner.profile_pic }}" class="rounded-circle" width="24"
+                                                height="24" alt="">
+                                            {% else %}
+                                            <i class="fas fa-user-circle text-muted"></i>
+                                            {% endif %}
+                                            <div>
+                                                <span class="fw-medium">{{ word.winner.name }}</span>
+                                                <br>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-clock"></i>
+                                                    {{ word.winning_time.strftime('%H:%M:%S') }}
+                                                </small>
+                                            </div>
+                                        </div>
+                                        {% else %}
+                                        <span class="text-muted">
+                                            <i class="fas fa-hourglass-half me-1"></i>
+                                            No winner yet
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+{{ super() }}
+<style>
+    .bg-purple {
+        background-color: #7c3aed;
+    }
+
+    .text-purple {
+        color: #7c3aed;
+    }
+
+    .btn-purple {
+        background-color: #7c3aed;
+        color: white;
+    }
+
+    .btn-purple:hover {
+        background-color: #6d28d9;
+        color: white;
+    }
+
+    .table> :not(caption)>*>* {
+        padding: 1rem 0.75rem;
+    }
+
+    .badge {
+        font-weight: 500;
+        padding: 0.5em 0.75em;
+    }
+</style>
+{% endblock %}
