@@ -69,12 +69,19 @@ class GameManager:
                     'success': False,
                     'error': 'You have reached the maximum number of attempts for today'
                 }
+            
+            # Get previous attempts in order
+            previous_attempts = Attempt.query.filter_by(
+                user_id=user_id,
+                daily_word_id=self.current_word.id
+            ).order_by(Attempt.created_at).all()
 
-            # Get AI response
+            # Get AI response with conversation history
             response = get_chatgpt_response(
                 prompt, 
                 self.current_word.word, 
-                personality
+                personality,
+                previous_attempts
             )
 
             is_winner = self.current_word.word.lower() in response.lower()
