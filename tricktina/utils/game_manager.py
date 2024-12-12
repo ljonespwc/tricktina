@@ -92,11 +92,15 @@ class GameManager:
             ).order_by(Attempt.created_at).all()
 
             # Get AI response with conversation history
+            user = User.query.get(user_id)
+            user_name = user.name.split()[0] if user and user.name else None
+            
             response = get_chatgpt_response(
                 prompt, 
                 self.current_word.word, 
                 personality,
-                previous_attempts
+                previous_attempts,
+                user_name
             )
 
             is_winner = self.current_word.word.lower() in response.lower()

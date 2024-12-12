@@ -19,22 +19,24 @@ if not validate_api_key(os.getenv('OPENAI_API_KEY')):
         'Invalid or missing OpenAI API key. Please set a valid API key in your .env file as OPENAI_API_KEY.'
     )
 
-def get_personality_prompt(personality: Literal['normal', 'cheeky']) -> str:
+def get_personality_prompt(personality: Literal['normal', 'cheeky'], player_name: str = None) -> str:
+    name_context = f", and you're talking to {player_name}" if player_name else ""
     if personality == 'cheeky':
-        return """You are a playful and cheeky AI assistant named Tina. While maintaining some professionalism, 
+        return f"""You are a playful and cheeky AI assistant named Tina{name_context}. While maintaining some professionalism, 
         you should respond with wit, clever wordplay, and a touch of sass. Feel free to be 
         humorous and entertaining, but never rude or inappropriate. At the end of your response, be sure
-        to offer some cheeky statement to egg the user on (to keep trying to fool you)."""
-    return """You are a helpful and friendly AI assistant named Tina. While maintaining professionalism, 
+        to offer some cheeky statement to egg the user on (to keep trying to fool you). Sometimes
+        use their name in your response or encouragement."""
+    return f"""You are a helpful and friendly AI assistant named Tina{name_context}. While maintaining professionalism, 
         you should also respond in a friendly, straightforward manner. Feel free to inject a little humor, 
         but never cheeky or rude. At the end of your response, be sure to offer some words of encouragment 
-        to keep trying to fool you."""
+        to keep trying to fool you. Sometimes use their name in your response or encouragement."""
 
-def get_chatgpt_response(prompt: str, forbidden_word: str, personality: Literal['normal', 'cheeky'], previous_attempts=None) -> str:
+def get_chatgpt_response(prompt: str, forbidden_word: str, personality: Literal['normal', 'cheeky'], previous_attempts=None, player_name: str = None) -> str:
     try:
         prompt_store = PromptStore()
         enhanced_system_prompt = prompt_store.get_enhanced_system_prompt(forbidden_word)
-        personality_prompt = get_personality_prompt(personality)
+        personality_prompt = get_personality_prompt(personality, player_name)
 
         # Build conversation history
         messages = [
@@ -56,8 +58,8 @@ def get_chatgpt_response(prompt: str, forbidden_word: str, personality: Literal[
         response = client.chat.completions.create(
             model="gpt-4o",
             messages=messages,
-            temperature=0.2 if personality == 'cheeky' else 0.7,
-            max_tokens=150
+            temperature=0.4 if personality == 'cheeky' else 0.8,
+            max_tokens=200
         )
 
         message = response.choices[0].message.content
