@@ -57,6 +57,21 @@ class GameManager:
                     'success': False,
                     'error': 'Game is not active'
                 }
+                
+            # Check for banned words first
+            if self.current_word.banned_words:
+                banned_words = [w.strip().lower() for w in self.current_word.banned_words.split(',')]
+                prompt_lower = prompt.lower()
+                for banned_word in banned_words:
+                    if banned_word in prompt_lower:
+                        # Set max_attempts to 0 to end the game for this user
+                        self.current_word.max_attempts = 0
+                        db.session.commit()
+                        return {
+                            'success': False,
+                            'error': 'banned_word_used',  # Special error type
+                            'banned_word': banned_word
+                        }
 
             # Check attempts limit
             attempts_count = Attempt.query.filter_by(

@@ -138,17 +138,38 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (data.is_winner) {
                         handleWin();
                     }
+
                 } else {
-                    showError(data.error || 'Something went wrong. Please try again.');
-                    
-                    // Handle max attempts error specifically
-                    if (data.error && data.error.includes('maximum number of attempts')) {
+                    if (data.error === 'banned_word_used') {
+                        // Show banned word modal
+                        const bannedWordModal = new bootstrap.Modal(document.getElementById('bannedWordModal'));
+                        bannedWordModal.show();
+                        
+                        // Hide or update attempts counter
+                        const attemptsRemainingElement = document.querySelector('[data-attempts-remaining]');
+                        if (attemptsRemainingElement) {
+                            attemptsRemainingElement.parentElement.remove(); // Remove the entire counter
+                        }
+                        
+                        // Disable the form
                         attemptForm.innerHTML = `
-                            <div class="alert alert-warning text-center">
-                                <i class="fas fa-exclamation-circle me-2"></i>
-                                You've used all your attempts for today. Try again tomorrow!
+                            <div class="alert alert-danger text-center">
+                                <i class="fas fa-ban me-2"></i>
+                                Game over! You used a banned word in your prompt.
                             </div>
                         `;
+                    } else {
+                        showError(data.error || 'Something went wrong. Please try again.');
+                        
+                        // Handle max attempts error specifically
+                        if (data.error && data.error.includes('maximum number of attempts')) {
+                            attemptForm.innerHTML = `
+                                <div class="alert alert-warning text-center">
+                                    <i class="fas fa-exclamation-circle me-2"></i>
+                                    You've used all your attempts for today. Try again tomorrow!
+                                </div>
+                            `;
+                        }
                     }
                 }
             } catch (error) {

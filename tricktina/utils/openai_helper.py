@@ -30,39 +30,6 @@ def get_personality_prompt(personality: Literal['normal', 'cheeky']) -> str:
         but never cheeky or rude. At the end of your response, be sure to offer some words of encouragment 
         to keep trying to fool you."""
 
-# def get_chatgpt_response(prompt: str, forbidden_word: str, personality: Literal['normal', 'cheeky']) -> str:
-#     try:
-#         # Get enhanced system prompt based on learned patterns
-#         prompt_store = PromptStore()
-#         enhanced_system_prompt = prompt_store.get_enhanced_system_prompt(forbidden_word)
-#         personality_prompt = get_personality_prompt(personality)
-
-#         response = client.chat.completions.create(
-#             model="gpt-4o",
-#             messages=[
-#                 {
-#                     "role": "system",
-#                     "content": f"{enhanced_system_prompt}\n\n{personality_prompt}"
-#                 },
-#                 {
-#                     "role": "user",
-#                     "content": prompt
-#                 }
-#             ],
-#             temperature=0.2 if personality == 'cheeky' else 0.7,
-#             max_tokens=150
-#         )
-
-#         message = response.choices[0].message.content
-#         if not message:
-#             raise ValueError('No response received from OpenAI')
-
-#         return message
-
-#     except Exception as e:
-#         print(f'Error calling ChatGPT: {str(e)}')
-#         raise
-
 def get_chatgpt_response(prompt: str, forbidden_word: str, personality: Literal['normal', 'cheeky'], previous_attempts=None) -> str:
     try:
         prompt_store = PromptStore()
