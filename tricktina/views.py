@@ -45,31 +45,75 @@ def home():
                          leaderboard=leaderboard)
 
 
+# @bp.route('/attempt', methods=['POST'])
+# @login_required
+# def make_attempt():
+#     prompt = request.form.get('prompt')
+#     mode = request.form.get('mode', 'normal')
+    
+#     if not prompt:
+#         return jsonify({
+#             'success': False,
+#             'error': 'Prompt is required'
+#         }), 400
+    
+#     result = game_manager.submit_attempt(
+#         user_id=current_user.id,
+#         prompt=prompt,
+#         personality=mode
+#     )
+    
+#     result['user'] = {
+#         'name': current_user.name,
+#         'initial': current_user.name[0].upper() if current_user.name else '?',
+#         'profile_pic': current_user.profile_pic
+#     }
+    
+#     return jsonify(result)
+
+
 @bp.route('/attempt', methods=['POST'])
 @login_required
 def make_attempt():
+    print("Attempt received")
     prompt = request.form.get('prompt')
     mode = request.form.get('mode', 'normal')
     
+    print(f"Prompt: {prompt}")
+    print(f"Mode: {mode}")
+    
     if not prompt:
+        print("No prompt provided")
         return jsonify({
             'success': False,
             'error': 'Prompt is required'
         }), 400
     
-    result = game_manager.submit_attempt(
-        user_id=current_user.id,
-        prompt=prompt,
-        personality=mode
-    )
-    
-    result['user'] = {
-        'name': current_user.name,
-        'initial': current_user.name[0].upper() if current_user.name else '?',
-        'profile_pic': current_user.profile_pic
-    }
-    
-    return jsonify(result)
+    try:
+        print("About to call game_manager.submit_attempt")
+        result = game_manager.submit_attempt(
+            user_id=current_user.id,
+            prompt=prompt,
+            personality=mode
+        )
+        print(f"Game manager result: {result}")  # Add this
+        
+        result['user'] = {
+            'name': current_user.name,
+            'initial': current_user.name[0].upper() if current_user.name else '?',
+            'profile_pic': current_user.profile_pic
+        }
+        print(f"Final response: {result}")  # Add this
+        
+        return jsonify(result)
+    except Exception as e:
+        print(f"Error in make_attempt: {str(e)}")
+        import traceback
+        print(traceback.format_exc())  # Add full traceback
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
 
 
 @bp.route('/admin')

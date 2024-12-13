@@ -4,6 +4,7 @@ from flask_login import LoginManager
 from authlib.integrations.flask_client import OAuth
 from flask_migrate import Migrate
 from .config import Config
+from .extensions import db, login_manager, oauth, migrate, mail
 
 # Initialize Flask extensions
 db = SQLAlchemy()
@@ -21,6 +22,7 @@ def create_app(config_class=Config):
     login_manager.login_view = 'auth.login'
     oauth.init_app(app)
     migrate.init_app(app, db)
+    mail.init_app(app)
 
     # Register blueprints
     from .views import bp as main_bp

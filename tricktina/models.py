@@ -40,3 +40,13 @@ class Attempt(db.Model):
     is_winner = db.Column(db.Boolean, default=False)
     mode = db.Column(db.String(20), default='normal')  # 'normal' or 'cheeky'
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
+    
+class MagicLink(db.Model):
+    __tablename__ = 'magic_links'
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(100), nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    token = db.Column(db.String(64), nullable=False, unique=True)
+    expiry = db.Column(DateTime, nullable=False)
+    used = db.Column(db.Boolean, default=False)
+    created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
