@@ -192,22 +192,158 @@ def logout():
     session.clear()  # Clear all session data
     return redirect(url_for('main.home'))
 
+# @bp.route('/request-magic-link', methods=['POST'])
+# def request_magic_link():
+#     email = request.form.get('email')
+#     name = request.form.get('name')
+    
+#     # Generate a secure token that expires in 15 minutes
+#     token = token_urlsafe(32)
+#     expiry = datetime.utcnow() + timedelta(minutes=15)
+    
+#     # Store or update magic link request
+#     magic_link = MagicLink.query.filter_by(email=email).first()
+#     if magic_link:
+#         magic_link.token = token
+#         magic_link.expiry = expiry
+#         magic_link.name = name
+#     else:
+#         magic_link = MagicLink(
+#             email=email,
+#             name=name,
+#             token=token,
+#             expiry=expiry
+#         )
+#         db.session.add(magic_link)
+    
+#     db.session.commit()
+    
+#     # Send magic link email
+#     login_url = url_for('auth.verify_magic_link', 
+#                        token=token, 
+#                        _external=True)
+    
+#     msg = Message(
+#         'Your Trick Tina Login Link',
+#         sender=('Trick Tina', 'noreply@tricktina.com'),
+#         recipients=[email]
+#     )
+#     msg.html = render_template(
+#         'email/magic_link.html',
+#         name=name,
+#         login_url=login_url
+#     )
+#     mail.send(msg)
+    
+#     flash('Check your email for a login link!', 'info')
+#     return redirect(url_for('main.home'))
+
+# @bp.route('/verify-magic-link/<token>')
+# def verify_magic_link(token):
+#     magic_link = MagicLink.query.filter(
+#         MagicLink.token == token,
+#         MagicLink.used == False,
+#         MagicLink.expiry > datetime.utcnow()
+#     ).first()
+    
+#     if not magic_link:
+#         flash('Invalid or expired login link', 'error')
+#         return redirect(url_for('main.home'))
+    
+#     # Create or get user
+#     user = User.query.filter_by(email=magic_link.email).first()
+#     if not user:
+#         user = User(
+#             id=str(uuid.uuid4()),
+#             name=magic_link.name,
+#             email=magic_link.email,
+#             auth_type='magic_link'
+#         )
+#         db.session.add(user)
+    
+#     # Mark link as used
+#     magic_link.used = True
+#     db.session.commit()
+    
+#     # Log user in
+#     login_user(user)
+#     return redirect(url_for('main.home'))
+
+@bp.route('/verify-magic-link/<token>')
+def verify_magic_link(token):
+    # Add debug logging
+    print(f"Verifying magic link with token: {token}")
+    
+    # Get the magic link with more detailed error checking
+    magic_link = MagicLink.query.filter_by(token=token).first()
+    
+    if not magic_link:
+        flash('Invalid login link', 'error')
+        return redirect(url_for('main.home'))
+    
+    # Check if already used
+    if magic_link.used:
+        flash('This login link has already been used', 'error')
+        return redirect(url_for('main.home'))
+    
+    # Check expiration with some buffer time (1 minute)
+    if magic_link.expiry < datetime.utcnow() - timedelta(minutes=1):
+        flash('This login link has expired', 'error')
+        return redirect(url_for('main.home'))
+    
+    try:
+        # Create or get user
+        user = User.query.filter_by(email=magic_link.email).first()
+        if not user:
+            user = User(
+                id=str(uuid.uuid4()),
+                name=magic_link.name,
+                email=magic_link.email,
+                auth_type='magic_link'
+            )
+            db.session.add(user)
+        
+        # Update user's last login
+        user.last_login = datetime.utcnow()
+        
+        # Mark link as used
+        magic_link.used = True
+        db.session.commit()
+        
+        # Log user in
+        login_user(user)
+        flash('Successfully logged in!', 'success')
+        return redirect(url_for('main.home'))
+        
+    except Exception as e:
+        print(f"Error during magic link verification: {str(e)}")
+        db.session.rollback()
+        flash('An error occurred during login. Please try again.', 'error')
+        return redirect(url_for('main.home'))
+
 @bp.route('/request-magic-link', methods=['POST'])
 def request_magic_link():
     email = request.form.get('email')
     name = request.form.get('name')
     
-    # Generate a secure token that expires in 15 minutes
-    token = token_urlsafe(32)
-    expiry = datetime.utcnow() + timedelta(minutes=15)
+    if not email or not name:
+        flash('Email and name are required', 'error')
+        return redirect(url_for('main.home'))
     
-    # Store or update magic link request
-    magic_link = MagicLink.query.filter_by(email=email).first()
-    if magic_link:
-        magic_link.token = token
-        magic_link.expiry = expiry
-        magic_link.name = name
-    else:
+    try:
+        # Generate a secure token that expires in 15 minutes
+        token = token_urlsafe(32)
+        expiry = datetime.utcnow() + timedelta(minutes=15)
+        
+        # Invalidate any existing unused links for this email
+        MagicLink.query.filter_by(
+            email=email,
+            used=False
+        ).update({
+            'used': True
+        })
+        
+        # Create new magic link
         magic_link = MagicLink(
             email=email,
             name=name,
@@ -215,56 +351,30 @@ def request_magic_link():
             expiry=expiry
         )
         db.session.add(magic_link)
-    
-    db.session.commit()
-    
-    # Send magic link email
-    login_url = url_for('auth.verify_magic_link', 
-                       token=token, 
-                       _external=True)
-    
-    msg = Message(
-        'Your Trick Tina Login Link',
-        sender=('Trick Tina', 'noreply@tricktina.com'),
-        recipients=[email]
-    )
-    msg.html = render_template(
-        'email/magic_link.html',
-        name=name,
-        login_url=login_url
-    )
-    mail.send(msg)
-    
-    flash('Check your email for a login link!', 'info')
-    return redirect(url_for('main.home'))
-
-@bp.route('/verify-magic-link/<token>')
-def verify_magic_link(token):
-    magic_link = MagicLink.query.filter(
-        MagicLink.token == token,
-        MagicLink.used == False,
-        MagicLink.expiry > datetime.utcnow()
-    ).first()
-    
-    if not magic_link:
-        flash('Invalid or expired login link', 'error')
-        return redirect(url_for('main.home'))
-    
-    # Create or get user
-    user = User.query.filter_by(email=magic_link.email).first()
-    if not user:
-        user = User(
-            id=str(uuid.uuid4()),
-            name=magic_link.name,
-            email=magic_link.email,
-            auth_type='magic_link'
+        db.session.commit()
+        
+        # Send magic link email
+        login_url = url_for('auth.verify_magic_link', 
+                           token=token, 
+                           _external=True)
+        
+        msg = Message(
+            'Your Trick Tina Login Link',
+            sender=('Trick Tina', 'noreply@tricktina.com'),
+            recipients=[email]
         )
-        db.session.add(user)
-    
-    # Mark link as used
-    magic_link.used = True
-    db.session.commit()
-    
-    # Log user in
-    login_user(user)
+        msg.html = render_template(
+            'email/magic_link.html',
+            name=name,
+            login_url=login_url
+        )
+        mail.send(msg)
+        
+        flash('Check your email for a login link!', 'info')
+        
+    except Exception as e:
+        print(f"Error generating magic link: {str(e)}")
+        db.session.rollback()
+        flash('An error occurred. Please try again.', 'error')
+        
     return redirect(url_for('main.home'))
