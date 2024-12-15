@@ -82,11 +82,27 @@ class GameManager:
         try:
             session = GameSession.query.get(session_id)
             category = Category.query.get(category_id)
+            game = Game.query.get(session.game_id)
             
-            if not session or not category:
+            if not session or not category or not game:
                 return {
                     'success': False,
-                    'error': 'Invalid session or category'
+                    'error': 'Invalid session, category, or game'
+                }
+
+            # Count existing attempts for this category
+            attempt_count = CategoryAttempt.query.filter_by(
+                session_id=session_id,
+                category_id=category_id
+            ).count()
+
+            # Check if max attempts reached before processing new attempt
+            if attempt_count >= game.max_attempts:
+                return {
+                    'success': True,
+                    'max_attempts_reached': True,
+                    'answer': category.answer,
+                    'category_id': category_id
                 }
 
             # Validate the answer
@@ -94,6 +110,9 @@ class GameManager:
             
             # Calculate points
             points = self._calculate_points(session, category, difficulty) if is_correct else 0
+
+            # Check if this attempt reaches max_attempts
+            max_attempts_reached = attempt_count + 1 >= game.max_attempts and not is_correct
 
             # Create attempt record
             attempt = CategoryAttempt(
@@ -104,6 +123,7 @@ class GameManager:
                 clue=clue,
                 is_correct=is_correct,
                 points_earned=points,
+                is_defeated=max_attempts_reached,
                 created_at=datetime.utcnow()
             )
             
@@ -129,7 +149,9 @@ class GameManager:
                 'guess': guess,
                 'difficulty': difficulty,
                 'formatted_time': timeago(attempt.created_at),
-                'points_earned': points
+                'points_earned': points,
+                'max_attempts_reached': max_attempts_reached,
+                'answer': category.answer if max_attempts_reached else None
             }
 
         except Exception as e:

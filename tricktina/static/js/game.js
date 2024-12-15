@@ -221,10 +221,49 @@ class GameManager {
         this.clueContainer.classList.add('d-none');
         this.difficultyButtons.forEach(btn => btn.checked = false);
 
-        // Handle correct guess
+        // Handle correct guess or max attempts reached
         if (data.is_correct) {
             this.handleCorrectGuess(data);
+        } else if (data.max_attempts_reached) {
+            this.handleMaxAttemptsReached(data);
         }
+    }
+
+    handleMaxAttemptsReached(data) {
+        // Update category card
+        const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
+        if (categoryCard) {
+            categoryCard.classList.remove('active');
+            categoryCard.classList.add('defeated');
+            
+            const badgeHtml = `
+                <span class="badge bg-danger">
+                    <i class="fas fa-times me-1"></i>Defeated
+                </span>
+            `;
+            categoryCard.querySelector('.card-body > div').insertAdjacentHTML('beforeend', badgeHtml);
+        }
+
+        // Show defeat modal
+        document.getElementById('correctAnswer').textContent = data.answer;
+        
+        // Create new modal instance instead of getting existing one
+        const modal = new bootstrap.Modal(document.getElementById('categoryDefeatModal'));
+        modal.show();
+        
+        // Set up refresh on modal close
+        document.getElementById('categoryDefeatModal').addEventListener('hidden.bs.modal', () => {
+            window.location.reload();
+        }, { once: true });
+
+        // Update progress
+        const progressBar = document.querySelector('.progress-bar');
+        const progressText = document.querySelector('.progress + p strong');
+        const currentProgress = parseInt(progressText.textContent.split('/')[0]) + 1;
+        const percentage = (currentProgress / 5) * 100;
+        
+        progressBar.style.width = `${percentage}%`;
+        progressText.textContent = `${currentProgress}/5`;
     }
 
     handleCorrectGuess(data) {
