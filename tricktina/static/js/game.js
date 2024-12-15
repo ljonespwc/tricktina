@@ -391,9 +391,8 @@ class GameManager {
         console.log('Creating attempt element with:', attempt);
         
         const div = document.createElement('div');
-        div.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : ''}`;
+        div.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : 'wrong'}`;
         
-        // For new attempts, use 'just now' if formatted_time isn't available yet
         const timeDisplay = attempt.formatted_time || 'just now';
         
         div.innerHTML = `
@@ -405,6 +404,7 @@ class GameManager {
                             ${attempt.difficulty.charAt(0).toUpperCase() + attempt.difficulty.slice(1)}
                         </span>
                         ${timeDisplay}
+                        ${!attempt.is_correct ? '<span class="try-again-label ms-2">Sorry, try again!</span>' : ''}
                     </p>
                 </div>
                 ${attempt.is_correct ? `

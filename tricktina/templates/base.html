@@ -321,6 +321,21 @@
                 }
             }
 
+            @keyframes wrongAnswerFade {
+                0% { background-color: rgba(220, 38, 38, 0.2); }
+                100% { background-color: white; }
+            }
+
+            .attempt-card.wrong {
+                animation: wrongAnswerFade 2s ease-out forwards;
+            }
+
+            .try-again-label {
+                color: var(--danger);
+                font-size: 0.875rem;
+                font-weight: 500;
+            }
+
             /* Utilities */
             .spinner-purple,
             .text-purple {
