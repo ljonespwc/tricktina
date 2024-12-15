@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="header-gradient text-white mb-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h2 mb-2">{{ game.subject.name }}</h1>
+                <p class="mb-0">
+                    <span class="badge bg-light text-dark me-2">
+                        <i class="fas fa-trophy me-1"></i>{{ session.total_points }} points
+                    </span>
+                    <span class="text-white-50">Started {{ session.started_at|timeago }}</span>
+                </p>
+            </div>
+            <div>
+                <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#shareModal">
+                    <i class="fas fa-share-alt me-2"></i>Share Game
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="container" data-game-id="{{ game.id }}">
+    <div class="row g-4">
+        <!-- Main Game Area -->
+        <div class="col-lg-8">
+            <!-- Categories Grid -->
+            <div class="categories-grid mb-4">
+                {% for category in game.categories %}
+                <div class="card category-card mb-3 {% if category.id in completed_categories %}complete{% endif %}"
+                    data-category-id="{{ category.id }}" role="button">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h3 class="h5 mb-0">{{ category.name }}</h3>
+                            {% if category.id in completed_categories %}
+                            <span class="badge bg-success">
+                                <i class="fas fa-check me-1"></i>Complete
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Game Form Section - Initially hidden -->
+            <div class="game-form-section d-none">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h3 class="h4 mb-4" id="activeCategoryName"></h3>
+
+                        <!-- Difficulty Selector -->
+                        <div class="difficulty-selector mb-4">
+                            <label class="form-label fw-medium">Select Difficulty</label>
+                            <div class="btn-group w-100">
+                                <input type="radio" class="btn-check" name="difficulty" value="easy"
+                                    id="difficultyEasy">
+                                <label class="btn btn-outline-success" for="difficultyEasy">
+                                    Easy (1x)
+                                </label>
+
+                                <input type="radio" class="btn-check" name="difficulty" value="medium"
+                                    id="difficultyMedium">
+                                <label class="btn btn-outline-warning" for="difficultyMedium">
+                                    Medium (2x)
+                                </label>
+
+                                <input type="radio" class="btn-check" name="difficulty" value="hard"
+                                    id="difficultyHard">
+                                <label class="btn btn-outline-danger" for="difficultyHard">
+                                    Hard (3x)
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Clue Display -->
+                        <div id="clueContainer" class="mb-4 d-none">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h4 class="h6 mb-2">Your Clue:</h4>
+                                    <p class="mb-0" id="clueText"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Guess Form -->
+                        <form id="guessForm">
+                            <input type="hidden" name="category_id" value="">
+                            <input type="hidden" name="session_id" value="{{ session.id }}">
+
+                            <div class="mb-3">
+                                <input type="text" class="form-control prompt-input" name="guess"
+                                    placeholder="Enter your answer..." required>
+                            </div>
+
+                            <div class="d-flex justify-content-between">
+                                <button type="submit" class="btn btn-purple">
+                                    <span class="spinner-border spinner-border-sm d-none" id="loadingSpinner"></span>
+                                    <i class="fas fa-paper-plane me-2"></i>Submit Answer
+                                </button>
+
+                                <button type="button" class="btn btn-outline-danger" id="giveUpBtn">
+                                    Give Up
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Attempts History -->
+                        <div class="attempts-history mt-4">
+                            <h4 class="h6 mb-3">Your Attempts:</h4>
+                            <div id="attemptsContainer">
+                                <!-- Attempts will be inserted here dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Game Progress -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="h4 mb-3">Progress</h3>
+                    <div class="progress mb-3" style="height: 10px;">
+                        <div class="progress-bar bg-purple" role="progressbar"
+                            style="width: {{ (completed_categories|length / 5) * 100 }}%">
+                        </div>
+                    </div>
+                    <p class="mb-0 text-center">
+                        <strong>{{ completed_categories|length }}/5</strong> categories complete
+                    </p>
+                </div>
+            </div>
+
+            <!-- Leaderboard -->
+            <div class="card" data-game-id="{{ game.id }}">
+                <div class="card-body">
+                    <h3 class="h4 mb-3">Game Leaderboard</h3>
+                    <div id="game-leaderboard" class="leaderboard-list">
+                        <!-- Initial server-rendered leaderboard -->
+                        {% for player, points in leaderboard %}
+                        <div class="leaderboard-item d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="fw-bold text-muted">#{{ loop.index }}</span>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if player.profile_pic %}
+                                    <img src="{{ player.profile_pic }}" class="rounded-circle" width="24" height="24" alt="">
+                                    {% else %}
+                                    <i class="fas fa-user-circle text-muted"></i>
+                                    {% endif %}
+                                    <span class="fw-medium">{{ player.name }}</span>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="fw-bold text-purple">{{ points }} points</span>
+                                {% if player.completed_at %}
+                                <br>
+                                <small class="text-muted">
+                                    {{ player.completed_at|timeago }}
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center text-muted p-4">
+                            <i class="fas fa-trophy mb-2 fs-3"></i>
+                            <p class="mb-0">No players yet!</p>
+                            <p class="small mb-0">Be the first to complete this game!</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Share This Game</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Share this game with friends:</p>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="shareLink"
+                        value="{{ url_for('main.play_game', game_id=game.id, _external=True) }}" readonly>
+                    <button class="btn btn-purple" id="copyLink">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Complete Modal -->
+<div class="modal fade" id="categoryCompleteModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="display-1 mb-3">🎉</div>
+                <h3 class="mb-3">Category Complete!</h3>
+                <p class="lead mb-4" id="pointsEarned"></p>
+                <button class="btn btn-purple" data-bs-dismiss="modal">Continue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Game Complete Modal -->
+<div class="modal fade" id="gameCompleteModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="display-1 mb-3">🏆</div>
+                <h3 class="mb-3">Game Complete!</h3>
+                <p class="lead mb-4">Total Score: <strong id="finalScore"></strong></p>
+                <a href="{{ url_for('main.home') }}" class="btn btn-purple">Play Another Game</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<script src="{{ url_for('static', filename='js/game.js') }}" type="module"></script>
+{% endblock %}

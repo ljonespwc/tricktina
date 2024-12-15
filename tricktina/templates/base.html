@@ -20,6 +20,12 @@
                 --success: #10b981;
                 --danger: #dc2626;
                 --warning: #fbbf24;
+                --difficulty-easy: #10b981;
+                --difficulty-medium: #f59e0b;
+                --difficulty-hard: #dc2626;
+                --category-complete: #10b981;
+                --category-active: #7c3aed;
+                --category-locked: #9ca3af;
             }
 
             /* Global styles */
@@ -31,14 +37,6 @@
             .header-gradient {
                 background: linear-gradient(to right, var(--purple-primary), #2563eb);
                 padding: 2rem 0;
-            }
-
-            .forbidden-word-container {
-                background-color: rgba(255, 255, 255, 0.1);
-                backdrop-filter: blur(8px);
-                border-radius: 0.5rem;
-                padding: 1rem 2rem;
-                display: inline-block;
             }
 
             .header-content {
@@ -86,30 +84,6 @@
                 background: rgba(255, 255, 255, 0.9);
                 padding: 2px 6px;
                 border-radius: 4px;
-            }
-
-            /* Personality Toggle */
-            .personality-toggle .btn {
-                border-radius: 9999px;
-                transition: all 0.2s;
-                display: flex;
-                align-items: center;
-                gap: 0.5rem;
-                padding: 0.5rem 1rem;
-                border-color: var(--purple-primary);
-                color: var(--purple-primary);
-            }
-
-            .personality-toggle .btn-check:checked+.btn-outline-primary {
-                background-color: var(--purple-primary);
-                border-color: var(--purple-primary);
-                color: white;
-            }
-
-            .personality-toggle .btn:hover {
-                background-color: var(--purple-primary);
-                border-color: var(--purple-primary);
-                color: white;
             }
 
             /* Message Containers */
@@ -252,16 +226,63 @@
                 color: var(--danger);
             }
 
-            /* Winner Banner */
-            .winner-banner {
-                animation: bounce 2s infinite;
-                background-color: var(--warning);
-                color: black;
-                border-radius: 9999px;
-                padding: 0.5rem 1.5rem;
-                display: inline-flex;
-                align-items: center;
+            /* Category Cards */
+            .category-card {
+                transition: all 0.2s;
+                cursor: pointer;
+            }
+
+            .category-card.complete {
+                border-left: 3px solid var(--category-complete);
+            }
+
+            .category-card:not(.complete) {
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+
+            .category-card:not(.complete):hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            }
+
+            .category-card.active {
+                border-left: 3px solid var(--purple-primary);
+            }
+
+            .category-card.locked {
+                opacity: 0.7;
+                cursor: not-allowed;
+            }
+
+            .game-form-section {
+                transition: all 0.3s ease-in-out;
+            }
+
+            .game-form-section.d-none {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            .game-form-section:not(.d-none) {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            /* Difficulty Selector */
+            .difficulty-selector {
+                display: flex;
                 gap: 0.5rem;
+                margin: 1rem 0;
+            }
+
+            .difficulty-btn {
+                border-radius: 9999px;
+                padding: 0.5rem 1rem;
+            }
+
+            .difficulty-btn.easy {
+                background-color: var(--difficulty-easy);
             }
 
             @keyframes highlightFade {
@@ -330,6 +351,9 @@
                     </li>
                     {% endif %}
                     <li class="nav-item">
+                        <!-- Navigation items will go here for My Games -->
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('auth.logout') }}">Logout</a>
                     </li>
                     {% else %}
@@ -357,6 +381,7 @@
 
     <!-- Core JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
 
     <!-- Additional Scripts -->
     {% block scripts %}{% endblock %}

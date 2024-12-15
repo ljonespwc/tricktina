@@ -10,104 +10,148 @@
 <div class="container">
     <div class="row g-4">
         <div class="col-lg-8 offset-lg-2">
-            <!-- Set Daily Word Card -->
+            <!-- Add Subject Card -->
             <div class="card mb-4">
                 <div class="card-body p-4">
                     <h2 class="d-flex align-items-center gap-2 mb-4">
                         <i class="fas fa-plus-circle text-purple"></i>
-                        <span class="h3 mb-0">Configure Daily Settings</span>
+                        <span class="h3 mb-0">Add New Subject</span>
                     </h2>
-                    <form action="{{ url_for('main.set_daily_word') }}" method="POST">
+                    <form action="{{ url_for('main.add_subject') }}" method="POST">
                         <div class="mb-4">
-                            <label for="word" class="form-label fw-medium">Forbidden Word</label>
-                            <input type="text" class="form-control prompt-input" id="word" name="word" required
-                                placeholder="Enter the forbidden word...">
+                            <label for="name" class="form-label fw-medium">Subject Name</label>
+                            <input type="text" class="form-control prompt-input" id="name" name="name" required
+                                placeholder="e.g., Classic Movies, World History, Pop Music...">
                         </div>
                         <div class="mb-4">
-                            <label for="banned_words" class="form-label fw-medium">Banned Words</label>
-                            <input type="text" class="form-control prompt-input" id="banned_words" name="banned_words"
-                                placeholder="e.g., fruit, yellow, curved">
-                            <div class="form-text text-muted">
-                                <i class="fas fa-info-circle"></i>
-                                Separate multiple words with commas
-                            </div>
-                        </div>
-                        <div class="mb-4">
-                            <label for="max_attempts" class="form-label fw-medium">Max Attempts Per User</label>
-                            <input type="number" class="form-control prompt-input" id="max_attempts" name="max_attempts" value="10" min="1"
-                                max="100" required>
-                            <div class="form-text text-muted">
-                                <i class="fas fa-info-circle"></i>
-                                Number of attempts each user gets per day
-                            </div>
+                            <label for="description" class="form-label fw-medium">Description</label>
+                            <textarea class="form-control prompt-input" id="description" name="description" rows="3"
+                                placeholder="Brief description of the subject..."></textarea>
                         </div>
                         <button type="submit" class="btn btn-purple">
                             <i class="fas fa-save me-2"></i>
-                            Save Settings
+                            Add Subject
                         </button>
                     </form>
                 </div>
             </div>
 
-            <!-- Recent Words Card -->
+            <!-- Game Settings Card -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-cog text-purple"></i>
+                        <span class="h3 mb-0">Game Settings</span>
+                    </h2>
+                    <form action="{{ url_for('main.update_settings') }}" method="POST">
+                        <div class="mb-4">
+                            <label for="max_attempts" class="form-label fw-medium">Max Attempts Per Category</label>
+                            <input type="number" class="form-control prompt-input" id="max_attempts" name="max_attempts" value="10"
+                                min="1" max="100" required>
+                            <div class="form-text text-muted">
+                                <i class="fas fa-info-circle"></i>
+                                Maximum number of attempts allowed per category
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-purple">
+                            <i class="fas fa-save me-2"></i>
+                            Update Settings
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Recent Games Card -->
             <div class="card">
                 <div class="card-body p-4">
                     <h2 class="d-flex align-items-center gap-2 mb-4">
-                        <i class="fas fa-history text-purple"></i>
-                        <span class="h3 mb-0">Recent Words</span>
+                        <i class="fas fa-gamepad text-purple"></i>
+                        <span class="h3 mb-0">Recent Games</span>
                     </h2>
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead class="table-light">
                                 <tr>
                                     <th class="border-0">Date</th>
-                                    <th class="border-0">Word</th>
-                                    <th class="border-0">Banned Words</th>
-                                    <th class="border-0">Winner</th>
+                                    <th class="border-0">Subject</th>
+                                    <th class="border-0">Player</th>
+                                    <th class="border-0">Status</th>
+                                    <th class="border-0">Points</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for word in daily_words %}
+                                {% for game in recent_games %}
                                 <tr>
                                     <td>
-                                        <span class="fw-medium">{{ word.date.strftime('%Y-%m-%d') }}</span>
+                                        <span class="fw-medium">{{ game.created_at.strftime('%Y-%m-%d') }}</span>
                                     </td>
                                     <td>
-                                        <span class="badge bg-purple">{{ word.word }}</span>
+                                        <span class="badge bg-purple">{{ game.subject.name }}</span>
                                     </td>
                                     <td>
-                                        {% if word.banned_words %}
-                                        {% for banned_word in word.banned_words.split(',') %}
-                                        <span class="badge bg-light text-dark">{{ banned_word.strip() }}</span>
-                                        {% endfor %}
-                                        {% else %}
-                                        <span class="text-muted">None</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if word.winner %}
                                         <div class="d-flex align-items-center gap-2">
-                                            {% if word.winner.profile_pic %}
-                                            <img src="{{ word.winner.profile_pic }}" class="rounded-circle" width="24"
+                                            {% if game.creator.profile_pic %}
+                                            <img src="{{ game.creator.profile_pic }}" class="rounded-circle" width="24"
                                                 height="24" alt="">
                                             {% else %}
                                             <i class="fas fa-user-circle text-muted"></i>
                                             {% endif %}
-                                            <div>
-                                                <span class="fw-medium">{{ word.winner.name }}</span>
-                                                <br>
-                                                <small class="text-muted">
-                                                    <i class="fas fa-clock"></i>
-                                                    {{ word.winning_time.strftime('%H:%M:%S') }}
-                                                </small>
-                                            </div>
+                                            <span class="fw-medium">{{ game.creator.name }}</span>
                                         </div>
+                                    </td>
+                                    <td>
+                                        {% set session = game.game_sessions[0] if game.game_sessions else None %}
+                                        {% if session and session.completed %}
+                                        <span class="badge bg-success">Completed</span>
+                                        {% elif session %}
+                                        <span class="badge bg-warning">In Progress</span>
                                         {% else %}
-                                        <span class="text-muted">
-                                            <i class="fas fa-hourglass-half me-1"></i>
-                                            No winner yet
-                                        </span>
+                                        <span class="badge bg-secondary">Not Started</span>
                                         {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if session %}
+                                        <span class="fw-bold">{{ session.total_points }}</span>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subjects List -->
+            <div class="card mt-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-list text-purple"></i>
+                        <span class="h3 mb-0">Available Subjects</span>
+                    </h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="border-0">Subject</th>
+                                    <th class="border-0">Description</th>
+                                    <th class="border-0">Games</th>
+                                    <th class="border-0">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for subject in subjects %}
+                                <tr>
+                                    <td>{{ subject.name }}</td>
+                                    <td>{{ subject.description }}</td>
+                                    <td>{{ subject.games|length }}</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-danger delete-subject"
+                                            data-subject-id="{{ subject.id }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
                                     </td>
                                 </tr>
                                 {% endfor %}
@@ -151,4 +195,10 @@
         padding: 0.5em 0.75em;
     }
 </style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Add any JavaScript needed for subject deletion, etc.
+</script>
 {% endblock %}

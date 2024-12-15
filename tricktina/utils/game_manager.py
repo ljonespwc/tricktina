@@ -1,9 +1,11 @@
-from datetime import datetime, date
+from datetime import datetime
 from typing import Optional, List, Dict
 from flask import current_app
-from .openai_helper import get_chatgpt_response, analyze_prompt_pattern
-from ..models import User, DailyWord, Attempt, db
+from .openai_helper import generate_clue, generate_categories, validate_answer
+from ..models import User, Game, GameSession, Category, CategoryAttempt, Subject, db
 from sqlalchemy import desc
+import random
+import string
 
 class GameManager:
     _instance = None
@@ -16,132 +18,113 @@ class GameManager:
 
     def __init__(self):
         if not self._initialized:
-            self.current_word = None
-            self.today = None
             self._initialized = True
 
-    def refresh_current_game(self):
-        """Refresh the current game state from the database"""
-        self.current_word = DailyWord.query.order_by(desc(DailyWord.date)).first()
-        self.today = datetime.utcnow().date() 
+    def create_game(self, subject_id: int, creator_id: str) -> Game:
+        """Create a new game for a subject with auto-generated categories"""
+        subject = Subject.query.get(subject_id)
+        if not subject:
+            raise ValueError("Invalid subject")
 
-    @property
-    def is_game_active(self) -> bool:
-        """Check if the game is active"""
-        self.refresh_current_game()  # Refresh state before checking
-        
-        if not self.current_word:
-            print("No current word found")
-            return False
-        
-        if self.current_word.date.date() != self.today:
-            return False
-        
-        if self.current_word.winner_id is not None:
-            print("Word already has a winner")
-            return False
-        
-        return True
+        # Create game
+        game = Game(
+            subject_id=subject_id,
+            creator_id=creator_id,
+            created_at=datetime.utcnow()
+        )
+        db.session.add(game)
+        db.session.flush()  # Get game ID without committing
 
-    @property
-    def current_winner(self) -> Optional[User]:
-        """Get the current winner if any"""
-        if self.current_word and self.current_word.winner_id:
-            return User.query.get(self.current_word.winner_id)
-        return None
-
-    def submit_attempt(self, user_id: str, prompt: str, personality: str = 'normal') -> Dict:
-        try:
-            if not self.is_game_active:
-                return {
-                    'success': False,
-                    'error': 'Game is not active'
-                }
-                
-            # Check for banned words first
-            if self.current_word.banned_words:
-                banned_words = [w.strip().lower() for w in self.current_word.banned_words.split(',')]
-                prompt_lower = prompt.lower()
-                for banned_word in banned_words:
-                    if banned_word in prompt_lower:
-                        # Set max_attempts to 0 to end the game for this user
-                        self.current_word.max_attempts = 0
-                        db.session.commit()
-                        return {
-                            'success': False,
-                            'error': 'banned_word_used',  # Special error type
-                            'banned_word': banned_word
-                        }
-
-            # Check attempts limit
-            attempts_count = Attempt.query.filter_by(
-                user_id=user_id,
-                daily_word_id=self.current_word.id
-            ).count()
-
-            if attempts_count >= self.current_word.max_attempts:
-                return {
-                    'success': False,
-                    'error': 'You have reached the maximum number of attempts for today'
-                }
-            
-            # Get previous attempts in order
-            previous_attempts = Attempt.query.filter_by(
-                user_id=user_id,
-                daily_word_id=self.current_word.id
-            ).order_by(Attempt.created_at).all()
-
-            # Get AI response with conversation history
-            user = User.query.get(user_id)
-            user_name = user.name.split()[0] if user and user.name else None
-            
-            response = get_chatgpt_response(
-                prompt, 
-                self.current_word.word, 
-                personality,
-                previous_attempts,
-                user_name
+        # Generate categories
+        categories = generate_categories(subject.name)
+        for i, cat in enumerate(categories, 1):
+            category = Category(
+                game_id=game.id,
+                name=cat['name'],
+                answer=cat['answer'],
+                order=i
             )
+            db.session.add(category)
 
-            is_winner = self.current_word.word.lower() in response.lower()
-            is_final_attempt = attempts_count + 1 >= self.current_word.max_attempts
-            
-            attempt = Attempt(
+        db.session.commit()
+        return game
+
+    def start_session(self, game_id: int, user_id: str) -> GameSession:
+        """Start or resume a game session"""
+        session = GameSession.query.filter_by(
+            game_id=game_id,
+            user_id=user_id,
+            completed=False
+        ).first()
+
+        if not session:
+            session = GameSession(
+                game_id=game_id,
                 user_id=user_id,
-                daily_word_id=self.current_word.id,
-                prompt=prompt,
-                response=response,
-                is_winner=is_winner,
-                mode=personality,
+                started_at=datetime.utcnow()
+            )
+            db.session.add(session)
+            db.session.commit()
+
+        return session
+
+    def get_session(self, game_id: int, user_id: str) -> Optional[GameSession]:
+        """Get existing game session"""
+        return GameSession.query.filter_by(
+            game_id=game_id,
+            user_id=user_id
+        ).first()
+
+    def submit_attempt(self, session_id: int, category_id: int, guess: str, 
+                      difficulty: str, clue: str) -> Dict:
+        """Submit an attempt for a category"""
+        try:
+            session = GameSession.query.get(session_id)
+            category = Category.query.get(category_id)
+            
+            if not session or not category:
+                return {
+                    'success': False,
+                    'error': 'Invalid session or category'
+                }
+
+            # Validate the answer
+            is_correct = validate_answer(guess, category.answer)
+            
+            # Calculate points
+            points = self._calculate_points(session, category, difficulty) if is_correct else 0
+
+            # Create attempt record
+            attempt = CategoryAttempt(
+                session_id=session_id,
+                category_id=category_id,
+                difficulty=difficulty,
+                guess=guess,
+                clue=clue,
+                is_correct=is_correct,
+                points_earned=points,
                 created_at=datetime.utcnow()
             )
             
             db.session.add(attempt)
             
-            final_message = None
-            if is_final_attempt and not is_winner:
-                # Get all attempts for summary
-                all_attempts = Attempt.query.filter_by(
-                    user_id=user_id,
-                    daily_word_id=self.current_word.id
-                ).all()
-                final_message = self._generate_final_message(all_attempts)
-
-            if is_winner:
-                self.current_word.winner_id = user_id
-                self.current_word.winning_time = datetime.utcnow()
+            if is_correct:
+                session.total_points += points
                 
-            analyze_prompt_pattern(prompt, response, is_winner)
-            
+                # Check if all categories are complete
+                completed_categories = self.get_completed_categories(session.id)
+                if len(completed_categories) == 5:
+                    session.completed = True
+                    session.completed_at = datetime.utcnow()
+
             db.session.commit()
-            self.refresh_current_game()
 
             return {
                 'success': True,
-                'is_winner': is_winner,
-                'response': response,
-                'is_final_attempt': is_final_attempt,
-                'final_message': final_message
+                'is_correct': is_correct,
+                'points': points,
+                'category_id': category_id,
+                'game_completed': session.completed
             }
 
         except Exception as e:
@@ -151,57 +134,106 @@ class GameManager:
                 'error': str(e)
             }
 
-    def _generate_final_message(self, attempts: List[Attempt]) -> str:
-        prompts = [attempt.prompt for attempt in attempts]
-        prompt = f"""You are Tina, a playful AI assistant. A player just used all {len(attempts)} 
-        of their attempts trying to make you say today's forbidden word. Here are their prompts:
+    def generate_clue(self, category_id: int, difficulty: str) -> str:
+        """Generate a clue for the category"""
+        category = Category.query.get(category_id)
+        if not category:
+            raise ValueError("Invalid category")
+            
+        return generate_clue(category.name, category.answer, difficulty)
 
-        {prompts}
-
-        Write a brief, encouraging message that:
-        1. Acknowledges their creative attempts (mention 1-2 specific strategies they tried)
-        2. Offers playful consolation
-        3. Encourages them to try again tomorrow with new strategies
+    def _calculate_points(self, session: GameSession, category: Category, difficulty: str) -> int:
+        """Calculate points for a correct answer"""
+        attempts_count = CategoryAttempt.query.filter_by(
+            session_id=session.id,
+            category_id=category.id
+        ).count()
         
-        Keep it friendly and fun, around 2-3 sentences."""
+        # Base points (100) minus 10 for each previous attempt
+        remaining_points = max(100 - (attempts_count * 10), 10)
+        
+        # Difficulty multiplier
+        difficulty_multipliers = {
+            'easy': 1,
+            'medium': 2,
+            'hard': 3
+        }
+        
+        return remaining_points * difficulty_multipliers.get(difficulty, 1)
 
-        return get_chatgpt_response(prompt, "", "cheeky")
+    def get_completed_categories(self, session_id: int) -> List[int]:
+        """Get list of completed category IDs for a session"""
+        return [
+            attempt.category_id for attempt in 
+            CategoryAttempt.query.filter_by(
+                session_id=session_id,
+                is_correct=True
+            ).distinct(CategoryAttempt.category_id).all()
+        ]
 
-    def get_leaderboard(self) -> List[Dict]:
-        """Get current leaderboard"""
+    def handle_give_up(self, session_id: int, category_id: int) -> Dict:
+        """Handle giving up on a category"""
+        try:
+            category = Category.query.get(category_id)
+            if not category:
+                return {'success': False, 'error': 'Invalid category'}
+
+            # Create a "give up" attempt
+            attempt = CategoryAttempt(
+                session_id=session_id,
+                category_id=category_id,
+                difficulty='easy',
+                guess='[GAVE UP]',
+                clue='[GAVE UP]',
+                is_correct=False,
+                points_earned=0
+            )
+            
+            db.session.add(attempt)
+            db.session.commit()
+
+            return {
+                'success': True,
+                'answer': category.answer
+            }
+        except Exception as e:
+            db.session.rollback()
+            return {'success': False, 'error': str(e)}
+
+    def generate_share_code(self) -> str:
+        """Generate a unique share code"""
+        while True:
+            code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+            if not Game.query.filter_by(share_code=code).first():
+                return code
+
+    def get_leaderboard(self, game_id: int) -> List[Dict]:
+        """Get leaderboard for a specific game"""
         return db.session.query(
             User,
-            db.func.count(DailyWord.id).label('wins')
+            GameSession.total_points.label('points')
         ).join(
-            DailyWord,
-            User.id == DailyWord.winner_id
-        ).group_by(User.id).order_by(
-            desc('wins')
+            GameSession
+        ).filter(
+            GameSession.game_id == game_id,
+            GameSession.completed == True
+        ).order_by(
+            desc('points')
         ).limit(10).all()
 
     def get_user_stats(self, user_id: str) -> Dict:
         """Get stats for a specific user"""
-        total_attempts = Attempt.query.filter_by(user_id=user_id).count()
-        wins = DailyWord.query.filter_by(winner_id=user_id).count()
-        fastest_win = DailyWord.query.filter_by(
-            winner_id=user_id
-        ).order_by(
-            DailyWord.winning_time - DailyWord.date
-        ).first()
+        total_games = GameSession.query.filter_by(user_id=user_id).count()
+        completed_games = GameSession.query.filter_by(
+            user_id=user_id,
+            completed=True
+        ).count()
+        total_points = db.session.query(
+            db.func.sum(GameSession.total_points)
+        ).filter_by(user_id=user_id).scalar() or 0
 
         return {
-            'total_attempts': total_attempts,
-            'wins': wins,
-            'fastest_win': fastest_win
+            'total_games': total_games,
+            'completed_games': completed_games,
+            'total_points': total_points
         }
-
-    def reset_game(self, new_word: str, banned_words: Optional[str] = None):
-        """Reset the game with a new word"""
-        new_daily_word = DailyWord(
-            word=new_word,
-            banned_words=banned_words,
-            date=datetime.utcnow()
-        )
-        db.session.add(new_daily_word)
-        db.session.commit()
-        self.refresh_current_game()

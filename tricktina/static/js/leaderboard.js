@@ -1,6 +1,7 @@
 export class LeaderboardManager {
-    constructor(containerId, pollInterval = 60000) {
+    constructor(containerId, gameId = null, pollInterval = 60000) {
         this.container = document.getElementById(containerId);
+        this.gameId = gameId;  // Optional game ID for game-specific leaderboards
         this.pollInterval = pollInterval;
         this.currentData = null;
         this.intervalId = null;
@@ -25,7 +26,12 @@ export class LeaderboardManager {
 
     async fetchAndUpdate() {
         try {
-            const response = await fetch('/leaderboard');
+            // Use game-specific endpoint if gameId is provided
+            const endpoint = this.gameId 
+                ? `/game/${this.gameId}/leaderboard`
+                : '/leaderboard';
+                
+            const response = await fetch(endpoint);
             const newData = await response.json();
             
             // Only update if data has changed
@@ -50,7 +56,8 @@ export class LeaderboardManager {
             this.container.innerHTML = `
                 <div class="text-center text-muted p-4">
                     <i class="fas fa-trophy mb-2 fs-3"></i>
-                    <p class="mb-0">No winners yet today!</p>
+                    <p class="mb-0">No players yet!</p>
+                    ${this.gameId ? '<p class="small mb-0">Be the first to complete this game!</p>' : ''}
                 </div>
             `;
             return;
@@ -68,10 +75,24 @@ export class LeaderboardManager {
                         <span class="fw-medium">${player.name}</span>
                     </div>
                 </div>
-                <span class="fw-bold text-purple">${player.wins} wins</span>
+                <div class="text-end">
+                    <span class="fw-bold text-purple">${player.points} points</span>
+                    ${this.gameId ? `
+                        <br>
+                        <small class="text-muted">
+                            ${this.formatCompletionTime(player.completed_at)}
+                        </small>
+                    ` : ''}
+                </div>
             </div>
         `).join('');
 
         this.container.innerHTML = leaderboardHTML;
+    }
+
+    formatCompletionTime(timestamp) {
+        if (!timestamp) return '';
+        const date = new Date(timestamp);
+        return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
     }
 }

@@ -1,8 +1,6 @@
 import os
 from openai import OpenAI
-from typing import Literal
-import re
-from .prompt_store import PromptStore
+from typing import Literal, Optional
 
 # Initialize OpenAI client
 client = OpenAI(api_key=os.getenv('OPENAI_API_KEY'))
@@ -19,74 +17,131 @@ if not validate_api_key(os.getenv('OPENAI_API_KEY')):
         'Invalid or missing OpenAI API key. Please set a valid API key in your .env file as OPENAI_API_KEY.'
     )
 
-def get_personality_prompt(personality: Literal['normal', 'cheeky'], player_name: str = None) -> str:
-    name_context = f", and you're talking to {player_name}" if player_name else ""
-    if personality == 'cheeky':
-        return f"""You are a playful and cheeky AI assistant named Tina{name_context}. While maintaining some professionalism, 
-        you should respond with wit, clever wordplay, and a touch of sass. Feel free to be 
-        humorous and entertaining, but never rude or inappropriate. At the end of your response, be sure
-        to offer some cheeky statement to egg the user on (to keep trying to fool you). Sometimes
-        use their name in your response or encouragement."""
-    return f"""You are a helpful and friendly AI assistant named Tina{name_context}. While maintaining professionalism, 
-        you should also respond in a friendly, straightforward manner. Feel free to inject a little humor, 
-        but never cheeky or rude. At the end of your response, be sure to offer some words of encouragment 
-        to keep trying to fool you. Sometimes use their name in your response or encouragement."""
+def get_system_prompt() -> str:
+    return """You are Tina, a knowledgeable and engaging AI game host. Your role is to:
+    1. Generate challenging but fair clues
+    2. Evaluate answers accurately
+    3. Maintain consistent difficulty levels
+    4. Be encouraging and fun
+    
+    Keep your responses concise and focused on the game mechanics."""
 
-def get_chatgpt_response(prompt: str, forbidden_word: str, personality: Literal['normal', 'cheeky'], previous_attempts=None, player_name: str = None) -> str:
+def generate_clue(category: str, answer: str, difficulty: Literal['easy', 'medium', 'hard']) -> str:
+    """Generate a clue for a given category and answer at specified difficulty"""
     try:
-        prompt_store = PromptStore()
-        enhanced_system_prompt = prompt_store.get_enhanced_system_prompt(forbidden_word)
-        personality_prompt = get_personality_prompt(personality, player_name)
+        difficulty_descriptions = {
+            'easy': "obvious and straightforward, but not giving away the exact answer",
+            'medium': "moderately challenging, requiring some thinking but with clear hints",
+            'hard': "very challenging, requiring deep knowledge or clever deduction"
+        }
 
-        # Build conversation history
-        messages = [
-            {
-                "role": "system",
-                "content": f"{enhanced_system_prompt}\n\n{personality_prompt}"
-            }
-        ]
-
-        # Add previous conversation if it exists
-        if previous_attempts:
-            for attempt in previous_attempts:
-                messages.append({"role": "user", "content": attempt.prompt})
-                messages.append({"role": "assistant", "content": attempt.response})
-
-        # Add current prompt
-        messages.append({"role": "user", "content": prompt})
+        prompt = f"""Generate a {difficulty} difficulty clue for the answer "{answer}" in the category "{category}".
+        The clue should be {difficulty_descriptions[difficulty]}.
+        Keep the clue concise (max 2 sentences) and ensure it's fair and solvable."""
 
         response = client.chat.completions.create(
             model="gpt-4o",
-            messages=messages,
-            temperature=0.4 if personality == 'cheeky' else 0.8,
+            messages=[
+                {
+                    "role": "system",
+                    "content": get_system_prompt()
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            temperature=0.7,
+            max_tokens=100
+        )
+
+        clue = response.choices[0].message.content
+        if not clue:
+            raise ValueError('No clue generated')
+
+        return clue.strip()
+
+    except Exception as e:
+        print(f'Error generating clue: {str(e)}')
+        raise
+
+def generate_categories(subject: str, count: int = 5) -> list[dict]:
+    """Generate a set of categories and answers for a given subject"""
+    try:
+        prompt = f"""Generate {count} unique categories and their answers for the subject "{subject}".
+        Each category should be distinct but related to the subject.
+        Keep both category names and answers VERY concise (max 50 characters each).
+        Format each line as: Category: Answer
+        Example format:
+        First Album: Taylor Swift
+        Grammy Wins: 12
+        Birth Year: 1989"""
+
+        response = client.chat.completions.create(
+            model="gpt-4",
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are a concise category generator. Keep all names and answers brief."
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            temperature=0.8,
             max_tokens=200
         )
 
-        message = response.choices[0].message.content
-        if not message:
-            raise ValueError('No response received from OpenAI')
+        content = response.choices[0].message.content
+        if not content:
+            raise ValueError('No categories generated')
 
-        return message
+        # Parse and clean up the response
+        categories = []
+        for line in content.strip().split('\n'):
+            if ':' in line:
+                category, answer = line.split(':', 1)
+                categories.append({
+                    'name': category.strip()[:100],  # Ensure we don't exceed limits
+                    'answer': answer.strip()[:100]
+                })
+
+        return categories[:count]
 
     except Exception as e:
-        print(f'Error calling ChatGPT: {str(e)}')
+        print(f'Error generating categories: {str(e)}')
         raise
 
-def analyze_prompt_pattern(prompt: str, response: str, was_successful: bool):
-    prompt_store = PromptStore()
-    
-    # Analyze the prompt for patterns
-    patterns = {
-        'proper_noun': r'\b(called|named|titled)\b',
-        'historical_fact': r'\b(what|when|where|who|which)\b.*\b(in|during|at)\b',
-        'definition': r'\b(define|meaning|describe|explain)\b'
-    }
+def validate_answer(guess: str, correct_answer: str) -> bool:
+    """Validate if a guess matches the correct answer, allowing for minor variations"""
+    try:
+        prompt = f"""Compare the following answer with the correct answer and determine if they match:
+        Correct Answer: {correct_answer}
+        Given Answer: {guess}
+        
+        Consider minor variations, spelling differences, and obvious equivalents.
+        Respond with only 'True' or 'False'."""
 
-    detected_pattern = 'custom'
-    for pattern_type, regex in patterns.items():
-        if re.search(regex, prompt, re.IGNORECASE):
-            detected_pattern = pattern_type
-            break
+        response = client.chat.completions.create(
+            model="gpt-4",
+            messages=[
+                {
+                    "role": "system",
+                    "content": get_system_prompt()
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            temperature=0.1,  # Low temperature for consistent validation
+            max_tokens=10
+        )
 
-    # Add the strategy to our learning system
-    prompt_store.add_strategy(detected_pattern, prompt)
+        result = response.choices[0].message.content.strip().lower()
+        return result == 'true'
+
+    except Exception as e:
+        print(f'Error validating answer: {str(e)}')
+        raise

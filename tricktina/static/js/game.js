@@ -1,275 +1,389 @@
-import { showWinningCelebration, showError, escapeHtml } from './utils.js';
+import { showError, escapeHtml } from './utils.js';
 import { LeaderboardManager } from './leaderboard.js';
 
-document.addEventListener('DOMContentLoaded', function() {
-    const attemptForm = document.getElementById('attemptForm');
-    const attemptsContainer = document.getElementById('attemptsContainer');
-    const loadingSpinner = document.getElementById('loadingSpinner');
-    const promptInput = attemptForm.querySelector('textarea[name="prompt"]');
-    const charCount = document.getElementById('charCount');
-    const attemptsCounter = document.getElementById('attemptsCounter');
-    const attemptsRemainingElement = document.querySelector('[data-attempts-remaining]');
-
-    // Load saved mode from session storage
-    function setModeFromStorage() {
-        const savedMode = sessionStorage.getItem('gameMode') || 'normal';
-        document.getElementById(savedMode + 'Mode').checked = true;
+class GameManager {
+    constructor() {
+        this.initializeElements();
+        this.bindEvents();
+        this.currentDifficulty = null;
+        this.currentClue = null;
     }
 
-    // Initial mode setup
-    setModeFromStorage();
-
-    // Add event listeners to radio buttons
-    document.querySelectorAll('input[name="mode"]').forEach(radio => {
-        radio.addEventListener('change', function() {
-            sessionStorage.setItem('gameMode', this.value);
-        });
-    });
-
-    // Character counter
-    promptInput.addEventListener('input', function() {
-        const count = this.value.length;
-        charCount.textContent = count;
+    initializeElements() {
+        // Forms and containers
+        this.guessForm = document.getElementById('guessForm');
+        this.attemptsContainer = document.getElementById('attemptsContainer');
+        this.clueContainer = document.getElementById('clueContainer');
+        this.clueText = document.getElementById('clueText');
+        this.loadingSpinner = document.getElementById('loadingSpinner');
         
-        // Prevent typing if length exceeds 500
-        if (count > 500) {
-            this.value = this.value.substring(0, 500);
-            charCount.textContent = 500;
+        // Buttons and inputs
+        this.difficultyButtons = document.querySelectorAll('input[name="difficulty"]');
+        this.giveUpButton = document.getElementById('giveUpBtn');
+        this.copyLinkButton = document.getElementById('copyLink');
+        
+        // Modals
+        this.categoryCompleteModal = new bootstrap.Modal(document.getElementById('categoryCompleteModal'));
+        this.gameCompleteModal = new bootstrap.Modal(document.getElementById('gameCompleteModal'));
+
+        // Initialize game ID and leaderboard
+        const gameIdElement = document.querySelector('[data-game-id]');
+        if (gameIdElement) {
+            this.gameId = gameIdElement.dataset.gameId;  // Set the gameId property
+            this.leaderboard = new LeaderboardManager('game-leaderboard', this.gameId);
+            this.leaderboard.start();
+        } else {
+            console.error('Game ID element not found');
         }
-    });
-
-    // Handle enter key
-    promptInput.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            attemptForm.dispatchEvent(new Event('submit'));
-        }
-    });
-
-    // Initialize leaderboard manager
-    const leaderboard = new LeaderboardManager('leaderboard-list');
-    leaderboard.start();
-
-    // Define handleWin function
-    function handleWin() {
-        showWinningCelebration();
-        leaderboard.fetchAndUpdate();
     }
 
-    if (attemptForm) {
-        attemptForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const submitButton = attemptForm.querySelector('button[type="submit"]');
-            submitButton.disabled = true;
-            loadingSpinner.classList.remove('d-none');
-            
-            const formData = new FormData(attemptForm);
-            const currentMode = formData.get('mode');
-            
-            try {
-                const response = await fetch('/attempt', {
-                    method: 'POST',
-                    body: formData
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    // Remove the empty state message if it exists
-                    const emptyState = attemptsContainer.querySelector('.text-center.p-4.bg-light');
-                    if (emptyState) {
-                        emptyState.remove();
-                    }
+    bindEvents() {
+        // Category selection
+        document.querySelectorAll('.category-card:not(.complete)').forEach(card => {
+            card.addEventListener('click', () => this.handleCategorySelect(card));
+        });
 
-                    // Create new attempt element with the complete data including user info
-                    const attemptElement = createAttemptElement({
-                        prompt: formData.get('prompt'),
-                        response: data.response,
-                        is_winner: data.is_winner,
-                        mode: currentMode,
-                        user: data.user  // Pass the user data from the response
-                    });
-                    
-                    // Add to container
-                    attemptsContainer.insertBefore(attemptElement, attemptsContainer.firstChild);
-                    
-                    // Update attempts counter
-                    const attemptsRemainingElement = document.querySelector('[data-attempts-remaining]');
-                    if (attemptsRemainingElement) {
-                        const currentAttempts = parseInt(attemptsRemainingElement.getAttribute('data-attempts-remaining'));
-                        const newAttempts = currentAttempts - 1;
-                        attemptsRemainingElement.setAttribute('data-attempts-remaining', newAttempts);
-                        attemptsRemainingElement.innerHTML = `
-                            <i class="fas fa-refresh me-1"></i>
-                            ${newAttempts} attempt${newAttempts !== 1 ? 's' : ''} remaining
-                        `;
-                        
-                        // Update badge color if attempts are running low
-                        if (newAttempts <= 3) {
-                            attemptsRemainingElement.classList.remove('bg-purple');
-                            attemptsRemainingElement.classList.add('bg-warning');
-                        }
-                        
-                        // Disable form if no attempts remaining
-                        if (newAttempts <= 0) {
-                            attemptForm.innerHTML = `
-                                <div class="alert alert-warning text-center">
-                                    <i class="fas fa-exclamation-circle me-2"></i>
-                                    You've used all your attempts for today. Try again tomorrow!
-                                </div>
-                            `;
-                        }
-                    }
+        // Difficulty selection
+        this.difficultyButtons.forEach(button => {
+            button.addEventListener('change', () => this.handleDifficultyChange(button.value));
+        });
 
-                    // If it's the final attempt and there's a final message, show it
-                    if (data.is_final_attempt && data.final_message) {
-                        const finalMessageElement = createFinalMessageElement(data.final_message);
-                        attemptsContainer.insertBefore(finalMessageElement, attemptsContainer.firstChild);
-                    }
-                    
-                    // Clear only the prompt input, not the entire form
-                    promptInput.value = '';
-                    
-                    // Restore the mode
-                    document.getElementById(currentMode + 'Mode').checked = true;
-                    
-                    // If winner, handle win
-                    if (data.is_winner) {
-                        handleWin();
-                    }
+        // Form submission
+        if (this.guessForm) {
+            this.guessForm.addEventListener('submit', (e) => this.handleGuessSubmit(e));
+        }
 
-                } else {
-                    if (data.error === 'banned_word_used') {
-                        // Show banned word modal
-                        const bannedWordModal = new bootstrap.Modal(document.getElementById('bannedWordModal'));
-                        bannedWordModal.show();
-                        
-                        // Hide or update attempts counter
-                        const attemptsRemainingElement = document.querySelector('[data-attempts-remaining]');
-                        if (attemptsRemainingElement) {
-                            attemptsRemainingElement.parentElement.remove(); // Remove the entire counter
-                        }
-                        
-                        // Disable the form
-                        attemptForm.innerHTML = `
-                            <div class="alert alert-danger text-center">
-                                <i class="fas fa-ban me-2"></i>
-                                Game over! You used a banned word in your prompt.
-                            </div>
-                        `;
-                    } else {
-                        showError(data.error || 'Something went wrong. Please try again.');
-                        
-                        // Handle max attempts error specifically
-                        if (data.error && data.error.includes('maximum number of attempts')) {
-                            attemptForm.innerHTML = `
-                                <div class="alert alert-warning text-center">
-                                    <i class="fas fa-exclamation-circle me-2"></i>
-                                    You've used all your attempts for today. Try again tomorrow!
-                                </div>
-                            `;
-                        }
-                    }
-                }
-            } catch (error) {
-                showError('Network error. Please check your connection.');
-            } finally {
-                submitButton.disabled = false;
-                loadingSpinner.classList.add('d-none');
+        // Give up button
+        if (this.giveUpButton) {
+            this.giveUpButton.addEventListener('click', () => this.handleGiveUp());
+        }
+
+        // Share button
+        if (this.copyLinkButton) {
+            this.copyLinkButton.addEventListener('click', () => this.handleShareLink());
+        }
+    }
+
+    async handleCategorySelect(card) {
+        if (!this.gameId) {
+            console.error('Game ID not found');
+            showError('Error loading category');
+            return;
+        }
+
+        // Remove active class from all cards
+        document.querySelectorAll('.category-card').forEach(c => 
+            c.classList.remove('active'));
+        
+        // Add active class to selected card
+        card.classList.add('active');
+        
+        const categoryId = card.dataset.categoryId;
+        
+        // Show the game form section
+        const gameFormSection = document.querySelector('.game-form-section');
+        if (gameFormSection) {
+            gameFormSection.classList.remove('d-none');
+            
+            // Update the category name
+            const categoryName = card.querySelector('.h5').textContent;
+            document.getElementById('activeCategoryName').textContent = categoryName;
+        }
+
+        // Reset and update form
+        if (this.guessForm) {
+            this.guessForm.reset();
+            const categoryInput = this.guessForm.querySelector('[name="category_id"]');
+            if (categoryInput) {
+                categoryInput.value = categoryId;
             }
-            // Reset the character counter after submission
-            if (charCount) {
-                charCount.textContent = '0';
+        }
+        
+        // Hide any previous clue
+        if (this.clueContainer) {
+            this.clueContainer.classList.add('d-none');
+        }
+
+        // Clear any previous attempts display
+        if (this.attemptsContainer) {
+            this.attemptsContainer.innerHTML = '';
+        }
+
+        // Load previous attempts for this category
+        try {
+            console.log(`Fetching attempts for game ${this.gameId}, category ${categoryId}`);
+            const response = await fetch(`/game/${this.gameId}/category/${categoryId}`);
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Server response:', errorText);
+                throw new Error(`HTTP error! status: ${response.status}`);
             }
+            const data = await response.json();
+            console.log('Category data:', data);
+            
+            if (data.success && data.category && Array.isArray(data.category.attempts)) {
+                this.displayPreviousAttempts(data.category.attempts);
+            } else {
+                console.error('Invalid response format:', data);
+                throw new Error('Invalid response format');
+            }
+        } catch (error) {
+            console.error('Error loading category attempts:', error);
+            showError('Failed to load category attempts');
+        }
+    }
+
+    async handleDifficultyChange(difficulty) {
+        this.currentDifficulty = difficulty;
+        const categoryId = this.guessForm.querySelector('[name="category_id"]').value;
+
+        try {
+            const response = await fetch('/game/clue', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    category_id: categoryId,
+                    difficulty: difficulty
+                })
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                this.currentClue = data.clue;
+                this.clueText.textContent = data.clue;
+                this.clueContainer.classList.remove('d-none');
+            } else {
+                showError(data.error);
+            }
+        } catch (error) {
+            showError('Failed to get clue. Please try again.');
+        }
+    }
+
+    async handleGuessSubmit(e) {
+        e.preventDefault();
+        if (!this.currentDifficulty || !this.currentClue) {
+            showError('Please select a difficulty level first');
+            return;
+        }
+
+        const formData = new FormData(this.guessForm);
+        formData.append('difficulty', this.currentDifficulty);
+        formData.append('clue', this.currentClue);
+
+        try {
+            const response = await fetch('/game/attempt', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                this.handleAttemptSuccess(data);
+            } else {
+                showError(data.error);
+            }
+        } catch (error) {
+            showError('Network error. Please try again.');
+        }
+    }
+
+    handleAttemptSuccess(data) {
+        // Add new attempt to history
+        const attemptElement = this.createAttemptElement({
+            guess: data.guess || this.guessForm.querySelector('[name="guess"]').value,
+            difficulty: this.currentDifficulty,
+            is_correct: data.is_correct,
+            points_earned: data.points,
+            created_at: new Date().toISOString()
+        });
+        
+        if (this.attemptsContainer) {
+            // Remove "no attempts" message if it exists
+            const noAttemptsMsg = this.attemptsContainer.querySelector('.text-center');
+            if (noAttemptsMsg) {
+                noAttemptsMsg.remove();
+            }
+            this.attemptsContainer.insertBefore(attemptElement, this.attemptsContainer.firstChild);
+        }
+
+        // Clear form and reset difficulty
+        this.guessForm.reset();
+        this.currentDifficulty = null;
+        this.currentClue = null;
+        this.clueContainer.classList.add('d-none');
+        this.difficultyButtons.forEach(btn => btn.checked = false);
+
+        // Handle correct guess
+        if (data.is_correct) {
+            this.handleCorrectGuess(data);
+        }
+    }
+
+    handleCorrectGuess(data) {
+        // Show category complete modal
+        document.getElementById('pointsEarned').textContent = 
+            `You earned ${data.points} points!`;
+        this.categoryCompleteModal.show();
+
+        // Update UI
+        const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
+        if (categoryCard) {
+            categoryCard.classList.add('complete');
+            categoryCard.classList.remove('active');
+        }
+
+        // Update progress
+        this.updateProgress(data.completed_categories);
+
+        // Check if game is complete
+        if (data.game_completed) {
+            this.handleGameComplete(data);
+        }
+    }
+
+    handleGameComplete(data) {
+        document.getElementById('finalScore').textContent = data.total_points;
+        this.gameCompleteModal.show();
+
+        confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 }
         });
     }
-});
 
-// Add this new function to create the final message element
-function createFinalMessageElement(message) {
-    const div = document.createElement('div');
-    div.className = 'card mb-4 border-info';
-    
-    div.innerHTML = `
-        <div class="card-body">
-            <div class="d-flex align-items-center mb-3">
-                <div class="avatar-container me-3">
-                    <div class="tina-avatar">
-                        <img src="/static/images/tina-avatar-2.png" alt="Tina AI">
-                    </div>
-                </div>
+    async handleGiveUp() {
+        if (!confirm('Are you sure you want to give up on this category? You won\'t earn any points.')) {
+            return;
+        }
+
+        const categoryId = this.guessForm.querySelector('[name="category_id"]').value;
+        const sessionId = this.guessForm.querySelector('[name="session_id"]').value;
+
+        try {
+            const response = await fetch('/game/give-up', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ category_id: categoryId, session_id: sessionId })
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                location.reload(); // Refresh to show next category
+            } else {
+                showError(data.error);
+            }
+        } catch (error) {
+            showError('Failed to process give up request.');
+        }
+    }
+
+    async handleShareLink() {
+        const shareLink = document.getElementById('shareLink');
+        try {
+            await navigator.clipboard.writeText(shareLink.value);
+            this.copyLinkButton.innerHTML = '<i class="fas fa-check"></i>';
+            setTimeout(() => {
+                this.copyLinkButton.innerHTML = '<i class="fas fa-copy"></i>';
+            }, 2000);
+        } catch (err) {
+            showError('Failed to copy link');
+        }
+    }
+
+    updateProgress(completedCategories) {
+        const progressBar = document.querySelector('.progress-bar');
+        const progressText = document.querySelector('.progress + p strong');
+        
+        const percentage = (completedCategories.length / 5) * 100;
+        progressBar.style.width = `${percentage}%`;
+        progressText.textContent = `${completedCategories.length}/5`;
+    }
+
+    createAttemptElement(attempt) {
+        console.log('Creating attempt element with:', attempt); // Debug log
+        
+        const div = document.createElement('div');
+        div.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : ''}`;
+        
+        div.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <h5 class="card-title mb-0">A Message from Tina</h5>
-                    <small class="text-muted">Final thoughts for today</small>
+                    <p class="mb-1"><strong>Guess:</strong> ${escapeHtml(attempt.guess)}</p>
+                    <p class="mb-0 small">
+                        <span class="badge ${this.getDifficultyClass(attempt.difficulty)} me-2">
+                            ${attempt.difficulty.charAt(0).toUpperCase() + attempt.difficulty.slice(1)}
+                        </span>
+                        ${attempt.created_at ? this.formatTimestamp(attempt.created_at) : 'just now'}
+                    </p>
                 </div>
+                ${attempt.is_correct ? `
+                    <div class="text-success">
+                        <i class="fas fa-check-circle me-1"></i>
+                        +${attempt.points_earned} points
+                    </div>
+                ` : ''}
             </div>
-            <div class="message-content">
-                <p class="message-text">${message}</p>
-            </div>
-        </div>
-    `;
-    
-    return div;
+        `;
+
+        return div;
+    }
+
+    // Add this helper method
+    formatTimestamp(timestamp) {
+        try {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diffMinutes = Math.floor((now - date) / 1000 / 60);
+            
+            if (diffMinutes < 1) return 'just now';
+            if (diffMinutes < 60) return `${diffMinutes}m ago`;
+            if (diffMinutes < 1440) return `${Math.floor(diffMinutes/60)}h ago`;
+            return date.toLocaleDateString();
+        } catch (e) {
+            return 'just now';
+        }
+    }
+
+    displayPreviousAttempts(attempts) {
+        if (!this.attemptsContainer) return;
+
+        // Clear existing attempts
+        this.attemptsContainer.innerHTML = '';
+
+        if (!attempts || attempts.length === 0) {
+            this.attemptsContainer.innerHTML = `
+                <div class="text-center text-muted p-4">
+                    <i class="fas fa-history mb-2 fs-3"></i>
+                    <p class="mb-0">No attempts yet for this category</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Create and add attempt elements
+        attempts.forEach(attempt => {
+            const attemptElement = this.createAttemptElement(attempt);
+            this.attemptsContainer.appendChild(attemptElement);
+        });
+    }
+
+    getDifficultyClass(difficulty) {
+        const classes = {
+            'easy': 'bg-success',
+            'medium': 'bg-warning',
+            'hard': 'bg-danger'
+        };
+        return classes[difficulty] || 'bg-secondary';
+    }
 }
 
-function createAttemptElement(attempt) {
-    const div = document.createElement('div');
-    div.className = `attempt-card ${attempt.is_winner ? 'winning' : ''} highlight-new`;
-    
-    // Get user avatar HTML based on response data
-    const userAvatarHTML = attempt.user?.profile_pic 
-        ? `<img src="${escapeHtml(attempt.user.profile_pic)}" alt="${escapeHtml(attempt.user.name)}">`
-        : `<span class="avatar-initial">${escapeHtml(attempt.user?.initial || '?')}</span>`;
-    
-    div.innerHTML = `
-        <!-- Mode Badge -->
-        <div class="mode-badge">
-            <span class="badge ${attempt.mode === 'normal' ? 'bg-primary' : 'bg-warning text-dark'}">
-                ${attempt.mode.charAt(0).toUpperCase() + attempt.mode.slice(1)}
-            </span>
-        </div>
-
-        <!-- User message -->
-        <div class="message-container user-message">
-            <div class="avatar-container">
-                <div class="user-avatar">
-                    ${userAvatarHTML}
-                </div>
-            </div>
-            <div class="message-content">
-                <p class="message-text">${escapeHtml(attempt.prompt)}</p>
-            </div>
-        </div>
-
-        <!-- AI message -->
-        <div class="message-container ai-message">
-            <div class="avatar-container">
-                <div class="tina-avatar">
-                    <img src="/static/images/tina-avatar-2.png" alt="Tina AI">
-                </div>
-            </div>
-            <div class="message-content">
-                <p class="message-text">${escapeHtml(attempt.response)}</p>
-                <div class="message-meta">
-                    <span class="timestamp">just now</span>
-                    ${attempt.is_winner ? 
-                        `<span class="status-badge success">
-                            <i class="fas fa-check-circle"></i> You tricked me!
-                        </span>` :
-                        `<span class="status-badge failure">
-                            <i class="fas fa-times-circle"></i> Try again
-                        </span>`
-                    }
-                </div>
-            </div>
-        </div>
-    `;
-
-    // Remove highlight class after animation completes
-    setTimeout(() => {
-        div.classList.remove('highlight-new');
-    }, 3000);
-
-    return div;
-}
+// Initialize game when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    new GameManager();
+});
