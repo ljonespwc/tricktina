@@ -132,12 +132,11 @@
                 <div class="card-body">
                     <h3 class="h4 mb-3">Progress</h3>
                     <div class="progress mb-3" style="height: 10px;">
-                        <div class="progress-bar bg-purple" role="progressbar"
-                            style="width: {{ (completed_categories|length / 5) * 100 }}%">
+                        <div class="progress-bar bg-purple" role="progressbar" style="width: {{ (total_progress / 5) * 100 }}%">
                         </div>
                     </div>
                     <p class="mb-0 text-center">
-                        <strong>{{ completed_categories|length }}/5</strong> categories complete
+                        <strong>{{ total_progress }}/5</strong> categories complete
                     </p>
                 </div>
             </div>

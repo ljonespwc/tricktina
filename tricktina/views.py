@@ -121,11 +121,15 @@ def play_game(game_id):
         if hasattr(attempt, 'is_defeated') and attempt.is_defeated
     ]
     
+    # Calculate total progress (completed + defeated)
+    total_progress = len(completed_categories) + len(defeated_categories)
+    
     return render_template('game.html',
                          game=game,
                          session=session,
                          completed_categories=completed_categories,
                          defeated_categories=defeated_categories,
+                         total_progress=total_progress,
                          leaderboard=game_manager.get_leaderboard(game_id))
 
 @bp.route('/game/attempt', methods=['POST'])

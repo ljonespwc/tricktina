@@ -231,8 +231,7 @@ class GameManager {
         // Show category complete modal
         document.getElementById('pointsEarned').textContent = 
             `You earned ${data.points} points!`;
-        this.categoryCompleteModal.show();
-
+        
         // Update UI
         const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
         if (categoryCard) {
@@ -240,13 +239,19 @@ class GameManager {
             categoryCard.classList.remove('active');
         }
 
-        // Update progress
-        this.updateProgress(data.completed_categories);
-
         // Check if game is complete
         if (data.game_completed) {
             this.handleGameComplete(data);
+            return; // Exit early if game is complete
         }
+
+        // Show modal and set up refresh on close
+        const modal = bootstrap.Modal.getInstance(document.getElementById('categoryCompleteModal'));
+        modal.show();
+        
+        document.getElementById('categoryCompleteModal').addEventListener('hidden.bs.modal', () => {
+            window.location.reload();
+        }, { once: true });
     }
 
     handleGameComplete(data) {
@@ -279,7 +284,7 @@ class GameManager {
 
             const data = await response.json();
             if (data.success) {
-                // Update UI
+                // Update UI for the category
                 const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
                 if (categoryCard) {
                     categoryCard.classList.remove('active');
@@ -294,10 +299,24 @@ class GameManager {
                     categoryCard.querySelector('.card-body > div').insertAdjacentHTML('beforeend', badgeHtml);
                 }
 
+                // Update progress
+                const progressBar = document.querySelector('.progress-bar');
+                const progressText = document.querySelector('.progress + p strong');
+                const currentProgress = parseInt(progressText.textContent.split('/')[0]) + 1;
+                const percentage = (currentProgress / 5) * 100;
+                
+                progressBar.style.width = `${percentage}%`;
+                progressText.textContent = `${currentProgress}/5`;
+
                 // Reset game form section
                 const gameFormSection = document.querySelector('.game-form-section');
                 if (gameFormSection) {
                     gameFormSection.classList.add('d-none');
+                }
+
+                // If all categories are now complete/defeated, refresh to show game complete
+                if (currentProgress === 5) {
+                    location.reload();
                 }
             } else {
                 showError(data.error);
