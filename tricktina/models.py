@@ -87,6 +87,7 @@ class CategoryAttempt(db.Model):
     guess = db.Column(db.Text, nullable=False)
     clue = db.Column(db.Text, nullable=False)
     is_correct = db.Column(db.Boolean, default=False)
+    is_defeated = db.Column(db.Boolean, default=False)
     points_earned = db.Column(db.Integer, default=0)
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     

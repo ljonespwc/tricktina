@@ -29,14 +29,20 @@
             <!-- Categories Grid -->
             <div class="categories-grid mb-4">
                 {% for category in game.categories %}
-                <div class="card category-card mb-3 {% if category.id in completed_categories %}complete{% endif %}"
-                    data-category-id="{{ category.id }}" role="button">
+                <div class="card category-card mb-3 
+                    {% if category.id in completed_categories %}complete
+                    {% elif category.id in defeated_categories %}defeated{% endif %}" data-category-id="{{ category.id }}"
+                    role="button">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center">
                             <h3 class="h5 mb-0">{{ category.name }}</h3>
                             {% if category.id in completed_categories %}
                             <span class="badge bg-success">
                                 <i class="fas fa-check me-1"></i>Complete
+                            </span>
+                            {% elif category.id in defeated_categories %}
+                            <span class="badge bg-danger">
+                                <i class="fas fa-times me-1"></i>Defeated
                             </span>
                             {% endif %}
                         </div>

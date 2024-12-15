@@ -186,7 +186,8 @@ class GameManager:
                 guess='[GAVE UP]',
                 clue='[GAVE UP]',
                 is_correct=False,
-                points_earned=0
+                points_earned=0,
+                is_defeated=True  # Add this field to your CategoryAttempt model
             )
             
             db.session.add(attempt)
@@ -194,7 +195,9 @@ class GameManager:
 
             return {
                 'success': True,
-                'answer': category.answer
+                'answer': category.answer,
+                'category_id': category_id,
+                'is_defeated': True
             }
         except Exception as e:
             db.session.rollback()

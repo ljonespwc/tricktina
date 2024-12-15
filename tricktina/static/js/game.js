@@ -65,6 +65,11 @@ class GameManager {
     }
 
     async handleCategorySelect(card) {
+        // Check if category is completed or defeated
+        if (card.classList.contains('complete') || card.classList.contains('defeated')) {
+            return; // Exit early if category is completed or defeated
+        }
+        
         if (!this.gameId) {
             console.error('Game ID not found');
             showError('Error loading category');
@@ -274,7 +279,26 @@ class GameManager {
 
             const data = await response.json();
             if (data.success) {
-                location.reload(); // Refresh to show next category
+                // Update UI
+                const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
+                if (categoryCard) {
+                    categoryCard.classList.remove('active');
+                    categoryCard.classList.add('defeated');
+                    
+                    // Update the badge
+                    const badgeHtml = `
+                        <span class="badge bg-danger">
+                            <i class="fas fa-times me-1"></i>Defeated
+                        </span>
+                    `;
+                    categoryCard.querySelector('.card-body > div').insertAdjacentHTML('beforeend', badgeHtml);
+                }
+
+                // Reset game form section
+                const gameFormSection = document.querySelector('.game-form-section');
+                if (gameFormSection) {
+                    gameFormSection.classList.add('d-none');
+                }
             } else {
                 showError(data.error);
             }

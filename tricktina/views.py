@@ -68,39 +68,65 @@ def create_game():
             'error': str(e)
         }), 500
 
+# @bp.route('/game/<int:game_id>')
+# @login_required
+# def play_game(game_id):
+#     game = Game.query.get_or_404(game_id)
+#     session = game_manager.start_session(game_id, current_user.id)
+    
+#     # Get completed categories
+#     completed_categories = [
+#         attempt.category_id 
+#         for attempt in session.attempts 
+#         if attempt.is_correct
+#     ]
+    
+#     # Get active category's attempts if any
+#     active_category = None
+#     category_attempts = []
+#     if request.args.get('category_id'):
+#         active_category = Category.query.get_or_404(request.args.get('category_id'))
+#         category_attempts = [
+#             attempt for attempt in session.attempts 
+#             if attempt.category_id == active_category.id
+#         ]
+    
+#     # Get leaderboard
+#     leaderboard = game_manager.get_leaderboard(game_id)
+    
+#     return render_template('game.html',
+#                          game=game,
+#                          session=session,
+#                          completed_categories=completed_categories,
+#                          active_category=active_category,
+#                          category_attempts=category_attempts,
+#                          leaderboard=leaderboard)
+
 @bp.route('/game/<int:game_id>')
 @login_required
 def play_game(game_id):
     game = Game.query.get_or_404(game_id)
     session = game_manager.start_session(game_id, current_user.id)
     
-    # Get completed categories
+    # Get completed and defeated categories
     completed_categories = [
         attempt.category_id 
         for attempt in session.attempts 
         if attempt.is_correct
     ]
     
-    # Get active category's attempts if any
-    active_category = None
-    category_attempts = []
-    if request.args.get('category_id'):
-        active_category = Category.query.get_or_404(request.args.get('category_id'))
-        category_attempts = [
-            attempt for attempt in session.attempts 
-            if attempt.category_id == active_category.id
-        ]
-    
-    # Get leaderboard
-    leaderboard = game_manager.get_leaderboard(game_id)
+    defeated_categories = [
+        attempt.category_id 
+        for attempt in session.attempts 
+        if hasattr(attempt, 'is_defeated') and attempt.is_defeated
+    ]
     
     return render_template('game.html',
                          game=game,
                          session=session,
                          completed_categories=completed_categories,
-                         active_category=active_category,
-                         category_attempts=category_attempts,
-                         leaderboard=leaderboard)
+                         defeated_categories=defeated_categories,
+                         leaderboard=game_manager.get_leaderboard(game_id))
 
 @bp.route('/game/attempt', methods=['POST'])
 @login_required
