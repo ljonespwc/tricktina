@@ -7,6 +7,7 @@ class GameManager {
         this.bindEvents();
         this.currentDifficulty = null;
         this.currentClue = null;
+        this.isClueActive = false;  // New state variable
     }
 
     initializeElements() {
@@ -139,6 +140,11 @@ class GameManager {
     }
 
     async handleDifficultyChange(difficulty) {
+        // Prevent new difficulty selection if clue is active
+        if (this.isClueActive) {
+            return;
+        }
+
         this.currentDifficulty = difficulty;
         const categoryId = this.guessForm.querySelector('[name="category_id"]').value;
 
@@ -159,6 +165,8 @@ class GameManager {
                 this.currentClue = data.clue;
                 this.clueText.textContent = data.clue;
                 this.clueContainer.classList.remove('d-none');
+                this.isClueActive = true;  // Set clue as active
+                this.lockDifficultyControls();  // Lock controls
             } else {
                 showError(data.error);
             }
@@ -187,6 +195,8 @@ class GameManager {
             const data = await response.json();
             if (data.success) {
                 this.handleAttemptSuccess(data);
+                this.unlockDifficultyControls();  // Unlock controls after attempt
+                this.isClueActive = false;  // Reset clue active state
             } else {
                 showError(data.error);
             }
@@ -196,7 +206,6 @@ class GameManager {
     }
 
     handleAttemptSuccess(data) {
-        // Add new attempt to history
         const attemptElement = this.createAttemptElement({
             guess: data.guess || this.guessForm.querySelector('[name="guess"]').value,
             difficulty: this.currentDifficulty,
@@ -206,7 +215,6 @@ class GameManager {
         });
         
         if (this.attemptsContainer) {
-            // Remove "no attempts" message if it exists
             const noAttemptsMsg = this.attemptsContainer.querySelector('.text-center');
             if (noAttemptsMsg) {
                 noAttemptsMsg.remove();
@@ -214,19 +222,41 @@ class GameManager {
             this.attemptsContainer.insertBefore(attemptElement, this.attemptsContainer.firstChild);
         }
 
-        // Clear form and reset difficulty
+        // Clear form and reset states
         this.guessForm.reset();
         this.currentDifficulty = null;
         this.currentClue = null;
+        this.isClueActive = false;  // Reset clue active state
         this.clueContainer.classList.add('d-none');
-        this.difficultyButtons.forEach(btn => btn.checked = false);
+        this.clearDifficultySelection();  // New method to clear selection
 
-        // Handle correct guess or max attempts reached
         if (data.is_correct) {
             this.handleCorrectGuess(data);
         } else if (data.max_attempts_reached) {
             this.handleMaxAttemptsReached(data);
         }
+    }
+
+    // New helper methods
+    lockDifficultyControls() {
+        this.difficultyButtons.forEach(btn => {
+            btn.disabled = true;
+            btn.parentElement.classList.add('disabled');
+        });
+    }
+
+    unlockDifficultyControls() {
+        this.difficultyButtons.forEach(btn => {
+            btn.disabled = false;
+            btn.parentElement.classList.remove('disabled');
+        });
+    }
+
+    clearDifficultySelection() {
+        this.difficultyButtons.forEach(btn => {
+            btn.checked = false;
+            btn.parentElement.classList.remove('active');
+        });
     }
 
     handleMaxAttemptsReached(data) {

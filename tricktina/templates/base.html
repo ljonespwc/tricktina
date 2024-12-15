@@ -239,21 +239,21 @@
                 cursor: not-allowed;
             }
 
-.category-card.defeated {
-    border-left: 3px solid var(--category-defeated);
-    opacity: 0.7;
-    cursor: not-allowed;
-}
+            .category-card.defeated {
+                border-left: 3px solid var(--category-defeated);
+                opacity: 0.7;
+                cursor: not-allowed;
+            }
 
-.category-card:not(.complete):not(.defeated) {
-    cursor: pointer;
-    transition: all 0.2s;
-}
+            .category-card:not(.complete):not(.defeated) {
+                cursor: pointer;
+                transition: all 0.2s;
+            }
 
-.category-card:not(.complete):not(.defeated):hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-}
+            .category-card:not(.complete):not(.defeated):hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            }
 
             .category-card.active {
                 border-left: 3px solid var(--purple-primary);
@@ -292,6 +292,22 @@
 
             .difficulty-btn.easy {
                 background-color: var(--difficulty-easy);
+            }
+
+            .difficulty-selector .btn-check:disabled + .btn,
+            .difficulty-selector .btn.disabled {
+                opacity: 0.65;
+                pointer-events: none;
+                cursor: not-allowed;
+            }
+
+            .difficulty-selector .btn-check:checked + .btn {
+                opacity: 1;
+                pointer-events: none;
+            }
+
+            .difficulty-selector.locked .btn {
+                transition: opacity 0.3s ease;
             }
 
             @keyframes highlightFade {
