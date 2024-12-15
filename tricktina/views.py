@@ -3,6 +3,7 @@ from flask_login import login_required, current_user
 from datetime import datetime
 from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt
 from .utils.game_manager import GameManager
+from .utils.filters import timeago
 
 bp = Blueprint('main', __name__)
 game_manager = GameManager()
@@ -369,7 +370,6 @@ def create_share_code(game_id):  # Add game_id parameter
 @bp.route('/game/<int:game_id>/category/<int:category_id>')
 @login_required
 def get_category_details(game_id, category_id):
-    """Get details for a specific category in a game"""
     try:
         game = Game.query.get_or_404(game_id)
         category = Category.query.get_or_404(category_id)
@@ -384,10 +384,11 @@ def get_category_details(game_id, category_id):
         category_attempts = [
             {
                 'guess': attempt.guess,
-                'difficulty': str(attempt.difficulty),  # Convert to string
+                'difficulty': str(attempt.difficulty),
                 'is_correct': attempt.is_correct,
                 'points_earned': attempt.points_earned,
-                'created_at': attempt.created_at.isoformat()
+                'created_at': attempt.created_at.isoformat(),
+                'formatted_time': timeago(attempt.created_at)  # Add this
             }
             for attempt in session.attempts 
             if attempt.category_id == category.id
@@ -402,7 +403,6 @@ def get_category_details(game_id, category_id):
             }
         })
     except Exception as e:
-        print(f"Error in get_category_details: {str(e)}")  # Add debugging
         return jsonify({
             'success': False,
             'error': str(e)

@@ -3,6 +3,7 @@ from typing import Optional, List, Dict
 from flask import current_app
 from .openai_helper import generate_clue, generate_categories, validate_answer
 from ..models import User, Game, GameSession, Category, CategoryAttempt, Subject, db
+from ..utils.filters import timeago
 from sqlalchemy import desc
 import random
 import string
@@ -76,7 +77,7 @@ class GameManager:
         ).first()
 
     def submit_attempt(self, session_id: int, category_id: int, guess: str, 
-                      difficulty: str, clue: str) -> Dict:
+                    difficulty: str, clue: str) -> Dict:
         """Submit an attempt for a category"""
         try:
             session = GameSession.query.get(session_id)
@@ -124,7 +125,11 @@ class GameManager:
                 'is_correct': is_correct,
                 'points': points,
                 'category_id': category_id,
-                'game_completed': session.completed
+                'game_completed': session.completed if is_correct else False,
+                'guess': guess,
+                'difficulty': difficulty,
+                'formatted_time': timeago(attempt.created_at),
+                'points_earned': points
             }
 
         except Exception as e:

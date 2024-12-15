@@ -349,10 +349,13 @@ class GameManager {
     }
 
     createAttemptElement(attempt) {
-        console.log('Creating attempt element with:', attempt); // Debug log
+        console.log('Creating attempt element with:', attempt);
         
         const div = document.createElement('div');
         div.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : ''}`;
+        
+        // For new attempts, use 'just now' if formatted_time isn't available yet
+        const timeDisplay = attempt.formatted_time || 'just now';
         
         div.innerHTML = `
             <div class="d-flex justify-content-between align-items-center">
@@ -362,7 +365,7 @@ class GameManager {
                         <span class="badge ${this.getDifficultyClass(attempt.difficulty)} me-2">
                             ${attempt.difficulty.charAt(0).toUpperCase() + attempt.difficulty.slice(1)}
                         </span>
-                        ${attempt.created_at ? this.formatTimestamp(attempt.created_at) : 'just now'}
+                        ${timeDisplay}
                     </p>
                 </div>
                 ${attempt.is_correct ? `
@@ -409,8 +412,13 @@ class GameManager {
             return;
         }
 
+        // Sort attempts by created_at in descending order (most recent first)
+        const sortedAttempts = [...attempts].sort((a, b) => {
+            return new Date(b.created_at) - new Date(a.created_at);
+        });
+
         // Create and add attempt elements
-        attempts.forEach(attempt => {
+        sortedAttempts.forEach(attempt => {
             const attemptElement = this.createAttemptElement(attempt);
             this.attemptsContainer.appendChild(attemptElement);
         });
