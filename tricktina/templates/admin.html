@@ -28,22 +28,6 @@
                             <textarea class="form-control prompt-input" id="description" name="description" rows="3"
                                 placeholder="Brief description of the subject..."></textarea>
                         </div>
-                        <button type="submit" class="btn btn-purple">
-                            <i class="fas fa-save me-2"></i>
-                            Add Subject
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Game Settings Card -->
-            <div class="card mb-4">
-                <div class="card-body p-4">
-                    <h2 class="d-flex align-items-center gap-2 mb-4">
-                        <i class="fas fa-cog text-purple"></i>
-                        <span class="h3 mb-0">Game Settings</span>
-                    </h2>
-                    <form action="{{ url_for('main.update_settings') }}" method="POST">
                         <div class="mb-4">
                             <label for="max_attempts" class="form-label fw-medium">Max Attempts Per Category</label>
                             <input type="number" class="form-control prompt-input" id="max_attempts" name="max_attempts" value="10"
@@ -55,7 +39,7 @@
                         </div>
                         <button type="submit" class="btn btn-purple">
                             <i class="fas fa-save me-2"></i>
-                            Update Settings
+                            Add Subject
                         </button>
                     </form>
                 </div>
@@ -137,6 +121,7 @@
                                 <tr>
                                     <th class="border-0">Subject</th>
                                     <th class="border-0">Description</th>
+                                    <th class="border-0">Max Attempts</th>
                                     <th class="border-0">Games</th>
                                     <th class="border-0">Actions</th>
                                 </tr>
@@ -146,6 +131,17 @@
                                 <tr>
                                     <td>{{ subject.name }}</td>
                                     <td>{{ subject.description }}</td>
+                                    <td>
+                                        <form class="d-flex align-items-center gap-2" action="{{ url_for('main.update_settings') }}"
+                                            method="POST">
+                                            <input type="hidden" name="subject_id" value="{{ subject.id }}">
+                                            <input type="number" class="form-control form-control-sm w-75" name="max_attempts"
+                                                value="{{ subject.max_attempts }}" min="1" max="100" required>
+                                            <button type="submit" class="btn btn-sm btn-purple">
+                                                <i class="fas fa-save"></i>
+                                            </button>
+                                        </form>
+                                    </td>
                                     <td>{{ subject.games|length }}</td>
                                     <td>
                                         <button class="btn btn-sm btn-outline-danger delete-subject"

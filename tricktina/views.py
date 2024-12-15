@@ -204,13 +204,18 @@ def add_subject():
     
     name = request.form.get('name')
     description = request.form.get('description')
+    max_attempts = request.form.get('max_attempts', type=int)  # Add this line
     
     if not name:
         return jsonify({'success': False, 'error': 'Name is required'}), 400
     
+    if not max_attempts or max_attempts < 1:  # Add validation
+        max_attempts = 10  # Default if invalid
+    
     subject = Subject(
         name=name,
-        description=description
+        description=description,
+        max_attempts=max_attempts  # Add this line
     )
     
     db.session.add(subject)
@@ -222,23 +227,27 @@ def add_subject():
 @bp.route('/admin/settings', methods=['POST'])
 @login_required
 def update_settings():
-    """Update game settings"""
+    """Update subject settings"""
     if current_user.role != 'admin':
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
         
+    subject_id = request.form.get('subject_id', type=int)
     max_attempts = request.form.get('max_attempts', type=int)
-    if not max_attempts or max_attempts < 1:
-        flash('Invalid max attempts value', 'error')
+    
+    if not subject_id or not max_attempts or max_attempts < 1:
+        flash('Invalid settings data', 'error')
         return redirect(url_for('main.admin_dashboard'))
     
     try:
-        # Update default max attempts for new games
-        games = Game.query.filter_by(creator_id=current_user.id).all()
-        for game in games:
-            game.max_attempts = max_attempts
-        
+        subject = Subject.query.get(subject_id)
+        if not subject:
+            flash('Subject not found', 'error')
+            return redirect(url_for('main.admin_dashboard'))
+            
+        subject.max_attempts = max_attempts
         db.session.commit()
         flash('Settings updated successfully!', 'success')
+        
     except Exception as e:
         db.session.rollback()
         flash(f'Error updating settings: {str(e)}', 'error')

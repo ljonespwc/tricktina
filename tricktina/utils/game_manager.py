@@ -78,26 +78,25 @@ class GameManager:
 
     def submit_attempt(self, session_id: int, category_id: int, guess: str, 
                     difficulty: str, clue: str) -> Dict:
-        """Submit an attempt for a category"""
         try:
             session = GameSession.query.get(session_id)
             category = Category.query.get(category_id)
             game = Game.query.get(session.game_id)
+            subject = Subject.query.get(game.subject_id)
             
-            if not session or not category or not game:
+            if not all([session, category, game, subject]):
                 return {
                     'success': False,
-                    'error': 'Invalid session, category, or game'
+                    'error': 'Invalid session, category, game, or subject'
                 }
 
-            # Count existing attempts for this category
+            # Use subject's max_attempts
             attempt_count = CategoryAttempt.query.filter_by(
                 session_id=session_id,
                 category_id=category_id
             ).count()
 
-            # Check if max attempts reached before processing new attempt
-            if attempt_count >= game.max_attempts:
+            if attempt_count >= subject.max_attempts:
                 return {
                     'success': True,
                     'max_attempts_reached': True,
@@ -112,7 +111,7 @@ class GameManager:
             points = self._calculate_points(session, category, difficulty) if is_correct else 0
 
             # Check if this attempt reaches max_attempts
-            max_attempts_reached = attempt_count + 1 >= game.max_attempts and not is_correct
+            max_attempts_reached = attempt_count + 1 >= subject.max_attempts and not is_correct
 
             # Create attempt record
             attempt = CategoryAttempt(

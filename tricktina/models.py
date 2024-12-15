@@ -36,6 +36,7 @@ class Subject(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     description = db.Column(db.Text, nullable=True)
+    max_attempts = db.Column(db.Integer, nullable=False, default=10)  # Add this
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     games = db.relationship('Game', backref='subject', lazy=True)
 
@@ -44,7 +45,6 @@ class Game(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     subject_id = db.Column(db.Integer, db.ForeignKey('subjects.id'), nullable=False)
     creator_id = db.Column(db.String(255), db.ForeignKey('users.id'), nullable=False)
-    max_attempts = db.Column(db.Integer, nullable=False, default=10)
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     categories = db.relationship('Category', backref='game', lazy=True)
     game_sessions = db.relationship('GameSession', backref='game', lazy=True)
