@@ -119,9 +119,18 @@ class GameManager:
                     session.completed = True
                     session.completed_at = datetime.utcnow()
 
+                # Calculate attempt stats
+                all_attempts = CategoryAttempt.query.filter_by(
+                    session_id=session_id,
+                    category_id=category_id
+                ).all()
+                
+                difficulties = [int(a.difficulty) for a in all_attempts]
+                avg_difficulty = sum(difficulties) / len(difficulties)
+
             db.session.commit()
 
-            return {
+            response_data = {
                 'success': True,
                 'is_correct': is_correct,
                 'points': points,
@@ -133,6 +142,15 @@ class GameManager:
                 'formatted_time': timeago(attempt.created_at),
                 'max_attempts_reached': False
             }
+
+            # Add attempt stats if correct answer
+            if is_correct:
+                response_data.update({
+                    'attempts': len(all_attempts),
+                    'avg_difficulty': round(avg_difficulty, 1)
+                })
+
+            return response_data
 
         except Exception as e:
             db.session.rollback()

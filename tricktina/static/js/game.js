@@ -298,6 +298,21 @@ class GameManager {
         });
     }
 
+    updateTotalProgress() {
+        const completedCount = document.querySelectorAll('.category-card.complete').length;
+        const defeatedCount = document.querySelectorAll('.category-card.defeated').length;
+        const totalProgress = completedCount + defeatedCount;
+        
+        const progressBar = document.querySelector('.progress-bar');
+        const progressText = document.querySelector('.progress + p strong');
+        
+        if (progressBar && progressText) {
+            const percentage = (totalProgress / 5) * 100;
+            progressBar.style.width = `${percentage}%`;
+            progressText.textContent = `${totalProgress}/5`;
+        }
+    }
+
     handleMaxAttemptsReached(data) {
         // Update category card
         const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
@@ -326,16 +341,12 @@ class GameManager {
         }, { once: true });
 
         // Update progress
-        const progressBar = document.querySelector('.progress-bar');
-        const progressText = document.querySelector('.progress + p strong');
-        const currentProgress = parseInt(progressText.textContent.split('/')[0]) + 1;
-        const percentage = (currentProgress / 5) * 100;
-        
-        progressBar.style.width = `${percentage}%`;
-        progressText.textContent = `${currentProgress}/5`;
+        this.updateTotalProgress();
     }
 
     handleCorrectGuess(data) {
+        console.log('Handling correct guess:', data);
+
         // Update UI for the completed category
         const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
         if (categoryCard) {
@@ -350,6 +361,20 @@ class GameManager {
                 badge.innerHTML = '<i class="fas fa-check me-1"></i>Complete';
                 badgeContainer.appendChild(badge);
             }
+            // Add category stats
+            if (data.points !== undefined) {
+                const cardBody = categoryCard.querySelector('.card-body');
+                const statsHtml = `
+                    <div class="mt-2 small text-muted">
+                        <div>Points: ${data.points}</div>
+                        <div>Attempts: ${data.attempts}</div>
+                        <div>Avg difficulty: ${data.avg_difficulty?.toFixed(1) || '0.0'}</div>
+                    </div>
+                `;
+                cardBody.insertAdjacentHTML('beforeend', statsHtml);
+            } else {
+                console.warn('Missing stats data:', data);
+            }
         }
 
         // Hide the game form section
@@ -359,14 +384,7 @@ class GameManager {
         }
 
         // Update progress bar and count
-        const progressBar = document.querySelector('.progress-bar');
-        const progressText = document.querySelector('.progress + p strong');
-        if (progressBar && progressText) {
-            const completedCount = document.querySelectorAll('.category-card.complete').length;
-            const percentage = (completedCount / 5) * 100;
-            progressBar.style.width = `${percentage}%`;
-            progressText.textContent = `${completedCount}/5`;
-        }
+        this.updateTotalProgress();
 
         // Update total points in header
         const pointsBadge = document.querySelector('.header-gradient .badge');
@@ -375,7 +393,18 @@ class GameManager {
         }
 
         // Check if game is complete
-        if (data.game_completed) {
+        const completedCount = document.querySelectorAll('.category-card.complete').length;
+        const defeatedCount = document.querySelectorAll('.category-card.defeated').length;
+        const isGameComplete = (completedCount + defeatedCount) === 5;
+
+        console.log('Game completion check:', {
+            completedCount,
+            defeatedCount,
+            isGameComplete,
+            dataGameCompleted: data.game_completed
+        });
+
+        if (isGameComplete || data.game_completed) {
             // Show completion modal with final score
             document.getElementById('finalScore').textContent = data.total_points;
             this.gameCompleteModal.show();
@@ -387,17 +416,22 @@ class GameManager {
                 origin: { y: 0.6 }
             });
 
-            // Add "Play Another Game" button
-            const gameContainer = document.querySelector('.categories-grid');
-            if (gameContainer) {
-                const buttonContainer = document.createElement('div');
-                buttonContainer.className = 'text-center mt-4';
-                buttonContainer.innerHTML = `
-                    <a href="/" class="btn btn-purple">
-                        <i class="fas fa-play me-2"></i>Play Another Game
-                    </a>
-                `;
-                gameContainer.after(buttonContainer);
+            // Add Complete Game button if not already present
+            const existingButton = document.querySelector('.complete-game-button');
+            if (!existingButton) {
+                const gameContainer = document.querySelector('.categories-grid');
+                if (gameContainer) {
+                    const buttonContainer = document.createElement('div');
+                    buttonContainer.className = 'text-center mt-4';
+                    buttonContainer.innerHTML = `
+                        <form action="/game/${this.gameId}/complete" method="POST" class="d-inline">
+                            <button type="submit" class="btn btn-purple complete-game-button">
+                                <i class="fas fa-flag-checkered me-2"></i>Complete Game
+                            </button>
+                        </form>
+                    `;
+                    gameContainer.after(buttonContainer);
+                }
             }
         } else {
             // Show category completion modal
@@ -415,6 +449,8 @@ class GameManager {
         const categoryId = this.guessForm.querySelector('[name="category_id"]').value;
         const sessionId = this.guessForm.querySelector('[name="session_id"]').value;
 
+        console.log('Starting give up process:', { categoryId, sessionId });
+
         try {
             const response = await fetch('/game/give-up', {
                 method: 'POST',
@@ -425,7 +461,11 @@ class GameManager {
             });
 
             const data = await response.json();
+            console.log('Give up response:', data);
+
             if (data.success) {
+                console.log('Give up successful, updating UI...');
+                
                 // Reset states
                 this.currentDifficulty = null;
                 this.currentClue = null;
@@ -434,6 +474,8 @@ class GameManager {
 
                 // Update UI for the category
                 const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
+                console.log('Found category card:', categoryCard);
+                
                 if (categoryCard) {
                     categoryCard.classList.remove('active');
                     categoryCard.classList.add('defeated');
@@ -447,14 +489,26 @@ class GameManager {
                     categoryCard.querySelector('.card-body > div').insertAdjacentHTML('beforeend', badgeHtml);
                 }
 
+                // Log current progress state before update
+                const beforeComplete = document.querySelectorAll('.category-card.complete').length;
+                const beforeDefeated = document.querySelectorAll('.category-card.defeated').length;
+                console.log('Progress before update:', { 
+                    complete: beforeComplete, 
+                    defeated: beforeDefeated, 
+                    total: beforeComplete + beforeDefeated 
+                });
+
                 // Update progress
-                const progressBar = document.querySelector('.progress-bar');
-                const progressText = document.querySelector('.progress + p strong');
-                const currentProgress = parseInt(progressText.textContent.split('/')[0]) + 1;
-                const percentage = (currentProgress / 5) * 100;
-                
-                progressBar.style.width = `${percentage}%`;
-                progressText.textContent = `${currentProgress}/5`;
+                this.updateTotalProgress();
+
+                // Log progress state after update
+                const afterComplete = document.querySelectorAll('.category-card.complete').length;
+                const afterDefeated = document.querySelectorAll('.category-card.defeated').length;
+                console.log('Progress after update:', { 
+                    complete: afterComplete, 
+                    defeated: afterDefeated, 
+                    total: afterComplete + afterDefeated 
+                });
 
                 // Reset game form section
                 const gameFormSection = document.querySelector('.game-form-section');
@@ -462,14 +516,21 @@ class GameManager {
                     gameFormSection.classList.add('d-none');
                 }
 
+                // Check total progress
+                const totalProgress = afterComplete + afterDefeated;
+                console.log('Final total progress:', totalProgress);
+
                 // If all categories are now complete/defeated, refresh to show game complete
-                if (currentProgress === 5) {
+                if (totalProgress === 5) {
+                    console.log('All categories completed/defeated, refreshing page...');
                     location.reload();
                 }
             } else {
+                console.error('Give up failed:', data.error);
                 showError(data.error);
             }
         } catch (error) {
+            console.error('Give up error:', error);
             showError('Failed to process give up request.');
         }
     }
@@ -485,15 +546,6 @@ class GameManager {
         } catch (err) {
             showError('Failed to copy link');
         }
-    }
-
-    updateProgress(completedCategories) {
-        const progressBar = document.querySelector('.progress-bar');
-        const progressText = document.querySelector('.progress + p strong');
-        
-        const percentage = (completedCategories.length / 5) * 100;
-        progressBar.style.width = `${percentage}%`;
-        progressText.textContent = `${completedCategories.length}/5`;
     }
 
     createAttemptElement(attempt) {
@@ -526,22 +578,6 @@ class GameManager {
         `;
 
         return div;
-    }
-
-    // Add this helper method
-    formatTimestamp(timestamp) {
-        try {
-            const date = new Date(timestamp);
-            const now = new Date();
-            const diffMinutes = Math.floor((now - date) / 1000 / 60);
-            
-            if (diffMinutes < 1) return 'just now';
-            if (diffMinutes < 60) return `${diffMinutes}m ago`;
-            if (diffMinutes < 1440) return `${Math.floor(diffMinutes/60)}h ago`;
-            return date.toLocaleDateString();
-        } catch (e) {
-            return 'just now';
-        }
     }
 
     displayPreviousAttempts(attempts) {
