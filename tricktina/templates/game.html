@@ -59,21 +59,30 @@
 
                         <!-- Difficulty Selector -->
                         <div class="difficulty-selector mb-4">
-                            <label class="form-label fw-medium">Select Difficulty</label>
+                            <label class="form-label fw-medium">Select Difficulty for Clue</label>
                             <div class="btn-group w-100">
                                 <input type="radio" class="btn-check" name="difficulty" value="easy" id="difficultyEasy">
                                 <label class="btn btn-outline-success" for="difficultyEasy">
-                                    Easy (1x)
+                                    <span class="difficulty-content">
+                                        <span class="spinner-border spinner-border-sm d-none" role="status"></span>
+                                        <span class="difficulty-text">Easy</span>
+                                    </span>
                                 </label>
 
                                 <input type="radio" class="btn-check" name="difficulty" value="medium" id="difficultyMedium">
                                 <label class="btn btn-outline-warning" for="difficultyMedium">
-                                    Medium (2x)
+                                    <span class="difficulty-content">
+                                        <span class="spinner-border spinner-border-sm d-none" role="status"></span>
+                                        <span class="difficulty-text">Medium</span>
+                                    </span>
                                 </label>
 
                                 <input type="radio" class="btn-check" name="difficulty" value="hard" id="difficultyHard">
                                 <label class="btn btn-outline-danger" for="difficultyHard">
-                                    Hard (3x)
+                                    <span class="difficulty-content">
+                                        <span class="spinner-border spinner-border-sm d-none" role="status"></span>
+                                        <span class="difficulty-text">Hard</span>
+                                    </span>
                                 </label>
                             </div>
                         </div>

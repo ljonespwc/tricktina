@@ -77,6 +77,13 @@ class GameManager {
             return;
         }
 
+        // Reset all states for new category
+        this.currentDifficulty = null;
+        this.currentClue = null;
+        this.isClueActive = false;
+        this.clearDifficultySelection();
+        this.unlockDifficultyControls();
+
         // Remove active class from all cards
         document.querySelectorAll('.category-card').forEach(c => 
             c.classList.remove('active'));
@@ -140,10 +147,17 @@ class GameManager {
     }
 
     async handleDifficultyChange(difficulty) {
-        // Prevent new difficulty selection if clue is active
         if (this.isClueActive) {
             return;
         }
+
+        // Show spinner on selected difficulty button
+        const selectedBtn = document.querySelector(`label[for="difficulty${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}"]`);
+        const spinner = selectedBtn.querySelector('.spinner-border');
+        const textSpan = selectedBtn.querySelector('.difficulty-text');
+        
+        spinner.classList.remove('d-none');
+        textSpan.classList.add('opacity-0');  // Hide text while loading
 
         this.currentDifficulty = difficulty;
         const categoryId = this.guessForm.querySelector('[name="category_id"]').value;
@@ -165,13 +179,19 @@ class GameManager {
                 this.currentClue = data.clue;
                 this.clueText.textContent = data.clue;
                 this.clueContainer.classList.remove('d-none');
-                this.isClueActive = true;  // Set clue as active
-                this.lockDifficultyControls();  // Lock controls
+                this.isClueActive = true;
+                this.lockDifficultyControls();
             } else {
                 showError(data.error);
+                this.clearDifficultySelection();
             }
         } catch (error) {
             showError('Failed to get clue. Please try again.');
+            this.clearDifficultySelection();
+        } finally {
+            // Hide spinner and restore text
+            spinner.classList.add('d-none');
+            textSpan.classList.remove('opacity-0');
         }
     }
 
@@ -256,6 +276,15 @@ class GameManager {
         this.difficultyButtons.forEach(btn => {
             btn.checked = false;
             btn.parentElement.classList.remove('active');
+            // Reset any spinners that might be visible
+            const spinner = btn.parentElement.querySelector('.spinner-border');
+            const textSpan = btn.parentElement.querySelector('.difficulty-text');
+            if (spinner) {
+                spinner.classList.add('d-none');
+            }
+            if (textSpan) {
+                textSpan.classList.remove('opacity-0');
+            }
         });
     }
 
@@ -353,6 +382,12 @@ class GameManager {
 
             const data = await response.json();
             if (data.success) {
+                // Reset states
+                this.currentDifficulty = null;
+                this.currentClue = null;
+                this.isClueActive = false;
+                this.clearDifficultySelection();
+
                 // Update UI for the category
                 const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
                 if (categoryCard) {
