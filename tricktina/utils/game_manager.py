@@ -81,27 +81,11 @@ class GameManager:
         try:
             session = GameSession.query.get(session_id)
             category = Category.query.get(category_id)
-            game = Game.query.get(session.game_id)
-            subject = Subject.query.get(game.subject_id)
             
-            if not all([session, category, game, subject]):
+            if not all([session, category]):
                 return {
                     'success': False,
-                    'error': 'Invalid session, category, game, or subject'
-                }
-
-            # Use subject's max_attempts
-            attempt_count = CategoryAttempt.query.filter_by(
-                session_id=session_id,
-                category_id=category_id
-            ).count()
-
-            if attempt_count >= subject.max_attempts:
-                return {
-                    'success': True,
-                    'max_attempts_reached': True,
-                    'answer': category.answer,
-                    'category_id': category_id
+                    'error': 'Invalid session or category'
                 }
 
             # Validate the answer
@@ -109,9 +93,6 @@ class GameManager:
             
             # Calculate points
             points = self._calculate_points(session, category, difficulty) if is_correct else 0
-
-            # Check if this attempt reaches max_attempts
-            max_attempts_reached = attempt_count + 1 >= subject.max_attempts and not is_correct
 
             # Create attempt record
             attempt = CategoryAttempt(
@@ -122,7 +103,6 @@ class GameManager:
                 clue=clue,
                 is_correct=is_correct,
                 points_earned=points,
-                is_defeated=max_attempts_reached,
                 created_at=datetime.utcnow()
             )
             
@@ -131,9 +111,11 @@ class GameManager:
             if is_correct:
                 session.total_points += points
                 
-                # Check if all categories are complete
+                # Get completed categories AFTER adding new attempt
                 completed_categories = self.get_completed_categories(session.id)
-                if len(completed_categories) == 5:
+                game_completed = len(completed_categories) == 5
+
+                if game_completed:
                     session.completed = True
                     session.completed_at = datetime.utcnow()
 
@@ -144,13 +126,12 @@ class GameManager:
                 'is_correct': is_correct,
                 'points': points,
                 'category_id': category_id,
-                'game_completed': session.completed if is_correct else False,
+                'game_completed': game_completed if is_correct else False,
                 'total_points': session.total_points,
                 'guess': guess,
                 'difficulty': difficulty,
                 'formatted_time': timeago(attempt.created_at),
-                'max_attempts_reached': max_attempts_reached,
-                'answer': category.answer if max_attempts_reached else None
+                'max_attempts_reached': False
             }
 
         except Exception as e:

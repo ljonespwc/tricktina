@@ -240,7 +240,7 @@ class GameManager {
             guess: data.guess || this.guessForm.querySelector('[name="guess"]').value,
             difficulty: this.currentDifficulty,
             is_correct: data.is_correct,
-            points_earned: data.points,
+            points: data.points,
             created_at: new Date().toISOString()
         });
         
