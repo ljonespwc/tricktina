@@ -321,6 +321,28 @@
                 transition: opacity 0.3s ease;
             }
 
+.difficulty-buttons {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.difficulty-buttons .btn {
+    min-width: 40px;
+    padding: 0.5rem 0;
+}
+
+.difficulty-buttons .btn-check:checked + .btn-outline-success {
+    background-color: var(--difficulty-easy);
+}
+
+.difficulty-buttons .btn-check:checked + .btn-outline-warning {
+    background-color: var(--difficulty-medium);
+}
+
+.difficulty-buttons .btn-check:checked + .btn-outline-danger {
+    background-color: var(--difficulty-hard);
+}
+
             @keyframes highlightFade {
                 0% { 
                     background-color: rgba(124, 58, 237, 0.1);

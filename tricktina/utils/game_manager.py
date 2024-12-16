@@ -167,25 +167,24 @@ class GameManager:
             raise ValueError("Invalid category")
             
         return generate_clue(category.name, category.answer, difficulty)
-
-    def _calculate_points(self, session: GameSession, category: Category, difficulty: str) -> int:
-        """Calculate points for a correct answer"""
-        attempts_count = CategoryAttempt.query.filter_by(
+    
+    def _calculate_points(self, session: GameSession, category: Category, current_difficulty: str) -> int:
+        """Calculate points for a correct answer using average difficulty"""
+        previous_attempts = CategoryAttempt.query.filter_by(
             session_id=session.id,
             category_id=category.id
-        ).count()
+        ).all()
         
-        # Base points (100) minus 10 for each previous attempt
-        remaining_points = max(100 - (attempts_count * 10), 10)
+        # Include all difficulties including current attempt
+        difficulties = [int(attempt.difficulty) for attempt in previous_attempts]
+        difficulties.append(int(current_difficulty))  # Add current attempt's difficulty
         
-        # Difficulty multiplier
-        difficulty_multipliers = {
-            'easy': 1,
-            'medium': 2,
-            'hard': 3
-        }
+        avg_difficulty = sum(difficulties) / len(difficulties)
         
-        return remaining_points * difficulty_multipliers.get(difficulty, 1)
+        # Base points (100) minus 10 for each previous attempt (not counting current one)
+        remaining_points = max(100 - (len(previous_attempts) * 10), 10)
+        
+        return int(remaining_points * avg_difficulty)
 
     def get_completed_categories(self, session_id: int) -> List[int]:
         """Get list of completed category IDs for a session"""

@@ -466,7 +466,7 @@ class GameManager {
                     <p class="mb-1"><strong>Guess:</strong> ${escapeHtml(attempt.guess)}</p>
                     <p class="mb-0 small">
                         <span class="badge ${this.getDifficultyClass(attempt.difficulty)} me-2">
-                            ${attempt.difficulty.charAt(0).toUpperCase() + attempt.difficulty.slice(1)}
+                            Level ${attempt.difficulty}
                         </span>
                         ${timeDisplay}
                         ${!attempt.is_correct ? '<span class="try-again-label ms-2">Sorry, try again!</span>' : ''}
@@ -529,12 +529,10 @@ class GameManager {
     }
 
     getDifficultyClass(difficulty) {
-        const classes = {
-            'easy': 'bg-success',
-            'medium': 'bg-warning',
-            'hard': 'bg-danger'
-        };
-        return classes[difficulty] || 'bg-secondary';
+        const difficultyNum = parseInt(difficulty);
+        if (difficultyNum <= 3) return 'bg-success';
+        if (difficultyNum <= 7) return 'bg-warning';
+        return 'bg-danger';
     }
 }
 

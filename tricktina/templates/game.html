@@ -59,31 +59,19 @@
 
                         <!-- Difficulty Selector -->
                         <div class="difficulty-selector mb-4">
-                            <label class="form-label fw-medium">Select Difficulty for Clue</label>
-                            <div class="btn-group w-100">
-                                <input type="radio" class="btn-check" name="difficulty" value="easy" id="difficultyEasy">
-                                <label class="btn btn-outline-success" for="difficultyEasy">
+                            <label class="form-label fw-medium">Select Difficulty to Get Clue</label>
+                            <div class="difficulty-buttons w-100 d-flex gap-1">
+                                {% for i in range(1, 11) %}
+                                <input type="radio" class="btn-check" name="difficulty" value="{{ i }}" id="difficulty{{ i }}">
+                                <label
+                                    class="btn flex-grow-1 {% if i <= 3 %}btn-outline-success{% elif i <= 7 %}btn-outline-warning{% else %}btn-outline-danger{% endif %}"
+                                    for="difficulty{{ i }}">
                                     <span class="difficulty-content">
                                         <span class="spinner-border spinner-border-sm d-none" role="status"></span>
-                                        <span class="difficulty-text">Easy</span>
+                                        <span class="difficulty-text">{{ i }}</span>
                                     </span>
                                 </label>
-
-                                <input type="radio" class="btn-check" name="difficulty" value="medium" id="difficultyMedium">
-                                <label class="btn btn-outline-warning" for="difficultyMedium">
-                                    <span class="difficulty-content">
-                                        <span class="spinner-border spinner-border-sm d-none" role="status"></span>
-                                        <span class="difficulty-text">Medium</span>
-                                    </span>
-                                </label>
-
-                                <input type="radio" class="btn-check" name="difficulty" value="hard" id="difficultyHard">
-                                <label class="btn btn-outline-danger" for="difficultyHard">
-                                    <span class="difficulty-content">
-                                        <span class="spinner-border spinner-border-sm d-none" role="status"></span>
-                                        <span class="difficulty-text">Hard</span>
-                                    </span>
-                                </label>
+                                {% endfor %}
                             </div>
                         </div>
 

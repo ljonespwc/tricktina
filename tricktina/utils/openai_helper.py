@@ -27,16 +27,17 @@ def get_system_prompt() -> str:
     Keep your responses concise and focused on the game mechanics."""
 
 def generate_clue(category: str, answer: str, difficulty: Literal['easy', 'medium', 'hard']) -> str:
-    """Generate a clue for a given category and answer at specified difficulty"""
+    """Generate a clue for a given category and answer at specified difficulty level (1-10)"""
     try:
-        difficulty_descriptions = {
-            'easy': "obvious and straightforward, but not giving away the exact answer",
-            'medium': "moderately challenging, requiring some thinking but with clear hints",
-            'hard': "very challenging, requiring deep knowledge or clever deduction"
-        }
+        difficulty_level = int(difficulty)
+        difficulty_description = (
+            "very easy and obvious" if difficulty_level <= 3
+            else "moderately challenging" if difficulty_level <= 7
+            else "extremely challenging and cryptic"
+        )
 
-        prompt = f"""Generate a {difficulty} difficulty clue for the answer "{answer}" in the category "{category}".
-        The clue should be {difficulty_descriptions[difficulty]}.
+        prompt = f"""Generate a difficulty level {difficulty_level}/10 clue for the answer "{answer}" 
+        in the category "{category}". The clue should be {difficulty_description}.
         Keep the clue concise (max 2 sentences) and ensure it's fair and solvable."""
 
         response = client.chat.completions.create(
