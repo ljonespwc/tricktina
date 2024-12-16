@@ -65,7 +65,17 @@ class GameManager {
         }
     }
 
+    // Game complete helper method:
+    isGameComplete() {
+        const totalProgress = document.querySelectorAll('.category-card.complete, .category-card.defeated').length;
+        return totalProgress === 5;
+    }
+
     async handleCategorySelect(card) {
+        if (this.isGameComplete()) {
+            return; // Prevent category selection if game is complete
+        }
+
         // Check if category is completed or defeated
         if (card.classList.contains('complete') || card.classList.contains('defeated')) {
             return; // Exit early if category is completed or defeated
@@ -475,7 +485,7 @@ class GameManager {
                 ${attempt.is_correct ? `
                     <div class="text-success">
                         <i class="fas fa-check-circle me-1"></i>
-                        +${attempt.points_earned} points
+                        +${attempt.points} points
                     </div>
                 ` : ''}
             </div>

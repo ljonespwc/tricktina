@@ -19,20 +19,25 @@ def internal_error(error):
 
 @bp.route('/')
 def home():
-    # Get available subjects
     subjects = Subject.query.all()
     
-    # Get user's active games if logged in
-    active_games = []
     if current_user.is_authenticated:
         active_games = GameSession.query.filter_by(
             user_id=current_user.id,
             completed=False
         ).order_by(GameSession.started_at.desc()).all()
 
-    return render_template('home.html',
-                         subjects=subjects,
-                         active_games=active_games)
+        completed_games = GameSession.query.filter_by(
+            user_id=current_user.id,
+            completed=True
+        ).order_by(GameSession.completed_at.desc()).all()
+
+        return render_template('home.html',
+                             subjects=subjects,
+                             active_games=active_games,
+                             completed_games=completed_games)
+
+    return render_template('home.html', subjects=subjects)
 
 @bp.route('/game/new', methods=['POST'])
 @login_required
@@ -448,6 +453,28 @@ def get_game_status(game_id):
         'completed_categories': completed_categories,
         'is_complete': len(completed_categories) == 5
     })
+
+@bp.route('/game/<int:game_id>/complete', methods=['POST'])
+@login_required
+def complete_game(game_id):
+    try:
+        session = GameSession.query.filter_by(
+            game_id=game_id,
+            user_id=current_user.id,
+            completed=False
+        ).first_or_404()
+        
+        session.completed = True
+        session.completed_at = datetime.utcnow()
+        db.session.commit()
+        
+        flash('Game completed successfully!', 'success')
+        return redirect(url_for('main.home'))
+        
+    except Exception as e:
+        db.session.rollback()
+        flash('Error completing game. Please try again.', 'error')
+        return redirect(url_for('main.play_game', game_id=game_id))
     
 @bp.route('/game/shared/<share_code>')
 def play_shared_game(share_code):

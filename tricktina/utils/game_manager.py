@@ -145,10 +145,10 @@ class GameManager:
                 'points': points,
                 'category_id': category_id,
                 'game_completed': session.completed if is_correct else False,
+                'total_points': session.total_points,
                 'guess': guess,
                 'difficulty': difficulty,
                 'formatted_time': timeago(attempt.created_at),
-                'points_earned': points,
                 'max_attempts_reached': max_attempts_reached,
                 'answer': category.answer if max_attempts_reached else None
             }
