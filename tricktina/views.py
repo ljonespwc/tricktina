@@ -125,12 +125,30 @@ def play_game(game_id):
     # Calculate total progress (completed + defeated)
     total_progress = len(completed_categories) + len(defeated_categories)
     
+    # Get stats for completed categories
+    category_stats = {}
+    for category_id in completed_categories:
+        attempts = CategoryAttempt.query.filter_by(
+            session_id=session.id,
+            category_id=category_id
+        ).all()
+        
+        correct_attempt = next(a for a in attempts if a.is_correct)
+        difficulties = [int(a.difficulty) for a in attempts]
+        
+        category_stats[category_id] = {
+            'points': correct_attempt.points_earned,
+            'attempts': len(attempts),
+            'avg_difficulty': sum(difficulties) / len(difficulties)
+        }
+    
     return render_template('game.html',
                          game=game,
                          session=session,
                          completed_categories=completed_categories,
                          defeated_categories=defeated_categories,
                          total_progress=total_progress,
+                         category_stats=category_stats,
                          leaderboard=game_manager.get_leaderboard(game_id))
 
 @bp.route('/game/attempt', methods=['POST'])

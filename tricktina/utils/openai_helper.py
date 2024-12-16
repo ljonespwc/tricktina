@@ -38,7 +38,7 @@ def generate_clue(category: str, answer: str, difficulty: Literal['easy', 'mediu
 
         prompt = f"""Generate a difficulty level {difficulty_level}/10 clue for the answer "{answer}" 
         in the category "{category}". The clue should be {difficulty_description}.
-        Keep the clue concise (max 2 sentences) and ensure it's fair and solvable."""
+        Keep the clue concise (max 2 sentences) and ensure it's fair."""
 
         response = client.chat.completions.create(
             model="gpt-4o",
@@ -52,7 +52,7 @@ def generate_clue(category: str, answer: str, difficulty: Literal['easy', 'mediu
                     "content": prompt
                 }
             ],
-            temperature=0.7,
+            temperature=0.8,
             max_tokens=100
         )
 
