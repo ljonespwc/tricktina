@@ -336,41 +336,75 @@ class GameManager {
     }
 
     handleCorrectGuess(data) {
-        // Show category complete modal
-        document.getElementById('pointsEarned').textContent = 
-            `You earned ${data.points} points!`;
-        
-        // Update UI
+        // Update UI for the completed category
         const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
         if (categoryCard) {
             categoryCard.classList.add('complete');
             categoryCard.classList.remove('active');
+            
+            // Add complete badge
+            const badgeContainer = categoryCard.querySelector('.d-flex');
+            if (badgeContainer) {
+                const badge = document.createElement('span');
+                badge.className = 'badge bg-success';
+                badge.innerHTML = '<i class="fas fa-check me-1"></i>Complete';
+                badgeContainer.appendChild(badge);
+            }
+        }
+
+        // Hide the game form section
+        const gameFormSection = document.querySelector('.game-form-section');
+        if (gameFormSection) {
+            gameFormSection.classList.add('d-none');
+        }
+
+        // Update progress bar and count
+        const progressBar = document.querySelector('.progress-bar');
+        const progressText = document.querySelector('.progress + p strong');
+        if (progressBar && progressText) {
+            const completedCount = document.querySelectorAll('.category-card.complete').length;
+            const percentage = (completedCount / 5) * 100;
+            progressBar.style.width = `${percentage}%`;
+            progressText.textContent = `${completedCount}/5`;
+        }
+
+        // Update total points in header
+        const pointsBadge = document.querySelector('.header-gradient .badge');
+        if (pointsBadge) {
+            pointsBadge.textContent = `${data.total_points} points`;
         }
 
         // Check if game is complete
         if (data.game_completed) {
-            this.handleGameComplete(data);
-            return; // Exit early if game is complete
+            // Show completion modal with final score
+            document.getElementById('finalScore').textContent = data.total_points;
+            this.gameCompleteModal.show();
+
+            // Trigger confetti
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+
+            // Add "Play Another Game" button
+            const gameContainer = document.querySelector('.categories-grid');
+            if (gameContainer) {
+                const buttonContainer = document.createElement('div');
+                buttonContainer.className = 'text-center mt-4';
+                buttonContainer.innerHTML = `
+                    <a href="/" class="btn btn-purple">
+                        <i class="fas fa-play me-2"></i>Play Another Game
+                    </a>
+                `;
+                gameContainer.after(buttonContainer);
+            }
+        } else {
+            // Show category completion modal
+            document.getElementById('pointsEarned').textContent = 
+                `You earned ${data.points} points!`;
+            this.categoryCompleteModal.show();
         }
-
-        // Show modal and set up refresh on close
-        const modal = bootstrap.Modal.getInstance(document.getElementById('categoryCompleteModal'));
-        modal.show();
-        
-        document.getElementById('categoryCompleteModal').addEventListener('hidden.bs.modal', () => {
-            window.location.reload();
-        }, { once: true });
-    }
-
-    handleGameComplete(data) {
-        document.getElementById('finalScore').textContent = data.total_points;
-        this.gameCompleteModal.show();
-
-        confetti({
-            particleCount: 100,
-            spread: 70,
-            origin: { y: 0.6 }
-        });
     }
 
     async handleGiveUp() {
