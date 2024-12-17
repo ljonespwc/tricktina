@@ -71,6 +71,22 @@ class GameManager {
         return totalProgress === 5;
     }
 
+    disableGuessForm() {
+        const submitButton = this.guessForm.querySelector('button[type="submit"]');
+        const guessInput = this.guessForm.querySelector('input[name="guess"]');
+        
+        submitButton.disabled = true;
+        guessInput.disabled = true;
+    }
+
+    enableGuessForm() {
+        const submitButton = this.guessForm.querySelector('button[type="submit"]');
+        const guessInput = this.guessForm.querySelector('input[name="guess"]');
+        
+        submitButton.disabled = false;
+        guessInput.disabled = false;
+    }
+
     async handleCategorySelect(card) {
         if (this.isGameComplete()) {
             return; // Prevent category selection if game is complete
@@ -120,6 +136,7 @@ class GameManager {
             if (categoryInput) {
                 categoryInput.value = categoryId;
             }
+            this.disableGuessForm();  // Disable form when selecting new category
         }
         
         // Hide any previous clue
@@ -191,6 +208,7 @@ class GameManager {
                 this.clueContainer.classList.remove('d-none');
                 this.isClueActive = true;
                 this.lockDifficultyControls();
+                this.enableGuessForm();  // Enable form after getting clue
             } else {
                 showError(data.error);
                 this.clearDifficultySelection();
@@ -259,6 +277,7 @@ class GameManager {
         this.isClueActive = false;  // Reset clue active state
         this.clueContainer.classList.add('d-none');
         this.clearDifficultySelection();  // New method to clear selection
+        this.disableGuessForm();  // Add this line to disable form after any attempt
 
         if (data.is_correct) {
             this.handleCorrectGuess(data);
