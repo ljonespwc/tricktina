@@ -64,26 +64,27 @@ export class LeaderboardManager {
         }
 
         const leaderboardHTML = this.currentData.map(player => `
-            <div class="leaderboard-item d-flex justify-content-between align-items-center">
+            <div class="leaderboard-item d-flex justify-content-between align-items-start py-2">
                 <div class="d-flex align-items-center gap-3">
                     <span class="fw-bold text-muted">#${player.rank}</span>
-                    <div class="d-flex align-items-center gap-2">
-                        ${player.profile_pic ? 
-                            `<img src="${player.profile_pic}" class="rounded-circle" width="24" height="24" alt="">` :
-                            `<i class="fas fa-user-circle text-muted"></i>`
-                        }
-                        <span class="fw-medium">${player.name}</span>
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            ${player.profile_pic ? 
+                                `<img src="${player.profile_pic}" class="rounded-circle" width="24" height="24" alt="">` :
+                                `<i class="fas fa-user-circle text-muted"></i>`
+                            }
+                            <span class="fw-medium">${player.name}</span>
+                        </div>
+                        ${player.completed_at ? `
+                            <div class="text-muted small mt-1">
+                                ${this.formatCompletionTime(player.completed_at)}
+                            </div>
+                        ` : ''}
                     </div>
                 </div>
-                <div class="text-end">
-                    <span class="fw-bold text-purple">${player.points} points</span>
-                    ${this.gameId ? `
-                        <br>
-                        <small class="text-muted">
-                            ${this.formatCompletionTime(player.completed_at)}
-                        </small>
-                    ` : ''}
-                </div>
+                <span class="fw-bold text-purple">
+                    ${player.points} points
+                </span>
             </div>
         `).join('');
 
@@ -92,7 +93,14 @@ export class LeaderboardManager {
 
     formatCompletionTime(timestamp) {
         if (!timestamp) return '';
+        
         const date = new Date(timestamp);
-        return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+        return date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: 'numeric'
+        });
     }
 }

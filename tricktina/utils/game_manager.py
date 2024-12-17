@@ -260,12 +260,12 @@ class GameManager:
             if not Game.query.filter_by(share_code=code).first():
                 return code
 
-    def get_leaderboard(self, game_id: int) -> List[Dict]:
+    def get_leaderboard(self, game_id: int) -> List[tuple]:
         """Get leaderboard for a specific game"""
-        return db.session.query(
+        results = db.session.query(
             User,
             GameSession.total_points.label('points'),
-            GameSession.completed_at  # Add this
+            GameSession.completed_at
         ).join(
             GameSession
         ).filter(
@@ -274,6 +274,8 @@ class GameManager:
         ).order_by(
             desc('points')
         ).limit(10).all()
+        
+        return results  # Return the raw results with all three values
 
     def get_user_stats(self, user_id: str) -> Dict:
         """Get stats for a specific user"""
