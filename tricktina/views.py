@@ -74,40 +74,6 @@ def create_game():
             'error': str(e)
         }), 500
 
-# @bp.route('/game/<int:game_id>')
-# @login_required
-# def play_game(game_id):
-#     game = Game.query.get_or_404(game_id)
-#     session = game_manager.start_session(game_id, current_user.id)
-    
-#     # Get completed categories
-#     completed_categories = [
-#         attempt.category_id 
-#         for attempt in session.attempts 
-#         if attempt.is_correct
-#     ]
-    
-#     # Get active category's attempts if any
-#     active_category = None
-#     category_attempts = []
-#     if request.args.get('category_id'):
-#         active_category = Category.query.get_or_404(request.args.get('category_id'))
-#         category_attempts = [
-#             attempt for attempt in session.attempts 
-#             if attempt.category_id == active_category.id
-#         ]
-    
-#     # Get leaderboard
-#     leaderboard = game_manager.get_leaderboard(game_id)
-    
-#     return render_template('game.html',
-#                          game=game,
-#                          session=session,
-#                          completed_categories=completed_categories,
-#                          active_category=active_category,
-#                          category_attempts=category_attempts,
-#                          leaderboard=leaderboard)
-
 @bp.route('/game/<int:game_id>')
 @login_required
 def play_game(game_id):
@@ -458,15 +424,16 @@ def get_game_status(game_id):
 @login_required
 def complete_game(game_id):
     try:
+        # Just look for the most recent session for this game/user
         session = GameSession.query.filter_by(
             game_id=game_id,
-            user_id=current_user.id,
-            completed=False
-        ).first_or_404()
+            user_id=current_user.id
+        ).order_by(GameSession.started_at.desc()).first_or_404()
         
-        session.completed = True
-        session.completed_at = datetime.utcnow()
-        db.session.commit()
+        if not session.completed:  # Only update if not already completed
+            session.completed = True
+            session.completed_at = datetime.utcnow()
+            db.session.commit()
         
         flash('Game completed successfully!', 'success')
         return redirect(url_for('main.home'))

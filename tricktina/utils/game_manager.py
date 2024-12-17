@@ -52,11 +52,11 @@ class GameManager:
 
     def start_session(self, game_id: int, user_id: str) -> GameSession:
         """Start or resume a game session"""
+        # First try to find any existing session, completed or not
         session = GameSession.query.filter_by(
             game_id=game_id,
-            user_id=user_id,
-            completed=False
-        ).first()
+            user_id=user_id
+        ).order_by(GameSession.started_at.desc()).first()
 
         if not session:
             session = GameSession(
