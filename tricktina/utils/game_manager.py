@@ -142,9 +142,9 @@ class GameManager:
                 completed_categories = self.get_completed_categories(session.id)
                 game_completed = len(completed_categories) == 5
 
-                if game_completed:
-                    session.completed = True
-                    session.completed_at = datetime.utcnow()
+                # if game_completed:
+                #     session.completed = True
+                #     session.completed_at = datetime.utcnow()
 
                 # Calculate attempt stats
                 all_attempts = CategoryAttempt.query.filter_by(
