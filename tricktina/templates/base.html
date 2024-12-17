@@ -62,6 +62,14 @@
             }
 
             /* Cards and Inputs */
+            .completed-game-card {
+                transition: background-color 0.2s ease;
+            }
+
+            .completed-game-card:hover {
+                background-color: rgba(0,0,0,0.03);
+            }
+            
             .card {
                 border: none;
                 border-radius: 0.75rem;
@@ -321,27 +329,27 @@
                 transition: opacity 0.3s ease;
             }
 
-.difficulty-buttons {
-    display: flex;
-    flex-wrap: wrap;
-}
+            .difficulty-buttons {
+                display: flex;
+                flex-wrap: wrap;
+            }
 
-.difficulty-buttons .btn {
-    min-width: 40px;
-    padding: 0.5rem 0;
-}
+            .difficulty-buttons .btn {
+                min-width: 40px;
+                padding: 0.5rem 0;
+            }
 
-.difficulty-buttons .btn-check:checked + .btn-outline-success {
-    background-color: var(--difficulty-easy);
-}
+            .difficulty-buttons .btn-check:checked + .btn-outline-success {
+                background-color: var(--difficulty-easy);
+            }
 
-.difficulty-buttons .btn-check:checked + .btn-outline-warning {
-    background-color: var(--difficulty-medium);
-}
+            .difficulty-buttons .btn-check:checked + .btn-outline-warning {
+                background-color: var(--difficulty-medium);
+            }
 
-.difficulty-buttons .btn-check:checked + .btn-outline-danger {
-    background-color: var(--difficulty-hard);
-}
+            .difficulty-buttons .btn-check:checked + .btn-outline-danger {
+                background-color: var(--difficulty-hard);
+            }
 
             @keyframes highlightFade {
                 0% { 

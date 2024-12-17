@@ -8,7 +8,7 @@
             <div class="tina-header-avatar">
                 <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}" alt="Tina AI">
             </div>
-            <h1 class="display-4 fw-bold mb-4">Tina's Trivia Challenge</h1>
+            <h1 class="display-4 fw-bold mb-4">Tricky Tina's Trivia Challenge</h1>
             <p class="lead mb-4">Pick a subject, earn points, and challenge others!</p>
         </div>
     </div>
@@ -80,21 +80,23 @@
                     <h3 class="h4 mb-4">Your Completed Games</h3>
                     <div class="completed-games-list">
                         {% for session in completed_games %}
-                        <div class="completed-game-card mb-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h5 class="mb-1">{{ session.game.subject.name }}</h5>
-                                    <p class="text-muted mb-0 small">
-                                        Completed {{ session.completed_at|timeago }}
-                                    </p>
-                                </div>
-                                <div>
-                                    <span class="badge bg-success">
-                                        {{ session.total_points }} points
-                                    </span>
+                        <a href="{{ url_for('main.play_game', game_id=session.game_id) }}" class="text-decoration-none">
+                            <div class="completed-game-card mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5 class="mb-1 text-dark">{{ session.game.subject.name }}</h5>
+                                        <p class="text-muted mb-0 small">
+                                            Completed {{ session.completed_at|timeago }}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <span class="badge bg-success">
+                                            {{ session.total_points }} points
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        </a>
                         {% endfor %}
                     </div>
                 </div>

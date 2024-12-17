@@ -264,7 +264,8 @@ class GameManager:
         """Get leaderboard for a specific game"""
         return db.session.query(
             User,
-            GameSession.total_points.label('points')
+            GameSession.total_points.label('points'),
+            GameSession.completed_at  # Add this
         ).join(
             GameSession
         ).filter(

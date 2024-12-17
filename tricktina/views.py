@@ -166,7 +166,8 @@ def game_leaderboard(game_id):
         'name': player.name,
         'profile_pic': player.profile_pic,
         'points': points,
-        'rank': idx + 1
+        'rank': idx + 1,
+        'completed_at': player.completed_at.isoformat() if hasattr(player, 'completed_at') else None  # Add this
     } for idx, (player, points) in enumerate(leaderboard)]
     
     return jsonify(leaderboard_data)
