@@ -94,12 +94,33 @@ class GameManager:
                 category_id=category_id
             ).count()
             
-            max_attempts_reached = current_attempts >= category.game.subject.max_attempts
+            # Check if we're AT the max attempts (prior to final attempt)
+            if current_attempts >= category.game.subject.max_attempts - 1:
+                # Create a "defeated" attempt record
+                defeat_attempt = CategoryAttempt(
+                    session_id=session_id,
+                    category_id=category_id,
+                    difficulty='1',  # Default value
+                    guess='[MAX ATTEMPTS]',
+                    clue='[MAX ATTEMPTS]',
+                    is_correct=False,
+                    is_defeated=True,
+                    points_earned=0,
+                    created_at=datetime.utcnow()
+                )
+                db.session.add(defeat_attempt)
+                db.session.commit()
 
-            # Validate the answer
+                return {
+                    'success': True,
+                    'is_correct': False,
+                    'max_attempts_reached': True,
+                    'category_id': category_id,
+                    'answer': category.answer
+                }
+
+            # If we haven't reached max attempts, proceed with normal attempt...
             is_correct = validate_answer(guess, category.answer)
-            
-            # Calculate points
             points = self._calculate_points(session, category, difficulty) if is_correct else 0
 
             # Create attempt record
@@ -118,8 +139,6 @@ class GameManager:
             
             if is_correct:
                 session.total_points += points
-                
-                # Get completed categories AFTER adding new attempt
                 completed_categories = self.get_completed_categories(session.id)
                 game_completed = len(completed_categories) == 5
 
@@ -147,9 +166,7 @@ class GameManager:
                 'total_points': session.total_points,
                 'guess': guess,
                 'difficulty': difficulty,
-                'formatted_time': timeago(attempt.created_at),
-                'max_attempts_reached': max_attempts_reached,
-                'answer': category.answer if max_attempts_reached else None
+                'formatted_time': timeago(attempt.created_at)
             }
 
             # Add attempt stats if correct answer

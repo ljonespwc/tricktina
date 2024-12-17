@@ -314,7 +314,9 @@ class GameManager {
     }
 
     handleMaxAttemptsReached(data) {
-        // Update category card
+        console.log('Max attempts reached:', data);  // Debug log
+        
+        // Update category card first
         const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
         if (categoryCard) {
             categoryCard.classList.remove('active');
@@ -328,20 +330,28 @@ class GameManager {
             categoryCard.querySelector('.card-body > div').insertAdjacentHTML('beforeend', badgeHtml);
         }
 
-        // Show defeat modal
-        document.getElementById('correctAnswer').textContent = data.answer;
-        
-        // Create new modal instance instead of getting existing one
-        const modal = new bootstrap.Modal(document.getElementById('categoryDefeatModal'));
-        modal.show();
-        
-        // Set up refresh on modal close
-        document.getElementById('categoryDefeatModal').addEventListener('hidden.bs.modal', () => {
-            window.location.reload();
-        }, { once: true });
+        // Hide the game form section
+        const gameFormSection = document.querySelector('.game-form-section');
+        if (gameFormSection) {
+            gameFormSection.classList.add('d-none');
+        }
 
         // Update progress
         this.updateTotalProgress();
+
+        // Show defeat modal
+        document.getElementById('correctAnswer').textContent = data.answer;
+        const modal = new bootstrap.Modal(document.getElementById('categoryDefeatModal'));
+        modal.show();
+        
+        // Don't reload the page, just close the modal
+        document.getElementById('categoryDefeatModal').addEventListener('hidden.bs.modal', () => {
+            // Optional: Check if game is complete after defeat
+            const totalProgress = document.querySelectorAll('.category-card.complete, .category-card.defeated').length;
+            if (totalProgress === 5) {
+                location.reload();  // Only reload if game is complete
+            }
+        }, { once: true });
     }
 
     handleCorrectGuess(data) {
