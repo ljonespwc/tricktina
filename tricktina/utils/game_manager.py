@@ -87,6 +87,14 @@ class GameManager:
                     'success': False,
                     'error': 'Invalid session or category'
                 }
+                
+            # Check max attempts BEFORE processing the attempt
+            current_attempts = CategoryAttempt.query.filter_by(
+                session_id=session_id,
+                category_id=category_id
+            ).count()
+            
+            max_attempts_reached = current_attempts >= category.game.subject.max_attempts
 
             # Validate the answer
             is_correct = validate_answer(guess, category.answer)
@@ -140,7 +148,8 @@ class GameManager:
                 'guess': guess,
                 'difficulty': difficulty,
                 'formatted_time': timeago(attempt.created_at),
-                'max_attempts_reached': False
+                'max_attempts_reached': max_attempts_reached,
+                'answer': category.answer if max_attempts_reached else None
             }
 
             # Add attempt stats if correct answer
