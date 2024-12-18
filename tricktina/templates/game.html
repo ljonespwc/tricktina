@@ -75,7 +75,7 @@
 
                         <!-- Difficulty Selector -->
                         <div class="difficulty-selector mb-4">
-                            <label class="form-label fw-medium">Select Difficulty to Get Your Clue</label>
+                            <label class="form-label fw-medium">Select difficulty level to get your next clue >> </label>
                             <div class="difficulty-buttons w-100 d-flex gap-1">
                                 {% for i in range(1, 11) %}
                                 <input type="radio" class="btn-check" name="difficulty" value="{{ i }}" id="difficulty{{ i }}">
@@ -108,7 +108,7 @@
 
                             <div class="mb-3">
                                 <input type="text" class="form-control prompt-input" name="guess"
-                                    placeholder="Enter your answer..." required>
+                                    placeholder="Type your answer here..." required>
                             </div>
 
                             <div class="d-flex justify-content-between">
