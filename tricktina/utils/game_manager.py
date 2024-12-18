@@ -21,34 +21,79 @@ class GameManager:
         if not self._initialized:
             self._initialized = True
 
-    def create_game(self, subject_id: int, creator_id: str) -> Game:
-        """Create a new game for a subject with auto-generated categories"""
-        subject = Subject.query.get(subject_id)
-        if not subject:
-            raise ValueError("Invalid subject")
+    def create_game(self, subject_id: int, creator_id: str, original_game_id: Optional[int] = None) -> Game:
+        """Create a new game, either fresh or based on an existing one"""
+        if original_game_id:
+            original_game = Game.query.get(original_game_id)
+            if not original_game:
+                raise ValueError("Original game not found")
 
-        # Create game
-        game = Game(
-            subject_id=subject_id,
-            creator_id=creator_id,
-            created_at=datetime.utcnow()
-        )
-        db.session.add(game)
-        db.session.flush()  # Get game ID without committing
-
-        # Generate categories
-        categories = generate_categories(subject.name)
-        for i, cat in enumerate(categories, 1):
-            category = Category(
-                game_id=game.id,
-                name=cat['name'],
-                answer=cat['answer'],
-                order=i
+            game = Game(
+                subject_id=original_game.subject_id,
+                creator_id=creator_id,
+                original_game_id=original_game_id,
+                share_type='private',
+                created_at=datetime.utcnow()
             )
-            db.session.add(category)
+            db.session.add(game)
+            db.session.flush()
+
+            # Copy categories
+            for cat in original_game.categories:
+                category = Category(
+                    game_id=game.id,
+                    name=cat.name,
+                    answer=cat.answer,
+                    order=cat.order
+                )
+                db.session.add(category)
+        else:
+            subject = Subject.query.get(subject_id)
+            if not subject:
+                raise ValueError("Invalid subject")
+
+            # Create game
+            game = Game(
+                subject_id=subject_id,
+                creator_id=creator_id,
+                created_at=datetime.utcnow()
+            )
+            db.session.add(game)
+            db.session.flush()  # Get game ID without committing
+
+            # Generate categories
+            categories = generate_categories(subject.name)
+            for i, cat in enumerate(categories, 1):
+                category = Category(
+                    game_id=game.id,
+                    name=cat['name'],
+                    answer=cat['answer'],
+                    order=i
+                )
+                db.session.add(category)
 
         db.session.commit()
         return game
+    
+    def set_share_type(self, game_id: int, share_type: str) -> Game:
+        """Set the sharing type for a game"""
+        if share_type not in ['private', 'global']:
+            raise ValueError("Invalid share type")
+            
+        game = Game.query.get(game_id)
+        if not game:
+            raise ValueError("Game not found")
+            
+        game.share_type = share_type
+        db.session.commit()
+        return game
+
+    def get_global_games(self, limit: int = 10) -> List[Game]:
+        """Get list of globally shared games"""
+        return Game.query.filter_by(
+            share_type='global',
+            original_game_id=None  # Only get original games
+        ).order_by(Game.created_at.desc()).limit(limit).all()
 
     def start_session(self, game_id: int, user_id: str) -> GameSession:
         """Start or resume a game session"""

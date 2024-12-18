@@ -5,6 +5,7 @@ class HomeManager {
         this.initializeElements();
         this.bindEvents();
         this.initializeLeaderboard();
+        this.initializeGlobalGames();
     }
 
     initializeElements() {
@@ -14,6 +15,7 @@ class HomeManager {
         // New game form elements (if they exist)
         this.newGameForm = document.getElementById('newGameForm');
         this.subjectSelect = document.getElementById('subjectSelect');
+        this.globalGameCards = document.querySelectorAll('.global-game-card');
     }
 
     bindEvents() {
@@ -32,6 +34,36 @@ class HomeManager {
         // Initialize global leaderboard
         this.leaderboard = new LeaderboardManager('global-leaderboard');
         this.leaderboard.start();
+    }
+
+    initializeGlobalGames() {
+        this.globalGameCards.forEach(card => {
+            const playButton = card.querySelector('.btn-purple');
+            if (playButton) {
+                playButton.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    const shareCode = playButton.dataset.shareCode;
+                    
+                    try {
+                        playButton.disabled = true;
+                        playButton.innerHTML = `
+                            <span class="spinner-border spinner-border-sm"></span>
+                            Starting...
+                        `;
+                        
+                        window.location.href = playButton.href;
+                    } catch (error) {
+                        console.error('Error starting shared game:', error);
+                        this.showError('Failed to start shared game');
+                        
+                        playButton.disabled = false;
+                        playButton.innerHTML = `
+                            <i class="fas fa-play me-1"></i>Play
+                        `;
+                    }
+                });
+            }
+        });
     }
 
     async handleSubjectClick(e) {

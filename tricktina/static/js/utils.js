@@ -125,3 +125,11 @@ export function copyToClipboard(text) {
 
 // Maintain backward compatibility
 export const showWinningModal = showWinningCelebration;
+
+export function getShareTypeLabel(shareType) {
+    return shareType === 'global' ? 'Global' : 'Private';
+}
+
+export function getShareTypeIcon(shareType) {
+    return shareType === 'global' ? 'fa-globe' : 'fa-lock';
+}

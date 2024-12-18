@@ -8,6 +8,8 @@ class GameManager {
         this.currentDifficulty = null;
         this.currentClue = null;
         this.isClueActive = false;  // New state variable
+        this.shareModal = new bootstrap.Modal(document.getElementById('shareModal'));
+        this.shareTypeInputs = document.querySelectorAll('input[name="shareType"]');
     }
 
     initializeElements() {
@@ -566,14 +568,37 @@ class GameManager {
 
     async handleShareLink() {
         const shareLink = document.getElementById('shareLink');
+        const shareType = document.querySelector('input[name="shareType"]:checked').value;
+        
         try {
+            // First, update share settings
+            const response = await fetch(`/game/${this.gameId}/share`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ share_type: shareType })
+            });
+
+            const data = await response.json();
+            if (!data.success) {
+                throw new Error(data.error || 'Failed to update share settings');
+            }
+
+            // Update share link with share code
+            const shareUrl = new URL(window.location.origin);
+            shareUrl.pathname = `/game/shared/${data.share_code}`;
+            shareLink.value = shareUrl.toString();
+
+            // Copy to clipboard
             await navigator.clipboard.writeText(shareLink.value);
             this.copyLinkButton.innerHTML = '<i class="fas fa-check"></i>';
             setTimeout(() => {
                 this.copyLinkButton.innerHTML = '<i class="fas fa-copy"></i>';
             }, 2000);
+
         } catch (err) {
-            showError('Failed to copy link');
+            showError('Failed to share game: ' + err.message);
         }
     }
 

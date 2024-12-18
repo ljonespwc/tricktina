@@ -49,6 +49,9 @@ class Game(db.Model):
     categories = db.relationship('Category', backref='game', lazy=True)
     game_sessions = db.relationship('GameSession', backref='game', lazy=True)
     share_code = db.Column(db.String(20), unique=True, nullable=True)
+    share_type = db.Column(db.String(20), nullable=False, default='private')  # 'private' or 'global'
+    original_game_id = db.Column(db.Integer, db.ForeignKey('games.id'), nullable=True)
+    shared_games = db.relationship('Game', backref=db.backref('original_game', remote_side=[id]), lazy=True)
 
 class Category(db.Model):
     __tablename__ = 'categories'

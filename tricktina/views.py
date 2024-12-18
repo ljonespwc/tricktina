@@ -20,6 +20,7 @@ def internal_error(error):
 @bp.route('/')
 def home():
     subjects = Subject.query.all()
+    global_games = game_manager.get_global_games(limit=10)
     
     if current_user.is_authenticated:
         active_games = GameSession.query.filter_by(
@@ -35,9 +36,12 @@ def home():
         return render_template('home.html',
                              subjects=subjects,
                              active_games=active_games,
-                             completed_games=completed_games)
+                             completed_games=completed_games,
+                             global_games=global_games)
 
-    return render_template('home.html', subjects=subjects)
+    return render_template('home.html', 
+                         subjects=subjects,
+                         global_games=global_games)
 
 @bp.route('/game/new', methods=['POST'])
 @login_required
@@ -353,18 +357,31 @@ def give_up():
 
 @bp.route('/game/<int:game_id>/share', methods=['POST'])
 @login_required
-def create_share_code(game_id):  # Add game_id parameter
+def create_share_code(game_id):
     """Generate or retrieve share code for a game"""
     game = Game.query.get_or_404(game_id)
+    share_type = request.json.get('share_type', 'private')
     
-    if not game.share_code:
-        game.share_code = game_manager.generate_share_code()
+    if share_type not in ['private', 'global']:
+        share_type = 'private'
+    
+    try:
+        if not game.share_code:
+            game.share_code = game_manager.generate_share_code()
+        
+        game.share_type = share_type
         db.session.commit()
-    
-    return jsonify({
-        'success': True,
-        'share_code': game.share_code
-    })
+        
+        return jsonify({
+            'success': True,
+            'share_code': game.share_code,
+            'share_type': game.share_type
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
     
 @bp.route('/game/<int:game_id>/category/<int:category_id>')
 @login_required
@@ -447,15 +464,59 @@ def complete_game(game_id):
 @bp.route('/game/shared/<share_code>')
 def play_shared_game(share_code):
     """Handle playing a shared game"""
-    game = Game.query.filter_by(share_code=share_code).first_or_404()
+    original_game = Game.query.filter_by(share_code=share_code).first_or_404()
     
-    if current_user.is_authenticated:
-        session = game_manager.start_session(game.id, current_user.id)
-        return redirect(url_for('main.play_game', game_id=game.id))
-    else:
-        # Store the share code in session to redirect after login
+    if not current_user.is_authenticated:
         session['next'] = url_for('main.play_shared_game', share_code=share_code)
         return redirect(url_for('auth.login'))
+    
+    try:
+        # Create a new game instance based on the original
+        game = game_manager.create_game(
+            subject_id=original_game.subject_id,
+            creator_id=current_user.id,
+            original_game_id=original_game.id
+        )
+        
+        # Start a new session
+        session = game_manager.start_session(game.id, current_user.id)
+        return redirect(url_for('main.play_game', game_id=game.id))
+        
+    except Exception as e:
+        flash('Error starting shared game. Please try again.', 'error')
+        return redirect(url_for('main.home'))
+
+@bp.route('/game/<int:game_id>/share-settings', methods=['POST'])
+@login_required
+def update_share_settings(game_id):
+    """Update game sharing settings"""
+    game = Game.query.get_or_404(game_id)
+    
+    # Only creator can change share settings
+    if game.creator_id != current_user.id:
+        return jsonify({
+            'success': False,
+            'error': 'Unauthorized'
+        }), 403
+    
+    share_type = request.json.get('share_type')
+    if share_type not in ['private', 'global']:
+        return jsonify({
+            'success': False,
+            'error': 'Invalid share type'
+        }), 400
+    
+    try:
+        game = game_manager.set_share_type(game_id, share_type)
+        return jsonify({
+            'success': True,
+            'share_type': game.share_type
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
 
 @bp.route('/leaderboard')
 def global_leaderboard():
