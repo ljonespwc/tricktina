@@ -37,11 +37,13 @@ def home():
                              subjects=subjects,
                              active_games=active_games,
                              completed_games=completed_games,
-                             global_games=global_games)
+                             global_games=global_games,
+                             game_manager=game_manager)  # Add this line
 
     return render_template('home.html', 
                          subjects=subjects,
-                         global_games=global_games)
+                         global_games=global_games,
+                         game_manager=game_manager)  # Add this line
 
 @bp.route('/game/new', methods=['POST'])
 @login_required
@@ -465,27 +467,64 @@ def complete_game(game_id):
         flash('Error completing game. Please try again.', 'error')
         return redirect(url_for('main.play_game', game_id=game_id))
     
+# @bp.route('/game/shared/<share_code>')
+# def play_shared_game(share_code):
+#     """Handle playing a shared game"""
+#     game = Game.query.filter_by(share_code=share_code).first_or_404()
+    
+#     if not current_user.is_authenticated:
+#         from flask import session as flask_session
+#         flask_session['next'] = url_for('main.play_shared_game', share_code=share_code)
+#         return redirect(url_for('auth.login'))
+    
+#     try:
+#         if game.share_type == 'global':
+#             # For global games, just create a new session using the existing game
+#             game_session = game_manager.start_session(game.id, current_user.id)
+#         else:
+#             # For private shared games, create a new game instance
+#             game = game_manager.create_game(
+#                 subject_id=game.subject_id,
+#                 creator_id=current_user.id,
+#                 original_game_id=game.id
+#             )
+#             game_session = game_manager.start_session(game.id, current_user.id)
+            
+#         return redirect(url_for('main.play_game', game_id=game.id))
+        
+#     except Exception as e:
+#         flash('Error starting shared game. Please try again.', 'error')
+#         return redirect(url_for('main.home'))
+    
 @bp.route('/game/shared/<share_code>')
 def play_shared_game(share_code):
     """Handle playing a shared game"""
     game = Game.query.filter_by(share_code=share_code).first_or_404()
     
     if not current_user.is_authenticated:
-        # Store the share code URL in Flask's session
         from flask import session as flask_session
         flask_session['next'] = url_for('main.play_shared_game', share_code=share_code)
         return redirect(url_for('auth.login'))
     
     try:
-        # Create a new game instance based on the original
-        game = game_manager.create_game(
-            subject_id=game.subject_id,
-            creator_id=current_user.id,
-            original_game_id=game.id
-        )
+        # Check if user has already started this game
+        existing_session = game_manager.get_session(game.id, current_user.id)
         
-        # Start a new session
-        game_session = game_manager.start_session(game.id, current_user.id)
+        if existing_session:
+            flash('You have already started this game!', 'warning')
+            return redirect(url_for('main.play_game', game_id=existing_session.game_id))
+
+        # If no existing session, proceed with game creation/session
+        if game.share_type == 'global':
+            game_session = game_manager.start_session(game.id, current_user.id)
+        else:
+            game = game_manager.create_game(
+                subject_id=game.subject_id,
+                creator_id=current_user.id,
+                original_game_id=game.id
+            )
+            game_session = game_manager.start_session(game.id, current_user.id)
+            
         return redirect(url_for('main.play_game', game_id=game.id))
         
     except Exception as e:

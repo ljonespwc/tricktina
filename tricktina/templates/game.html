@@ -7,14 +7,13 @@
             <div>
                 <h1 class="h2 mb-2">
                     {{ game.subject.name }}
-                    {% if game.original_game_id %}
-                    <span class="badge bg-info">
-                        <i class="fas fa-share-alt me-1"></i>Shared Game
-                    </span>
-                    {% endif %}
-                    {% if game.share_type == 'global' %}
+                    {% if game.share_type == 'global' or (game.original_game and game.original_game.share_type == 'global') %}
                     <span class="badge bg-success">
                         <i class="fas fa-globe me-1"></i>Global
+                    </span>
+                    {% elif game.original_game_id %}
+                    <span class="badge bg-info">
+                        <i class="fas fa-share-alt me-1"></i>Shared Game
                     </span>
                     {% endif %}
                 </h1>

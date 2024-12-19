@@ -95,31 +95,48 @@ class GameManager:
             original_game_id=None  # Only get original games
         ).order_by(Game.created_at.desc()).limit(limit).all()
 
-    def start_session(self, game_id: int, user_id: str) -> GameSession:
-        """Start or resume a game session"""
-        # First try to find any existing session, completed or not
-        session = GameSession.query.filter_by(
-            game_id=game_id,
-            user_id=user_id
-        ).order_by(GameSession.started_at.desc()).first()
-
-        if not session:
-            session = GameSession(
-                game_id=game_id,
-                user_id=user_id,
-                started_at=datetime.utcnow()
-            )
-            db.session.add(session)
-            db.session.commit()
-
-        return session
-
     def get_session(self, game_id: int, user_id: str) -> Optional[GameSession]:
         """Get existing game session"""
-        return GameSession.query.filter_by(
+        game = Game.query.get(game_id)
+        if not game:
+            return None
+            
+        if game.share_type == 'global':
+            # For global games, just check the specific game_id
+            return GameSession.query.filter_by(
+                game_id=game_id,
+                user_id=user_id
+            ).first()
+        else:
+            # For private games, check all related games
+            return GameSession.query.join(Game).filter(
+                GameSession.user_id == user_id,
+                db.or_(
+                    Game.id == game_id,
+                    Game.original_game_id == game_id,
+                    Game.id == game.original_game_id,
+                    Game.original_game_id == game.original_game_id
+                )
+            ).first()
+
+    def start_session(self, game_id: int, user_id: str) -> GameSession:
+        """Start or resume a game session"""
+        # Check for existing session using enhanced get_session method
+        existing_session = self.get_session(game_id, user_id)
+        
+        if existing_session:
+            return existing_session
+
+        # If no existing session, create a new one
+        session = GameSession(
             game_id=game_id,
-            user_id=user_id
-        ).first()
+            user_id=user_id,
+            started_at=datetime.utcnow()
+        )
+        db.session.add(session)
+        db.session.commit()
+
+        return session
 
     def submit_attempt(self, session_id: int, category_id: int, guess: str, 
                     difficulty: str, clue: str) -> Dict:

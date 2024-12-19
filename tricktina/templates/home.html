@@ -22,7 +22,7 @@
                 <!-- Subject Selection -->
                 <div class="card mb-4">
                     <div class="card-body">
-                        <h3 class="h4 mb-4">Choose Your Subject</h3>
+                        <h3 class="h4 mb-4">Start A New Game</h3>
                         <div class="row g-3">
                             {% for subject in subjects %}
                             <div class="col-md-6">
@@ -51,7 +51,23 @@
                             <div class="active-game-card mb-3">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
-                                        <h5 class="mb-1">{{ session.game.subject.name }}</h5>
+                                        <h5 class="mb-1">
+                                            {{ session.game.subject.name }}
+                                            {% if session.game.share_type == 'global' or (session.game.original_game and session.game.original_game.share_type ==
+                                            'global') %}
+                                            <span class="game-type-indicator global">
+                                                <i class="fas fa-globe"></i>Global
+                                            </span>
+                                            {% elif session.game.original_game_id %}
+                                            <span class="game-type-indicator shared">
+                                                <i class="fas fa-share-alt"></i>Shared by {{ session.game.original_game.creator.name }}
+                                            </span>
+                                            {% elif session.game.creator_id == current_user.id %}
+                                            <span class="game-type-indicator created">
+                                                <i class="fas fa-pencil-alt"></i>Created
+                                            </span>
+                                            {% endif %}
+                                        </h5>
                                         <p class="text-muted mb-0 small">
                                             Started {{ session.started_at|timeago }}
                                         </p>
@@ -84,7 +100,23 @@
                                 <div class="completed-game-card mb-3">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <h5 class="mb-1 text-dark">{{ session.game.subject.name }}</h5>
+                                            <h5 class="mb-1 text-dark">
+                                                {{ session.game.subject.name }}
+                                                {% if session.game.share_type == 'global' or (session.game.original_game and session.game.original_game.share_type ==
+                                                'global') %}
+                                                <span class="game-type-indicator global">
+                                                    <i class="fas fa-globe"></i>Global
+                                                </span>
+                                                {% elif session.game.original_game_id %}
+                                                <span class="game-type-indicator shared">
+                                                    <i class="fas fa-share-alt"></i>Shared by {{ session.game.original_game.creator.name }}
+                                                </span>
+                                                {% elif session.game.creator_id == current_user.id %}
+                                                <span class="game-type-indicator created">
+                                                    <i class="fas fa-pencil-alt"></i>Created
+                                                </span>
+                                                {% endif %}
+                                            </h5>
                                             <p class="text-muted mb-0 small">
                                                 Completed {{ session.completed_at|timeago }}
                                             </p>
@@ -109,7 +141,6 @@
                     <div class="card-body">
                         <h3 class="h4 mb-4">
                             <i class="fas fa-globe me-2"></i>Global Games
-                            <small class="text-muted">Play games shared by others</small>
                         </h3>
                         <div class="global-games-list">
                             {% for game in global_games %}
@@ -122,10 +153,17 @@
                                         </p>
                                     </div>
                                     <div>
+                                        {% set existing_session = game_manager.get_session(game.id, current_user.id) %}
+                                        {% if existing_session %}
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-check me-1"></i>Already Started
+                                        </span>
+                                        {% else %}
                                         <a href="{{ url_for('main.play_shared_game', share_code=game.share_code) }}"
                                             class="btn btn-sm btn-purple">
                                             <i class="fas fa-play me-1"></i>Play
                                         </a>
+                                        {% endif %}
                                     </div>
                                 </div>
                             </div>
