@@ -164,17 +164,21 @@ def make_attempt():
 
 @bp.route('/game/<int:game_id>/leaderboard')
 def game_leaderboard(game_id):
-    leaderboard = game_manager.get_leaderboard(game_id)
-    
-    leaderboard_data = [{
-        'name': player.name,
-        'profile_pic': player.profile_pic,
-        'points': points,
-        'rank': idx + 1,
-        'completed_at': completed_at.isoformat() if completed_at else None
-    } for idx, (player, points, completed_at) in enumerate(leaderboard)]
-    
-    return jsonify(leaderboard_data)
+    try:
+        game = Game.query.get_or_404(game_id)  # First verify game exists
+        leaderboard = game_manager.get_leaderboard(game_id)
+        
+        leaderboard_data = [{
+            'name': player.name,
+            'profile_pic': player.profile_pic,
+            'points': points,
+            'rank': idx + 1,
+            'completed_at': completed_at.isoformat() if completed_at else None
+        } for idx, (player, points, completed_at) in enumerate(leaderboard)]
+        
+        return jsonify(leaderboard_data)
+    except Exception as e:
+        return jsonify([]), 200  # Return empty leaderboard instead of error
 
 @bp.route('/admin')
 @login_required
@@ -464,22 +468,24 @@ def complete_game(game_id):
 @bp.route('/game/shared/<share_code>')
 def play_shared_game(share_code):
     """Handle playing a shared game"""
-    original_game = Game.query.filter_by(share_code=share_code).first_or_404()
+    game = Game.query.filter_by(share_code=share_code).first_or_404()
     
     if not current_user.is_authenticated:
-        session['next'] = url_for('main.play_shared_game', share_code=share_code)
+        # Store the share code URL in Flask's session
+        from flask import session as flask_session
+        flask_session['next'] = url_for('main.play_shared_game', share_code=share_code)
         return redirect(url_for('auth.login'))
     
     try:
         # Create a new game instance based on the original
         game = game_manager.create_game(
-            subject_id=original_game.subject_id,
+            subject_id=game.subject_id,
             creator_id=current_user.id,
-            original_game_id=original_game.id
+            original_game_id=game.id
         )
         
         # Start a new session
-        session = game_manager.start_session(game.id, current_user.id)
+        game_session = game_manager.start_session(game.id, current_user.id)
         return redirect(url_for('main.play_game', game_id=game.id))
         
     except Exception as e:

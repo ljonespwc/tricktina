@@ -74,15 +74,14 @@ def authorize():
             print("No token received from Google")
             raise Exception("No token received")
             
-        resp = google.get('userinfo', token=token)  # Add token parameter
+        resp = google.get('userinfo', token=token)
         if not resp:
             print("No response from userinfo endpoint")
             raise Exception("No userinfo response")
             
         user_info = resp.json()
-        print(f"User info received: {user_info}")  # Debug log
+        print(f"User info received: {user_info}")
 
-        # Ensure we have an email from Google
         if not user_info.get('email'):
             print("No email in user_info")
             flash('Could not get email from Google', 'error')
@@ -100,18 +99,23 @@ def authorize():
             )
             db.session.add(user)
         
-        # Update last login
         user.last_login = datetime.utcnow()
         db.session.commit()
         
-        # Log the user in
         login_user(user)
         
-        next_page = request.args.get('next')
-        if not next_page or urlparse(next_page).netloc != '':
-            next_page = url_for('main.home')
-        
-        return redirect(next_page)
+        # Check for stored next URL in session
+        next_page = session.get('next')
+        if next_page:
+            session.pop('next', None)  # Remove it from session
+            return redirect(next_page)
+            
+        return redirect(url_for('main.home'))
+
+    except Exception as e:
+        print(f"Error in authorize: {str(e)}")
+        flash('Failed to authenticate with Google', 'error')
+        return redirect(url_for('main.home'))
 
     except Exception as e:
         print(f"Error in authorize: {str(e)}")
@@ -127,28 +131,23 @@ def logout():
 
 @bp.route('/verify-magic-link/<token>')
 def verify_magic_link(token):
-    # Add debug logging
     print(f"Verifying magic link with token: {token}")
     
-    # Get the magic link with more detailed error checking
     magic_link = MagicLink.query.filter_by(token=token).first()
     
     if not magic_link:
         flash('Invalid login link', 'error')
         return redirect(url_for('main.home'))
     
-    # Check if already used
     if magic_link.used:
         flash('This login link has already been used', 'error')
         return redirect(url_for('main.home'))
     
-    # Check expiration with some buffer time (1 minute)
     if magic_link.expiry < datetime.utcnow() - timedelta(minutes=1):
         flash('This login link has expired', 'error')
         return redirect(url_for('main.home'))
     
     try:
-        # Create or get user
         user = User.query.filter_by(email=magic_link.email).first()
         if not user:
             user = User(
@@ -159,15 +158,18 @@ def verify_magic_link(token):
             )
             db.session.add(user)
         
-        # Update user's last login
         user.last_login = datetime.utcnow()
-        
-        # Mark link as used
         magic_link.used = True
         db.session.commit()
         
-        # Log user in
         login_user(user)
+        
+        # Check for stored next URL in session
+        next_page = session.get('next')
+        if next_page:
+            session.pop('next', None)  # Remove it from session
+            return redirect(next_page)
+            
         flash('Successfully logged in!', 'success')
         return redirect(url_for('main.home'))
         
@@ -215,8 +217,8 @@ def request_magic_link():
                            _external=True)
         
         msg = Message(
-            'Your Trick Tina Login Link',
-            sender=('Trick Tina', 'noreply@tricktina.com'),
+            'Your Tricky Tina Trivia login link...',
+            sender=('Tricky Tina', 'noreply@trickytina.com'),
             recipients=[email]
         )
         msg.html = render_template(

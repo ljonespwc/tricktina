@@ -418,9 +418,9 @@ class GameManager {
         this.updateTotalProgress();
 
         // Update total points in header
-        const pointsBadge = document.querySelector('.header-gradient .badge');
+        const pointsBadge = document.querySelector('.header-gradient .badge.bg-light.text-dark');
         if (pointsBadge) {
-            pointsBadge.textContent = `${data.total_points} points`;
+            pointsBadge.innerHTML = `<i class="fas fa-trophy me-1"></i>${data.total_points} points`;
         }
 
         // Check if game is complete

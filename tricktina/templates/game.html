@@ -26,9 +26,13 @@
                 </p>
             </div>
             <div>
-                <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#shareModal">
-                    <i class="fas fa-share-alt me-2"></i>Share Game
-                </button>
+                {% if current_user.id == (game.original_game.creator_id if game.original_game_id else game.creator_id) %}
+                <div>
+                    <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#shareModal">
+                        <i class="fas fa-share-alt me-2"></i>Share Game
+                    </button>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>

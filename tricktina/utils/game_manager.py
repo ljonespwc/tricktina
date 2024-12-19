@@ -306,21 +306,43 @@ class GameManager:
                 return code
 
     def get_leaderboard(self, game_id: int) -> List[tuple]:
-        """Get leaderboard for a specific game"""
-        results = db.session.query(
-            User,
-            GameSession.total_points.label('points'),
-            GameSession.completed_at
-        ).join(
-            GameSession
-        ).filter(
-            GameSession.game_id == game_id,
-            GameSession.completed == True
-        ).order_by(
-            desc('points')
-        ).limit(10).all()
-        
-        return results  # Return the raw results with all three values
+        """Get leaderboard for a specific game and its shared instances"""
+        try:
+            game = Game.query.get(game_id)
+            if not game:
+                return []
+            
+            # If this is a shared game, get the original game ID
+            original_game_id = game.original_game_id if game.original_game_id else game.id
+            
+            # Get all related game IDs (original + shared instances)
+            related_games = Game.query.filter(
+                db.or_(
+                    Game.id == original_game_id,
+                    Game.original_game_id == original_game_id
+                )
+            ).with_entities(Game.id).all()
+            
+            game_ids = [g.id for g in related_games]
+            
+            # Get leaderboard entries for all related games
+            results = db.session.query(
+                User,
+                GameSession.total_points.label('points'),
+                GameSession.completed_at
+            ).join(
+                GameSession
+            ).filter(
+                GameSession.game_id.in_(game_ids),
+                GameSession.completed == True
+            ).order_by(
+                desc('points')
+            ).limit(10).all()
+            
+            return results
+        except Exception as e:
+            print(f"Error getting leaderboard: {str(e)}")
+            return []
 
     def get_user_stats(self, user_id: str) -> Dict:
         """Get stats for a specific user"""
