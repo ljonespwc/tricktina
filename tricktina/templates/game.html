@@ -220,7 +220,7 @@
             <div class="modal-body">
                 <!-- Share Type Selection -->
                 <div class="mb-4">
-                    <label class="form-label">Share Type</label>
+                    <label class="form-label">Share Options</label>
                     <div class="d-flex gap-2">
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="shareType" id="shareTypePrivate"
@@ -235,7 +235,7 @@
                                 value="global">
                             <label class="form-check-label" for="shareTypeGlobal">
                                 <i class="fas fa-globe me-1"></i>Global
-                                <small class="d-block text-muted">Share with everyone</small>
+                                <small class="d-block text-muted">Create a global game</small>
                             </label>
                         </div>
                     </div>
@@ -243,13 +243,14 @@
 
                 <!-- Share Link -->
                 <div>
-                    <label class="form-label">Share Link</label>
+                    <label class="form-label">Get Private Share Link:</label>
                     <div class="input-group">
                         <input type="text" class="form-control" id="shareLink" readonly>
                         <button class="btn btn-purple" id="copyLink">
                             <i class="fas fa-copy"></i>
                         </button>
                     </div>
+                    <small class="d-block text-muted">(NOTE: Global games are shared automatically)</small>
                 </div>
             </div>
         </div>
