@@ -90,16 +90,15 @@ class HomeManager {
 
             const data = await response.json();
 
-            if (data.success) {
-                // Redirect to the new game
-                window.location.href = `/game/${data.game_id}`;
+            if (data.redirect) {
+                // Use the redirect URL provided by the server
+                window.location.href = data.redirect;
             } else {
-                throw new Error(data.error || 'Failed to create game');
+                throw new Error('No redirect URL provided');
             }
 
         } catch (error) {
             console.error('Error creating game:', error);
-            this.showError('Failed to start game. Please try again.');
             
             // Reset button
             startButton.disabled = false;
@@ -155,15 +154,14 @@ class HomeManager {
 
             const data = await response.json();
 
-            if (data.success) {
-                window.location.href = `/game/${data.game_id}`;
+            if (data.redirect) {
+                window.location.href = data.redirect;
             } else {
-                throw new Error(data.error || 'Failed to create game');
+                throw new Error('No redirect URL provided');
             }
 
         } catch (error) {
             console.error('Error creating game:', error);
-            this.showError('Failed to create game. Please try again.');
             
             // Reset button
             submitButton.disabled = false;

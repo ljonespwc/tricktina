@@ -23,6 +23,9 @@ def home():
     global_games = game_manager.get_global_games(limit=10)
     
     if current_user.is_authenticated:
+        # Clean up any abandoned sessions
+        game_manager.cleanup_abandoned_sessions(current_user.id)
+        
         active_games = GameSession.query.filter_by(
             user_id=current_user.id,
             completed=False
@@ -38,53 +41,67 @@ def home():
                              active_games=active_games,
                              completed_games=completed_games,
                              global_games=global_games,
-                             game_manager=game_manager)  # Add this line
+                             game_manager=game_manager)
 
     return render_template('home.html', 
                          subjects=subjects,
                          global_games=global_games,
-                         game_manager=game_manager)  # Add this line
+                         game_manager=game_manager)
 
 @bp.route('/game/new', methods=['POST'])
 @login_required
 def create_game():
     try:
-        # Get and validate subject_id
         subject_id = request.json.get('subject_id')
         if not subject_id:
-            return jsonify({
-                'success': False,
-                'error': 'Subject is required'
-            }), 400
+            flash('Subject is required', 'error')
+            return jsonify({'success': False}), 400
             
-        # Convert to integer
         subject_id = int(subject_id)
         
-        # Create game and session
+        # Check for existing active game for this subject
+        existing_active_game = GameSession.query.join(Game).filter(
+            GameSession.user_id == current_user.id,
+            Game.subject_id == subject_id,
+            GameSession.completed == False
+        ).first()
+        
+        if existing_active_game:
+            flash('You already have an active game for this subject. Please complete it first.', 'warning')
+            return jsonify({
+                'success': False,
+                'redirect': url_for('main.play_game', game_id=existing_active_game.game_id)
+            })
+        
+        # Create new game and session
         game = game_manager.create_game(subject_id, current_user.id)
         session = game_manager.start_session(game.id, current_user.id)
         
         return jsonify({
             'success': True,
-            'game_id': game.id,
-            'session_id': session.id
+            'redirect': url_for('main.play_game', game_id=game.id)
         })
-    except ValueError:
-        return jsonify({
-            'success': False,
-            'error': 'Invalid subject ID'
-        }), 400
+    except ValueError as e:
+        flash(str(e), 'error')
+        return jsonify({'success': False}), 400
     except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        flash('An error occurred while creating the game.', 'error')
+        return jsonify({'success': False}), 500
 
 @bp.route('/game/<int:game_id>')
 @login_required
 def play_game(game_id):
     game = Game.query.get_or_404(game_id)
-    session = game_manager.start_session(game_id, current_user.id)
+    
+    # First try to find any existing session (completed or not)
+    session = GameSession.query.filter_by(
+        game_id=game_id,
+        user_id=current_user.id
+    ).order_by(GameSession.started_at.desc()).first()
+    
+    if not session:
+        # Only create a new session if no existing session found
+        session = game_manager.start_session(game_id, current_user.id)
     
     # Get completed and defeated categories
     completed_categories = [

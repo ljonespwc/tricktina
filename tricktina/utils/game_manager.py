@@ -74,6 +74,20 @@ class GameManager:
 
         db.session.commit()
         return game
+
+    def cleanup_abandoned_sessions(self, user_id: str):
+        """Clean up any abandoned game sessions"""
+        abandoned_sessions = GameSession.query.filter_by(
+            user_id=user_id,
+            completed=False
+        ).all()
+        
+        for session in abandoned_sessions:
+            # Check if no attempts were made
+            if not session.attempts:
+                db.session.delete(session)
+        
+        db.session.commit()
     
     def set_share_type(self, game_id: int, share_type: str) -> Game:
         """Set the sharing type for a game"""
@@ -121,17 +135,35 @@ class GameManager:
 
     def start_session(self, game_id: int, user_id: str) -> GameSession:
         """Start or resume a game session"""
-        # Check for existing session using enhanced get_session method
-        existing_session = self.get_session(game_id, user_id)
+        # First, check for any existing incomplete session
+        existing_session = GameSession.query.filter_by(
+            game_id=game_id,
+            user_id=user_id,
+            completed=False
+        ).first()
         
         if existing_session:
+            # If there's an existing incomplete session, return it
             return existing_session
+        
+        # Check if there are any completed sessions for this game
+        completed_session_exists = GameSession.query.filter_by(
+            game_id=game_id,
+            user_id=user_id,
+            completed=True
+        ).first()
+        
+        if completed_session_exists:
+            # Don't create a new session if the game was already completed
+            raise ValueError("This game has already been completed")
 
         # If no existing session, create a new one
         session = GameSession(
             game_id=game_id,
             user_id=user_id,
-            started_at=datetime.utcnow()
+            started_at=datetime.utcnow(),
+            total_points=0,  # Explicitly set initial points
+            completed=False  # Explicitly set initial completion status
         )
         db.session.add(session)
         db.session.commit()
