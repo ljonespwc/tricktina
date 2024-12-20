@@ -105,7 +105,7 @@
                                                 {% if session.game.share_type == 'global' or (session.game.original_game and session.game.original_game.share_type ==
                                                 'global') %}
                                                 <span class="game-type-indicator global">
-                                                    <i class="fas fa-globe"></i>Global
+                                                    <i class="fas fa-globe"></i>Global Challenge
                                                 </span>
                                                 {% elif session.game.original_game_id %}
                                                 <span class="game-type-indicator shared">
@@ -113,7 +113,7 @@
                                                 </span>
                                                 {% elif session.game.creator_id == current_user.id %}
                                                 <span class="game-type-indicator created">
-                                                    <i class="fas fa-pencil-alt"></i>Created
+                                                    <i class="fas fa-pencil-alt"></i>Created by you
                                                 </span>
                                                 {% endif %}
                                             </h5>
@@ -140,7 +140,7 @@
                 <div class="card mb-4">
                     <div class="card-body">
                         <h3 class="h4 mb-4">
-                            <i class="fas fa-globe me-2"></i>Global Games
+                            <i class="fas fa-globe me-2"></i>Global Challenges
                         </h3>
                         <div class="global-games-list">
                             {% for game in global_games %}
@@ -249,7 +249,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Start New Game</h5>
+                <h5 class="modal-title">Start A New Game</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
