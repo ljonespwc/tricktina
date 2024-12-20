@@ -56,7 +56,7 @@
                                             {% if session.game.share_type == 'global' or (session.game.original_game and session.game.original_game.share_type ==
                                             'global') %}
                                             <span class="game-type-indicator global">
-                                                <i class="fas fa-globe"></i>Global
+                                                <i class="fas fa-globe"></i>Global Challenges
                                             </span>
                                             {% elif session.game.original_game_id %}
                                             <span class="game-type-indicator shared">
@@ -64,7 +64,7 @@
                                             </span>
                                             {% elif session.game.creator_id == current_user.id %}
                                             <span class="game-type-indicator created">
-                                                <i class="fas fa-pencil-alt"></i>Created
+                                                <i class="fas fa-pencil-alt"></i>Created by you
                                             </span>
                                             {% endif %}
                                         </h5>
