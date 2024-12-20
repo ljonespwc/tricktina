@@ -484,39 +484,12 @@ def complete_game(game_id):
         flash('Error completing game. Please try again.', 'error')
         return redirect(url_for('main.play_game', game_id=game_id))
     
-# @bp.route('/game/shared/<share_code>')
-# def play_shared_game(share_code):
-#     """Handle playing a shared game"""
-#     game = Game.query.filter_by(share_code=share_code).first_or_404()
-    
-#     if not current_user.is_authenticated:
-#         from flask import session as flask_session
-#         flask_session['next'] = url_for('main.play_shared_game', share_code=share_code)
-#         return redirect(url_for('auth.login'))
-    
-#     try:
-#         if game.share_type == 'global':
-#             # For global games, just create a new session using the existing game
-#             game_session = game_manager.start_session(game.id, current_user.id)
-#         else:
-#             # For private shared games, create a new game instance
-#             game = game_manager.create_game(
-#                 subject_id=game.subject_id,
-#                 creator_id=current_user.id,
-#                 original_game_id=game.id
-#             )
-#             game_session = game_manager.start_session(game.id, current_user.id)
-            
-#         return redirect(url_for('main.play_game', game_id=game.id))
-        
-#     except Exception as e:
-#         flash('Error starting shared game. Please try again.', 'error')
-#         return redirect(url_for('main.home'))
-    
 @bp.route('/game/shared/<share_code>')
 def play_shared_game(share_code):
     """Handle playing a shared game"""
+    print(f"\nAttempting to play shared game with code: {share_code}")
     game = Game.query.filter_by(share_code=share_code).first_or_404()
+    print(f"Found game: ID={game.id}, Subject={game.subject_id}, Creator={game.creator_id}")
     
     if not current_user.is_authenticated:
         from flask import session as flask_session
@@ -526,25 +499,32 @@ def play_shared_game(share_code):
     try:
         # Check if user has already started this game
         existing_session = game_manager.get_session(game.id, current_user.id)
-        
+        print(f"Existing session check result: {existing_session}")
+        if existing_session:
+            print(f"Found existing session: ID={existing_session.id}, Completed={existing_session.completed}")
+            
         if existing_session:
             flash('You have already started this game!', 'warning')
             return redirect(url_for('main.play_game', game_id=existing_session.game_id))
 
+        print(f"Game share type: {game.share_type}")
         # If no existing session, proceed with game creation/session
         if game.share_type == 'global':
             game_session = game_manager.start_session(game.id, current_user.id)
         else:
+            print("Creating new game instance for shared game")
             game = game_manager.create_game(
                 subject_id=game.subject_id,
                 creator_id=current_user.id,
                 original_game_id=game.id
             )
+            print(f"Created new game instance: ID={game.id}")
             game_session = game_manager.start_session(game.id, current_user.id)
             
         return redirect(url_for('main.play_game', game_id=game.id))
         
     except Exception as e:
+        print(f"Error in play_shared_game: {str(e)}")
         flash('Error starting shared game. Please try again.', 'error')
         return redirect(url_for('main.home'))
 

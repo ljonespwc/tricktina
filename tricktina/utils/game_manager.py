@@ -111,27 +111,40 @@ class GameManager:
 
     def get_session(self, game_id: int, user_id: str) -> Optional[GameSession]:
         """Get existing game session"""
+        print(f"\nChecking for existing session: game_id={game_id}, user_id={user_id}")
         game = Game.query.get(game_id)
         if not game:
+            print("No game found")
             return None
-            
+                
+        print(f"Game found: share_type={game.share_type}, original_game_id={game.original_game_id}")
         if game.share_type == 'global':
             # For global games, just check the specific game_id
-            return GameSession.query.filter_by(
+            session = GameSession.query.filter_by(
                 game_id=game_id,
                 user_id=user_id
             ).first()
+            print(f"Global game session check result: {session}")
+            return session
         else:
-            # For private games, check all related games
-            return GameSession.query.join(Game).filter(
+            # For private games, only check games that are actually related
+            query = GameSession.query.join(Game).filter(
                 GameSession.user_id == user_id,
+                Game.subject_id == game.subject_id,  # Same subject
                 db.or_(
+                    # Either it's exactly this game
                     Game.id == game_id,
-                    Game.original_game_id == game_id,
-                    Game.id == game.original_game_id,
-                    Game.original_game_id == game.original_game_id
+                    # Or it shares the same original game
+                    db.and_(
+                        Game.original_game_id.isnot(None),
+                        Game.original_game_id == game.id
+                    )
                 )
-            ).first()
+            )
+            print(f"Private game query: {query}")
+            session = query.first()
+            print(f"Private game session check result: {session}")
+            return session
 
     def start_session(self, game_id: int, user_id: str) -> GameSession:
         """Start or resume a game session"""
