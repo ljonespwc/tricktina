@@ -277,65 +277,65 @@ def user_stats():
     stats = game_manager.get_user_stats(current_user.id)
     return jsonify(stats)
 
-@bp.route('/admin/categories/<int:subject_id>', methods=['GET'])
-@login_required
-def get_subject_categories(subject_id):
-    """Get categories for a subject"""
-    if current_user.role != 'admin':
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+# @bp.route('/admin/categories/<int:subject_id>', methods=['GET'])
+# @login_required
+# def get_subject_categories(subject_id):
+#     """Get categories for a subject"""
+#     if current_user.role != 'admin':
+#         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
         
-    categories = Category.query.filter_by(subject_id=subject_id).all()
-    return jsonify([{
-        'id': c.id,
-        'name': c.name,
-        'answer': c.answer
-    } for c in categories])
+#     categories = Category.query.filter_by(subject_id=subject_id).all()
+#     return jsonify([{
+#         'id': c.id,
+#         'name': c.name,
+#         'answer': c.answer
+#     } for c in categories])
 
-@bp.route('/admin/category', methods=['POST'])
-@login_required
-def add_category():
-    """Add a new category to a subject"""
-    if current_user.role != 'admin':
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+# @bp.route('/admin/category', methods=['POST'])
+# @login_required
+# def add_category():
+#     """Add a new category to a subject"""
+#     if current_user.role != 'admin':
+#         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
         
-    subject_id = request.form.get('subject_id')
-    name = request.form.get('name')
-    answer = request.form.get('answer')
+#     subject_id = request.form.get('subject_id')
+#     name = request.form.get('name')
+#     answer = request.form.get('answer')
     
-    if not all([subject_id, name, answer]):
-        return jsonify({'success': False, 'error': 'Missing required fields'}), 400
+#     if not all([subject_id, name, answer]):
+#         return jsonify({'success': False, 'error': 'Missing required fields'}), 400
         
-    category = Category(
-        subject_id=subject_id,
-        name=name,
-        answer=answer
-    )
+#     category = Category(
+#         subject_id=subject_id,
+#         name=name,
+#         answer=answer
+#     )
     
-    db.session.add(category)
-    db.session.commit()
+#     db.session.add(category)
+#     db.session.commit()
     
-    flash('Category added successfully!', 'success')
-    return redirect(url_for('main.admin_dashboard'))
+#     flash('Category added successfully!', 'success')
+#     return redirect(url_for('main.admin_dashboard'))
 
-@bp.route('/admin/category/order', methods=['POST'])
-@login_required
-def update_category_order():
-    """Update the order of categories in a game"""
-    if current_user.role != 'admin':
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+# @bp.route('/admin/category/order', methods=['POST'])
+# @login_required
+# def update_category_order():
+#     """Update the order of categories in a game"""
+#     if current_user.role != 'admin':
+#         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
         
-    category_ids = request.json.get('category_ids', [])
+#     category_ids = request.json.get('category_ids', [])
     
-    try:
-        for index, category_id in enumerate(category_ids, 1):
-            category = Category.query.get(category_id)
-            if category:
-                category.order = index
-        db.session.commit()
-        return jsonify({'success': True})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)}), 500
+#     try:
+#         for index, category_id in enumerate(category_ids, 1):
+#             category = Category.query.get(category_id)
+#             if category:
+#                 category.order = index
+#         db.session.commit()
+#         return jsonify({'success': True})
+#     except Exception as e:
+#         db.session.rollback()
+#         return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/game/clue', methods=['POST'])
 @login_required
@@ -447,19 +447,19 @@ def get_category_details(game_id, category_id):
             'error': str(e)
         }), 500
     
-@bp.route('/game/<int:game_id>/status')
-@login_required
-def get_game_status(game_id):
-    """Get current game status"""
-    session = game_manager.get_session(game_id, current_user.id)
-    completed_categories = game_manager.get_completed_categories(session.id)
+# @bp.route('/game/<int:game_id>/status')
+# @login_required
+# def get_game_status(game_id):
+#     """Get current game status"""
+#     session = game_manager.get_session(game_id, current_user.id)
+#     completed_categories = game_manager.get_completed_categories(session.id)
     
-    return jsonify({
-        'success': True,
-        'total_points': session.total_points,
-        'completed_categories': completed_categories,
-        'is_complete': len(completed_categories) == 5
-    })
+#     return jsonify({
+#         'success': True,
+#         'total_points': session.total_points,
+#         'completed_categories': completed_categories,
+#         'is_complete': len(completed_categories) == 5
+#     })
 
 @bp.route('/game/<int:game_id>/complete', methods=['POST'])
 @login_required
