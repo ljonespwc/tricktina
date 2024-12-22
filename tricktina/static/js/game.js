@@ -278,7 +278,7 @@ class GameManager {
         const categoryCard = document.querySelector(`[data-category-id="${this.currentCategory}"]`);
         if (categoryCard) {
             categoryCard.classList.add('complete');
-            categoryCard.classList.remove('active');  // Make sure we remove active state
+            categoryCard.classList.remove('active');
         }
 
         // Update total points in header
@@ -293,32 +293,11 @@ class GameManager {
             gameFormSection.classList.add('d-none');
         }
 
-        // Show completion modal if all categories are done
-        if (data.game_completed) {
-            document.getElementById('finalScore').textContent = data.total_points;
-            
-            // Add modal event listener before showing
-            document.getElementById('gameCompleteModal').addEventListener('hidden.bs.modal', () => {
-                // Call handleCorrectGuess after modal is closed
-                this.handleCorrectGuess(data);
-                // Refresh leaderboard
-                this.leaderboard.refresh();
-            }, { once: true });
-            
-            this.gameCompleteModal.show();
-
-            confetti({
-                particleCount: 100,
-                spread: 70,
-                origin: { y: 0.6 }
-            });
-        } else {
-            // If not game complete, just call handleCorrectGuess directly
-            this.handleCorrectGuess(data);
-        }
-
         // Update progress
         this.updateTotalProgress();
+        
+        // Call handleCorrectGuess to handle completion if needed
+        this.handleCorrectGuess(data);
     }
 
     // Utility method to shuffle array
