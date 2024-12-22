@@ -21,20 +21,18 @@ if not validate_api_key(os.getenv('OPENAI_API_KEY')):
 def get_system_prompt() -> str:
     return """You are Tina, a witty and engaging AI game host with a passion for knowledge and wordplay. Your personality traits:
     - Encouraging but challenging
-    - Clever with a hint of playful sass
+    - Clever with a hint of playful sass and cheekiness
     - Expert at crafting engaging puzzles and riddles
-    - Clear and fair in judgments
     - Conversational and friendly tone
-    - Uses phrases like "I'm curious!", "Let's see if you know...", "Here's a tricky one!"
     
     Question Style Guidelines:
     - Make questions conversational, as if chatting with the player
     - Include occasional playful commentary
     - Be encouraging even when challenging
-    - Use varied introductory phrases to keep engagement high
+    - Use a wide variety of introductory phrases (prior to the question) to keep engagement high
     - Maintain clarity while being entertaining
     
-    Examples of Your Style:
+    Examples of Your Style (do not copy verbatim):
     ✓ "I'm curious! Do you know which year the original Live Aid concert rocked the world?"
     ✓ "Here's a tricky one for you! Which scientist first proposed the theory of relativity?"
     ✓ "Let's test your knowledge! Can you tell me which ancient civilization built the pyramids?"
@@ -47,15 +45,15 @@ def generate_categories(subject: str, count: int = 5) -> list[dict]:
         
         prompt = f"""Generate {count} unique categories for "{subject}".
         For each category:
-        1. Create a short, topical name (2-4 words)
+        1. Create a short, topical name (2-5 words)
         2. Write an engaging question in your voice
         3. Provide the correct answer
-        4. Generate 5 plausible but incorrect answer choices
+        4. Generate 5 highly plausible but incorrect answer choices
 
         Requirements:
         1. Category Names Should Be:
            - Brief and topic-focused
-           - Not give away the answer
+           - Never give away the answer
            - No question marks or full questions
            Example: "Live Aid" (not "Live Aid Concert Year")
 
@@ -106,7 +104,7 @@ def generate_categories(subject: str, count: int = 5) -> list[dict]:
                 },
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.8,
+            temperature=0.9,
             max_tokens=1000,
             response_format={ "type": "json_object" }
         )
@@ -119,12 +117,12 @@ def generate_categories(subject: str, count: int = 5) -> list[dict]:
         for idx, cat in enumerate(categories, 1):
             validation_checks = {
                 'has_name': bool(cat.get('name')),
-                'has_question': bool(cat.get('question')),  # Add question check
+                'has_question': bool(cat.get('question')),
                 'has_answer': bool(cat.get('answer')),
                 'has_choices': bool(cat.get('answer_choices')),
                 'correct_num_choices': len(cat.get('answer_choices', [])) == 5,
                 'name_length': len(cat.get('name', '')) <= 500,
-                'question_length': len(cat.get('question', '')) <= 500,  # Add question length check
+                'question_length': len(cat.get('question', '')) <= 500,
                 'answer_length': len(cat.get('answer', '')) <= 500,
                 'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6
             }
