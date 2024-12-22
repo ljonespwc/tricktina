@@ -96,7 +96,7 @@ class CategoryAttempt(db.Model):
     selected_answer = db.Column(db.Text, nullable=False)
     is_correct = db.Column(db.Boolean, default=False)
     points_earned = db.Column(db.Integer, default=0)
-    attempt_number = db.Column(db.Integer, nullable=False)
+    # attempt_number = db.Column(db.Integer, nullable=False)
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     
     __table_args__ = (
