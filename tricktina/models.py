@@ -8,7 +8,7 @@ def load_user(user_id):
     return User.query.get(user_id)
 
 class User(UserMixin, db.Model):
-    __tablename__ = 'users'
+    __tablename__ = 'users' #try this
     id = db.Column(db.String(255), primary_key=True)
     name = db.Column(db.String(100), nullable=True)
     email = db.Column(db.String(100), nullable=False, unique=True)
