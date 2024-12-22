@@ -72,7 +72,7 @@ class GameManager:
                 db.session.flush()
 
                 # Generate categories
-                categories = generate_categories(subject.name)
+                categories = generate_categories(subject.name, difficulty=game.difficulty)
                 
                 for i, cat in enumerate(categories, 1):
                     try:

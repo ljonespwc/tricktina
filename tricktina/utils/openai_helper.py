@@ -39,11 +39,42 @@ def get_system_prompt() -> str:
     
     Remember: Your goal is to challenge players while keeping the game fun and engaging through your unique personality."""
 
-def generate_categories(subject: str, count: int = 5) -> list[dict]:
+def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5) -> list[dict]:
     try:
         system_prompt = get_system_prompt()
         
-        prompt = f"""Generate {count} unique categories for "{subject}".
+        # Add difficulty-specific guidelines
+        difficulty_guidelines = {
+            'easy': """
+            Difficulty Level: EASY
+            - Category Names: Use clear, straightforward topics
+            - Questions: Use simple language and provide clear context
+            - Answer Choices: Make alternatives distinctly different
+            - Knowledge Level: Focus on common knowledge and basic facts
+            Example: "First iPod" with question "Hey there! Can you tell me which year Apple released their very first iPod?"
+            """,
+            'medium': """
+            Difficulty Level: MEDIUM
+            - Category Names: Use more specific topics
+            - Questions: Include more detailed context
+            - Answer Choices: Use closer alternatives that require careful thought
+            - Knowledge Level: Include moderate details and specific information
+            Example: "iPod Interface" with question "Here's a tricky one! Which iPod model first introduced the famous click wheel design?"
+            """,
+            'hard': """
+            Difficulty Level: HARD
+            - Category Names: Use technical or specialized topics
+            - Questions: Include complex context and specific details
+            - Answer Choices: Use very similar alternatives that require expert knowledge
+            - Knowledge Level: Focus on deep knowledge and technical details
+            Example: "iPod Hardware" with question "Tech wizards, listen up! What was the groundbreaking storage technology used in the third-generation iPod Mini?"
+            """
+        }
+
+        prompt = f"""Generate {count} unique {difficulty.upper()} difficulty categories for "{subject}".
+
+        {difficulty_guidelines[difficulty]}
+
         For each category:
         1. Create a short, topical name (2-5 words)
         2. Write an engaging question in your voice
@@ -70,6 +101,7 @@ def generate_categories(subject: str, count: int = 5) -> list[dict]:
            - Avoid obviously wrong answers
            - All choices should be similar in length/style
            - No joke or silly answers
+           - Difficulty of choices should match {difficulty.upper()} level
 
         Return the response as a JSON array of exactly {count} categories, each with:
         - name: short topic name

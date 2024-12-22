@@ -242,6 +242,11 @@ class GameManager {
     addAttemptToHistory(attempt) {
         if (!this.attemptsContainer) return;
 
+        // Clear any existing "no attempts" message
+        if (this.attemptsContainer.querySelector('.text-center.text-muted')) {
+            this.attemptsContainer.innerHTML = '';
+        }
+
         const attemptElement = document.createElement('div');
         attemptElement.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : 'wrong'}`;
         
