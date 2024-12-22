@@ -35,16 +35,17 @@ class GameManager:
                     difficulty=original_game.difficulty,
                     original_game_id=original_game_id,
                     share_type='private',
-                    created_at=datetime.datetime.utcnow()
+                    created_at=datetime.utcnow()
                 )
                 db.session.add(game)
                 db.session.flush()
 
-                # Copy categories
+                # Copy categories - now including the question field
                 for cat in original_game.categories:
                     category = Category(
                         game_id=game.id,
                         name=cat.name,
+                        question=cat.question,  # Add this line
                         answer=cat.answer,
                         answer_choices=cat.answer_choices,
                         order=cat.order
@@ -73,14 +74,12 @@ class GameManager:
                 # Generate categories
                 categories = generate_categories(subject.name)
                 
-                if not categories or len(categories) < 5:
-                    raise ValueError("Failed to generate categories")
-
                 for i, cat in enumerate(categories, 1):
                     try:
                         category = Category(
                             game_id=game.id,
                             name=cat['name'],
+                            question=cat['question'],  # Add this line
                             answer=cat['answer'],
                             answer_choices=cat['answer_choices'],
                             order=i

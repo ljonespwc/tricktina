@@ -307,37 +307,40 @@ def create_share_code(game_id):
 @login_required
 def get_category_details(game_id, category_id):
     try:
-        game = Game.query.get_or_404(game_id)
         category = Category.query.get_or_404(category_id)
-        session = game_manager.get_session(game.id, current_user.id)
+        session = GameSession.query.filter_by(
+            game_id=game_id,
+            user_id=current_user.id
+        ).first()
         
         if not session:
             return jsonify({
                 'success': False,
                 'error': 'No active session found'
             }), 404
-        
+
         # Get previous attempts
         category_attempts = [
             {
-                'selected_answer': attempt.selected_answer,  # UPDATED: now using selected_answer
+                'selected_answer': attempt.selected_answer,
                 'is_correct': attempt.is_correct,
                 'points_earned': attempt.points_earned,
-                'attempt_number': attempt.attempt_number,  # NEW: include attempt number
+                'attempt_number': attempt.attempt_number,
                 'created_at': attempt.created_at.isoformat(),
                 'formatted_time': timeago(attempt.created_at)
             }
             for attempt in session.attempts 
-            if attempt.category_id == category.id
+            if attempt.category_id == category_id
         ]
-        
+
         return jsonify({
             'success': True,
             'category': {
                 'id': category.id,
                 'name': category.name,
+                'question': category.question,  # Include the question
                 'answer': category.answer,
-                'answer_choices': category.answer_choices,  # NEW: include answer choices
+                'answer_choices': category.answer_choices,
                 'attempts': category_attempts
             }
         })

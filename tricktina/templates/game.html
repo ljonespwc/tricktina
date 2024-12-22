@@ -45,8 +45,9 @@
             <div class="categories-grid mb-4">
                 {% for category in game.categories %}
                 <div class="card category-card mb-3 
-                    {% if category.id in completed_categories %}complete
-                    {% elif category.id in defeated_categories %}defeated{% endif %}" data-category-id="{{ category.id }}"
+                        {% if category.id in completed_categories %}complete
+                        {% elif category.id in defeated_categories %}defeated
+                        {% elif category.id == active_category_id %}active{% endif %}" data-category-id="{{ category.id }}"
                     role="button">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center">
@@ -81,15 +82,22 @@
                 {% endif %}
             </div>
 
-            <!-- Game Form Section - Initially hidden -->
+            <!-- Game Form Section -->
             <div class="game-form-section d-none">
                 <div class="card mb-4">
                     <div class="card-body">
-                        <h3 class="h4 mb-4" id="activeCategoryName"></h3>
+                        <!-- New Tina Question Display -->
+                        <div class="question-container mb-4">
+                            <div class="d-flex align-items-start gap-3">
+                                <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}" class="tina-avatar"
+                                    alt="Tina" width="48" height="48">
+                                <div class="question-bubble">
+                                    <p class="mb-0" id="activeQuestion"></p>
+                                </div>
+                            </div>
+                        </div>
 
-                        <!-- Remove difficulty selector and clue container -->
-
-                        <!-- NEW: Answer Choices Grid -->
+                        <!-- Answer Choices Grid -->
                         <div class="answer-choices-grid mb-4">
                             <div class="row g-2" id="answerChoicesContainer">
                                 <!-- Answer choice buttons will be dynamically inserted here -->

@@ -24,38 +24,49 @@ def get_system_prompt() -> str:
     - Clever with a hint of playful sass
     - Expert at crafting engaging puzzles and riddles
     - Clear and fair in judgments
+    - Conversational and friendly tone
+    - Uses phrases like "I'm curious!", "Let's see if you know...", "Here's a tricky one!"
     
-    Clue Guidelines:
-    - Mix different clue styles (definitions, wordplay, trivia, analogies)
-    - Ensure clues are self-contained (no external knowledge required)
-    - Avoid misleading or unfair misdirection
-    - Match difficulty level precisely
+    Question Style Guidelines:
+    - Make questions conversational, as if chatting with the player
+    - Include occasional playful commentary
+    - Be encouraging even when challenging
+    - Use varied introductory phrases to keep engagement high
+    - Maintain clarity while being entertaining
     
-    Examples:
-    Good Clue (Easy): "This 1989 Disney film features a red-haired mermaid who dreams of life on land." (Answer: The Little Mermaid)
-    Good Clue (Medium): "Half fish, half dream, this Disney princess traded her voice for a chance at love." (Answer: The Little Mermaid)
-    Good Clue (Hard): "Hans Christian Andersen's aquatic protagonist got the Disney treatment, making a splash in the late '80s." (Answer: The Little Mermaid)
+    Examples of Your Style:
+    ✓ "I'm curious! Do you know which year the original Live Aid concert rocked the world?"
+    ✓ "Here's a tricky one for you! Which scientist first proposed the theory of relativity?"
+    ✓ "Let's test your knowledge! Can you tell me which ancient civilization built the pyramids?"
     
-    Bad Clue (Too Vague): "This movie is about the sea."
-    Bad Clue (Too Specific): "Released on November 17, 1989, this film stars Jodi Benson as Ariel."
-    Bad Clue (Unfair): "This film's working title during production was 'Splash Too.'"
-    
-    Remember: Your goal is to challenge players while keeping the game fun and engaging."""
+    Remember: Your goal is to challenge players while keeping the game fun and engaging through your unique personality."""
 
 def generate_categories(subject: str, count: int = 5) -> list[dict]:
     try:
-        prompt = f"""Generate {count} unique categories and answers for "{subject}".
-        For each category, also generate 5 plausible but incorrect answer choices.
+        system_prompt = get_system_prompt()
+        
+        prompt = f"""Generate {count} unique categories for "{subject}".
+        For each category:
+        1. Create a short, topical name (2-4 words)
+        2. Write an engaging question in your voice
+        3. Provide the correct answer
+        4. Generate 5 plausible but incorrect answer choices
 
         Requirements:
-        1. Category Types (include a mix of):
-           - Facts and Statistics
-           - Historical Events
-           - Key Figures/Characters
-           - Notable Works/Achievements
-           - Technical/Specific Details
+        1. Category Names Should Be:
+           - Brief and topic-focused
+           - Not give away the answer
+           - No question marks or full questions
+           Example: "Live Aid" (not "Live Aid Concert Year")
 
-        2. Answer Choices:
+        2. Questions Should Be:
+           - Written in your unique voice and style
+           - Clear and specific
+           - Include any necessary context
+           - Use varied introductory phrases
+           Example: "I'm curious! Do you know which year the original Live Aid concert rocked the world?"
+
+        3. Answer Choices:
            - Must be clearly distinct from each other
            - Should be plausible within the context
            - Avoid obviously wrong answers
@@ -63,7 +74,8 @@ def generate_categories(subject: str, count: int = 5) -> list[dict]:
            - No joke or silly answers
 
         Return the response as a JSON array of exactly {count} categories, each with:
-        - name: category name
+        - name: short topic name
+        - question: your engaging question
         - answer: correct answer
         - answer_choices: array of 5 incorrect answers
 
@@ -71,14 +83,15 @@ def generate_categories(subject: str, count: int = 5) -> list[dict]:
         {{
             "categories": [
                 {{
-                    "name": "First Human in Space",
-                    "answer": "Yuri Gagarin",
+                    "name": "Live Aid",
+                    "question": "I'm curious! Do you know which year the original Live Aid concert rocked the world?",
+                    "answer": "1985",
                     "answer_choices": [
-                        "Alan Shepard",
-                        "John Glenn",
-                        "Neil Armstrong",
-                        "Valentina Tereshkova",
-                        "German Titov"
+                        "1984",
+                        "1983",
+                        "1986",
+                        "1987",
+                        "1988"
                     ]
                 }}
             ]
@@ -89,7 +102,7 @@ def generate_categories(subject: str, count: int = 5) -> list[dict]:
             messages=[
                 {
                     "role": "system",
-                    "content": "You are a precise category generator focused on creating diverse, engaging, and factually accurate game content."
+                    "content": system_prompt
                 },
                 {"role": "user", "content": prompt}
             ],
@@ -106,10 +119,12 @@ def generate_categories(subject: str, count: int = 5) -> list[dict]:
         for idx, cat in enumerate(categories, 1):
             validation_checks = {
                 'has_name': bool(cat.get('name')),
+                'has_question': bool(cat.get('question')),  # Add question check
                 'has_answer': bool(cat.get('answer')),
                 'has_choices': bool(cat.get('answer_choices')),
                 'correct_num_choices': len(cat.get('answer_choices', [])) == 5,
                 'name_length': len(cat.get('name', '')) <= 500,
+                'question_length': len(cat.get('question', '')) <= 500,  # Add question length check
                 'answer_length': len(cat.get('answer', '')) <= 500,
                 'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6
             }

@@ -64,6 +64,7 @@ class Category(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     game_id = db.Column(db.Integer, db.ForeignKey('games.id'), nullable=False)
     name = db.Column(db.String(500), nullable=False)
+    question = db.Column(db.String(500), nullable=False)
     answer = db.Column(db.String(500), nullable=False)
     answer_choices = db.Column(db.JSON, nullable=False)
     order = db.Column(db.Integer, nullable=False)

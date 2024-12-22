@@ -58,22 +58,31 @@ class GameManager {
             return;
         }
 
-        // Reset state for new category
+        // Add this section to manage active state
+        document.querySelectorAll('.category-card').forEach(c => 
+            c.classList.remove('active')
+        );
+        card.classList.add('active');
+
         this.currentCategory = card.dataset.categoryId;
         
         // Show game form section
         const gameFormSection = document.querySelector('.game-form-section');
         if (gameFormSection) {
             gameFormSection.classList.remove('d-none');
-            this.activeCategoryName.textContent = card.querySelector('.h5').textContent;
         }
 
         try {
-            // Fetch category data including answer choices
             const response = await fetch(`/game/${this.gameId}/category/${this.currentCategory}`);
             const data = await response.json();
             
             if (data.success) {
+                // Update Tina's question
+                const questionElement = document.getElementById('activeQuestion');
+                if (questionElement) {
+                    questionElement.textContent = data.category.question;
+                }
+
                 // Initialize attempt count and remaining points based on previous attempts
                 if (data.category.attempts && data.category.attempts.length > 0) {
                     this.attemptCount = Math.max(...data.category.attempts.map(a => a.attempt_number));
@@ -269,7 +278,7 @@ class GameManager {
         const categoryCard = document.querySelector(`[data-category-id="${this.currentCategory}"]`);
         if (categoryCard) {
             categoryCard.classList.add('complete');
-            categoryCard.classList.remove('active');
+            categoryCard.classList.remove('active');  // Make sure we remove active state
         }
 
         // Update total points in header
