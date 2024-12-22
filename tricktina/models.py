@@ -8,7 +8,7 @@ def load_user(user_id):
     return User.query.get(user_id)
 
 class User(UserMixin, db.Model):
-    __tablename__ = 'users' #try this
+    __tablename__ = 'users'
     id = db.Column(db.String(255), primary_key=True)
     name = db.Column(db.String(100), nullable=True)
     email = db.Column(db.String(100), nullable=False, unique=True)
@@ -96,7 +96,7 @@ class CategoryAttempt(db.Model):
     selected_answer = db.Column(db.Text, nullable=False)
     is_correct = db.Column(db.Boolean, default=False)
     points_earned = db.Column(db.Integer, default=0)
-    # attempt_number = db.Column(db.Integer, nullable=False)
+    attempt_number = db.Column(db.Integer, nullable=False)
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     
     __table_args__ = (
