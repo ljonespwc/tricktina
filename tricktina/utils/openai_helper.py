@@ -1,6 +1,7 @@
 import os
 from openai import OpenAI
 from typing import Literal, Optional
+import json
 
 # Initialize OpenAI client
 client = OpenAI(api_key=os.getenv('OPENAI_API_KEY'))
@@ -41,70 +42,10 @@ def get_system_prompt() -> str:
     
     Remember: Your goal is to challenge players while keeping the game fun and engaging."""
 
-def generate_clue(category: str, answer: str, difficulty: Literal['easy', 'medium', 'hard']) -> str:
-    try:
-        difficulty_level = int(difficulty)
-        
-        # Define difficulty characteristics
-        difficulty_map = {
-            'style': (
-                "straightforward and descriptive" if difficulty_level <= 3
-                else "clever and somewhat indirect" if difficulty_level <= 7
-                else "cryptic and challenging"
-            ),
-            'elements': (
-                "obvious features and common knowledge" if difficulty_level <= 3
-                else "moderate knowledge and some wordplay" if difficulty_level <= 7
-                else "deep knowledge and complex wordplay"
-            ),
-            'approach': (
-                "direct hints" if difficulty_level <= 3
-                else "partial hints and clever references" if difficulty_level <= 7
-                else "subtle references and intricate connections"
-            )
-        }
-
-        prompt = f"""Generate a level {difficulty_level}/10 clue for "{answer}" in category "{category}".
-
-        Clue Requirements:
-        - Style: {difficulty_map['style']}
-        - Use: {difficulty_map['elements']}
-        - Approach: {difficulty_map['approach']}
-        - Length: One or two sentences maximum
-        - Must be fair and solvable
-        
-        Category Context: Consider how "{category}" relates to the answer when crafting the clue.
-        
-        Additional Guidelines:
-        - For numbers/dates: Use creative ways to reference them
-        - For names: Focus on notable achievements or characteristics
-        - For places: Reference unique features or historical significance
-        - For concepts: Use analogies or related examples
-        
-        Avoid:
-        - Direct definitions for hard difficulties
-        - Obscure references
-        - Misleading information"""
-
-        response = client.chat.completions.create(
-            model="gpt-4o",
-            messages=[
-                {"role": "system", "content": get_system_prompt()},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.7,
-            max_tokens=100
-        )
-
-        return response.choices[0].message.content.strip()
-
-    except Exception as e:
-        print(f'Error generating clue: {str(e)}')
-        raise
-
 def generate_categories(subject: str, count: int = 5) -> list[dict]:
     try:
         prompt = f"""Generate {count} unique categories and answers for "{subject}".
+        For each category, also generate 5 plausible but incorrect answer choices.
 
         Requirements:
         1. Category Types (include a mix of):
@@ -114,31 +55,34 @@ def generate_categories(subject: str, count: int = 5) -> list[dict]:
            - Notable Works/Achievements
            - Technical/Specific Details
 
-        2. Difficulty Distribution:
-           - 1-2 Easy categories (common knowledge)
-           - 2-3 Medium categories (moderate knowledge)
-           - 1 Hard category (deeper knowledge)
+        2. Answer Choices:
+           - Must be clearly distinct from each other
+           - Should be plausible within the context
+           - Avoid obviously wrong answers
+           - All choices should be similar in length/style
+           - No joke or silly answers
 
-        3. Format Rules:
-           - Category names: Clear but intriguing, max 50 chars
-           - Answers: Specific and verifiable, max 50 chars
-           - Include mix of numerical and text answers
-           - DO NOT use numbers as prefixes
+        Return the response as a JSON array of exactly {count} categories, each with:
+        - name: category name
+        - answer: correct answer
+        - answer_choices: array of 5 incorrect answers
 
-        4. Avoid:
-           - Overlapping categories
-           - Overly obscure information
-           - Subjective answers
-           - Temporary/changing answers
-
-        Format each line exactly as: Category: Answer
-
-        Example for "Space Exploration":
-        First Human in Space: Yuri Gagarin
-        Apollo Moon Landings: 6
-        Mars Rover Name: Curiosity
-        Space Station Letters: ISS
-        Largest Planet: Jupiter"""
+        Example format:
+        {{
+            "categories": [
+                {{
+                    "name": "First Human in Space",
+                    "answer": "Yuri Gagarin",
+                    "answer_choices": [
+                        "Alan Shepard",
+                        "John Glenn",
+                        "Neil Armstrong",
+                        "Valentina Tereshkova",
+                        "German Titov"
+                    ]
+                }}
+            ]
+        }}"""
 
         response = client.chat.completions.create(
             model="gpt-4o",
@@ -150,85 +94,33 @@ def generate_categories(subject: str, count: int = 5) -> list[dict]:
                 {"role": "user", "content": prompt}
             ],
             temperature=0.8,
-            max_tokens=200
+            max_tokens=1000,
+            response_format={ "type": "json_object" }
         )
 
-        # Enhanced parsing with validation
-        categories = []
-        seen_answers = set()
-        
-        for line in response.choices[0].message.content.strip().split('\n'):
-            if ':' in line:
-                category, answer = line.split(':', 1)
-                category = category.strip()
-                answer = answer.strip()
-                
-                # Validation checks
-                if (
-                    len(category) <= 50 and 
-                    len(answer) <= 50 and 
-                    answer not in seen_answers and
-                    category not in [c['name'] for c in categories]
-                ):
-                    categories.append({
-                        'name': category,
-                        'answer': answer
-                    })
-                    seen_answers.add(answer)
+        # Parse JSON response
+        data = json.loads(response.choices[0].message.content)
+        categories = data['categories']
 
-        # If we don't have enough valid categories, generate more
-        if len(categories) < count:
-            return generate_categories(subject, count)  # Recursive call
+        valid_categories = []
+        for idx, cat in enumerate(categories, 1):
+            validation_checks = {
+                'has_name': bool(cat.get('name')),
+                'has_answer': bool(cat.get('answer')),
+                'has_choices': bool(cat.get('answer_choices')),
+                'correct_num_choices': len(cat.get('answer_choices', [])) == 5,
+                'name_length': len(cat.get('name', '')) <= 500,
+                'answer_length': len(cat.get('answer', '')) <= 500,
+                'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6
+            }
+            
+            if all(validation_checks.values()):
+                valid_categories.append(cat)
 
-        return categories[:count]
+        if len(valid_categories) < count:
+            return generate_categories(subject, count)
+
+        return valid_categories[:count]
 
     except Exception as e:
-        print(f'Error generating categories: {str(e)}')
-        raise
-
-def validate_answer(guess: str, correct_answer: str) -> bool:
-    try:
-        prompt = f"""Compare the following answer with the correct answer:
-        Correct Answer: {correct_answer}
-        Given Answer: {guess}
-
-        Validation Rules:
-        1. Basic Matching:
-           - Case-insensitive comparison
-           - Ignore extra spaces/punctuation
-           - Allow minor spelling variations
-
-        2. Number Handling:
-           - Accept numerical equivalents (e.g., "12" = "twelve")
-           - Allow common number formats (1M = 1 million)
-           - Accept ranges if exact number is borderline
-
-        3. Name Handling:
-           - Accept common nicknames/variations
-           - Allow reversed name order for people
-           - Accept well-known abbreviations
-
-        4. Special Cases:
-           - Accept common alternative spellings
-           - Allow generic terms for specific brands
-           - Accept official alternative names
-
-        Respond ONLY with 'True' or 'False'.
-        When in doubt, be slightly generous but maintain game integrity."""
-
-        response = client.chat.completions.create(
-            model="gpt-4o",
-            messages=[
-                {"role": "system", "content": get_system_prompt()},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.1,
-            max_tokens=10
-        )
-
-        result = response.choices[0].message.content.strip().lower()
-        return result == 'true'
-
-    except Exception as e:
-        print(f'Error validating answer: {str(e)}')
         raise

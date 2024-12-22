@@ -12,31 +12,103 @@ class HomeManager {
         // Subject cards
         this.subjectCards = document.querySelectorAll('.subject-card');
         
-        // New game form elements (if they exist)
-        this.newGameForm = document.getElementById('newGameForm');
-        this.subjectSelect = document.getElementById('subjectSelect');
+        // Global game elements
         this.globalGameCards = document.querySelectorAll('.global-game-card');
     }
 
     bindEvents() {
-        // Bind subject card clicks
+        // Bind subject card start buttons
         this.subjectCards.forEach(card => {
-            card.addEventListener('click', (e) => this.handleSubjectClick(e));
+            const startButton = card.querySelector('.start-game-btn');
+            if (startButton) {
+                startButton.addEventListener('click', (e) => this.handleGameStart(e, card));
+            }
         });
+    }
 
-        // Bind new game form submission if it exists
-        if (this.newGameForm) {
-            this.newGameForm.addEventListener('submit', (e) => this.handleNewGame(e));
+    async handleGameStart(e, card) {
+        e.preventDefault();
+        const startButton = e.currentTarget;
+        const subjectId = card.dataset.subjectId;
+
+        // Get selected difficulty
+        const selectedDifficulty = card.querySelector(`input[name="difficulty-${subjectId}"]:checked`);
+        
+        if (!selectedDifficulty) {
+            this.showError('Please select a difficulty level');
+            return;
+        }
+
+        try {
+            startButton.disabled = true;
+            startButton.innerHTML = `
+                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                Starting...
+            `;
+
+            const response = await fetch('/game/new', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ 
+                    subject_id: subjectId,
+                    difficulty: selectedDifficulty.value
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success && data.redirect) {
+                window.location.href = data.redirect;
+            } else if (data.error) {
+                throw new Error(data.error);
+            } else {
+                throw new Error('Failed to create game');
+            }
+
+        } catch (error) {
+            console.error('Error creating game:', error);
+            this.showError(error.message || 'Failed to create game');
+            
+            // Reset button
+            startButton.disabled = false;
+            startButton.innerHTML = `
+                <i class="fas fa-play me-2"></i>Start Game
+            `;
         }
     }
 
+    showError(message) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'alert alert-danger alert-dismissible fade show';
+        errorDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        // Find the first card in the container
+        const container = document.querySelector('.container');
+        const firstCard = container.querySelector('.card');
+        if (firstCard) {
+            container.insertBefore(errorDiv, firstCard);
+        } else {
+            container.appendChild(errorDiv);
+        }
+
+        // Auto-dismiss after 5 seconds
+        setTimeout(() => {
+            errorDiv.remove();
+        }, 5000);
+    }
+
     initializeLeaderboard() {
-        // Initialize global leaderboard
         this.leaderboard = new LeaderboardManager('global-leaderboard');
         this.leaderboard.start();
     }
 
     initializeGlobalGames() {
+        // Existing global games initialization code remains the same
         this.globalGameCards.forEach(card => {
             const playButton = card.querySelector('.btn-purple');
             if (playButton) {
@@ -64,109 +136,6 @@ class HomeManager {
                 });
             }
         });
-    }
-
-    async handleSubjectClick(e) {
-        const card = e.currentTarget;
-        const subjectId = card.dataset.subjectId;
-        const startButton = card.querySelector('.start-game-btn');
-
-        if (!subjectId || !startButton) return;
-
-        try {
-            startButton.disabled = true;
-            startButton.innerHTML = `
-                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                Starting...
-            `;
-
-            const response = await fetch('/game/new', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ subject_id: subjectId })
-            });
-
-            const data = await response.json();
-
-            if (data.redirect) {
-                // Use the redirect URL provided by the server
-                window.location.href = data.redirect;
-            } else {
-                throw new Error('No redirect URL provided');
-            }
-
-        } catch (error) {
-            console.error('Error creating game:', error);
-            
-            // Reset button
-            startButton.disabled = false;
-            startButton.innerHTML = `
-                <i class="fas fa-play me-2"></i>Start Game
-            `;
-        }
-    }
-
-    showError(message) {
-        const errorDiv = document.createElement('div');
-        errorDiv.className = 'alert alert-danger alert-dismissible fade show';
-        errorDiv.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
-        
-        // Find the first card in the container
-        const container = document.querySelector('.container');
-        const firstCard = container.querySelector('.card');
-        if (firstCard) {
-            container.insertBefore(errorDiv, firstCard);
-        } else {
-            container.appendChild(errorDiv);  // Fallback if no card is found
-        }
-    }
-
-    async handleNewGame(e) {
-        e.preventDefault();
-        
-        const submitButton = this.newGameForm.querySelector('button[type="submit"]');
-        const subjectId = this.subjectSelect.value;
-
-        if (!subjectId) {
-            this.showError('Please select a subject');
-            return;
-        }
-
-        try {
-            submitButton.disabled = true;
-            submitButton.innerHTML = `
-                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                Creating Game...
-            `;
-
-            const response = await fetch('/game/new', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ subject_id: subjectId })
-            });
-
-            const data = await response.json();
-
-            if (data.redirect) {
-                window.location.href = data.redirect;
-            } else {
-                throw new Error('No redirect URL provided');
-            }
-
-        } catch (error) {
-            console.error('Error creating game:', error);
-            
-            // Reset button
-            submitButton.disabled = false;
-            submitButton.innerHTML = 'Create Game';
-        }
     }
 }
 

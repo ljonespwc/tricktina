@@ -53,13 +53,16 @@ def home():
 def create_game():
     try:
         subject_id = request.json.get('subject_id')
+        difficulty = request.json.get('difficulty')
+
         if not subject_id:
+            print("Error: Subject ID missing")
             flash('Subject is required', 'error')
             return jsonify({'success': False}), 400
             
         subject_id = int(subject_id)
         
-        # Check for existing active game for this subject
+        # Check for existing active game
         existing_active_game = GameSession.query.join(Game).filter(
             GameSession.user_id == current_user.id,
             Game.subject_id == subject_id,
@@ -74,7 +77,8 @@ def create_game():
             })
         
         # Create new game and session
-        game = game_manager.create_game(subject_id, current_user.id)
+        game = game_manager.create_game(subject_id, current_user.id, difficulty)
+        
         session = game_manager.start_session(game.id, current_user.id)
         
         return jsonify({
@@ -92,32 +96,23 @@ def create_game():
 @login_required
 def play_game(game_id):
     game = Game.query.get_or_404(game_id)
-    
-    # First try to find any existing session (completed or not)
     session = GameSession.query.filter_by(
         game_id=game_id,
         user_id=current_user.id
     ).order_by(GameSession.started_at.desc()).first()
     
     if not session:
-        # Only create a new session if no existing session found
         session = game_manager.start_session(game_id, current_user.id)
     
-    # Get completed and defeated categories
+    # Get completed categories
     completed_categories = [
         attempt.category_id 
         for attempt in session.attempts 
         if attempt.is_correct
     ]
     
-    defeated_categories = [
-        attempt.category_id 
-        for attempt in session.attempts 
-        if hasattr(attempt, 'is_defeated') and attempt.is_defeated
-    ]
-    
-    # Calculate total progress (completed + defeated)
-    total_progress = len(completed_categories) + len(defeated_categories)
+    # Calculate total progress
+    total_progress = len(completed_categories)
     
     # Get stats for completed categories
     category_stats = {}
@@ -128,19 +123,17 @@ def play_game(game_id):
         ).all()
         
         correct_attempt = next(a for a in attempts if a.is_correct)
-        difficulties = [int(a.difficulty) for a in attempts]
         
         category_stats[category_id] = {
             'points': correct_attempt.points_earned,
             'attempts': len(attempts),
-            'avg_difficulty': sum(difficulties) / len(difficulties)
+            'avg_attempt': sum(a.attempt_number for a in attempts) / len(attempts)  # Changed from difficulty
         }
     
     return render_template('game.html',
                          game=game,
                          session=session,
                          completed_categories=completed_categories,
-                         defeated_categories=defeated_categories,
                          total_progress=total_progress,
                          category_stats=category_stats,
                          leaderboard=game_manager.get_leaderboard(game_id))
@@ -148,33 +141,38 @@ def play_game(game_id):
 @bp.route('/game/attempt', methods=['POST'])
 @login_required
 def make_attempt():
-    session_id = request.form.get('session_id', type=int)
-    category_id = request.form.get('category_id', type=int)
-    guess = request.form.get('guess')
-    difficulty = request.form.get('difficulty')
-    clue = request.form.get('clue')  # Add clue to track what was shown
-    
-    if not all([session_id, category_id, guess, difficulty, clue]):
-        return jsonify({
-            'success': False,
-            'error': 'Missing required fields'
-        }), 400
-    
     try:
+        data = request.get_json()
+        category_id = data.get('category_id')
+        selected_answer = data.get('selected_answer')
+        attempt_number = data.get('attempt_number')
+        
+        if not all([category_id, selected_answer, attempt_number]):
+            return jsonify({
+                'success': False,
+                'error': 'Missing required fields'
+            }), 400
+        
+        # Validate attempt number
+        if not (1 <= attempt_number <= 6):
+            return jsonify({
+                'success': False,
+                'error': 'Invalid attempt number'
+            }), 400
+
         result = game_manager.submit_attempt(
-            session_id=session_id,
             category_id=category_id,
-            guess=guess,
-            difficulty=difficulty,
-            clue=clue
+            selected_answer=selected_answer,
+            attempt_number=attempt_number
         )
         
-        # Add additional response data
+        # Add completed categories info if correct
         if result['success'] and result['is_correct']:
-            result['completed_categories'] = game_manager.get_completed_categories(session_id)
+            result['completed_categories'] = game_manager.get_completed_categories(result['session_id'])
             result['game_completed'] = len(result['completed_categories']) == 5
             
         return jsonify(result)
+        
     except Exception as e:
         return jsonify({
             'success': False,
@@ -277,107 +275,6 @@ def user_stats():
     stats = game_manager.get_user_stats(current_user.id)
     return jsonify(stats)
 
-# @bp.route('/admin/categories/<int:subject_id>', methods=['GET'])
-# @login_required
-# def get_subject_categories(subject_id):
-#     """Get categories for a subject"""
-#     if current_user.role != 'admin':
-#         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
-        
-#     categories = Category.query.filter_by(subject_id=subject_id).all()
-#     return jsonify([{
-#         'id': c.id,
-#         'name': c.name,
-#         'answer': c.answer
-#     } for c in categories])
-
-# @bp.route('/admin/category', methods=['POST'])
-# @login_required
-# def add_category():
-#     """Add a new category to a subject"""
-#     if current_user.role != 'admin':
-#         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
-        
-#     subject_id = request.form.get('subject_id')
-#     name = request.form.get('name')
-#     answer = request.form.get('answer')
-    
-#     if not all([subject_id, name, answer]):
-#         return jsonify({'success': False, 'error': 'Missing required fields'}), 400
-        
-#     category = Category(
-#         subject_id=subject_id,
-#         name=name,
-#         answer=answer
-#     )
-    
-#     db.session.add(category)
-#     db.session.commit()
-    
-#     flash('Category added successfully!', 'success')
-#     return redirect(url_for('main.admin_dashboard'))
-
-# @bp.route('/admin/category/order', methods=['POST'])
-# @login_required
-# def update_category_order():
-#     """Update the order of categories in a game"""
-#     if current_user.role != 'admin':
-#         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
-        
-#     category_ids = request.json.get('category_ids', [])
-    
-#     try:
-#         for index, category_id in enumerate(category_ids, 1):
-#             category = Category.query.get(category_id)
-#             if category:
-#                 category.order = index
-#         db.session.commit()
-#         return jsonify({'success': True})
-#     except Exception as e:
-#         db.session.rollback()
-#         return jsonify({'success': False, 'error': str(e)}), 500
-
-@bp.route('/game/clue', methods=['POST'])
-@login_required
-def get_clue():
-    """Generate a clue based on difficulty level"""
-    category_id = request.json.get('category_id')
-    difficulty = request.json.get('difficulty')
-    
-    if not all([category_id, difficulty]):
-        return jsonify({
-            'success': False,
-            'error': 'Missing required fields'
-        }), 400
-    
-    try:
-        clue = game_manager.generate_clue(category_id, difficulty)
-        return jsonify({
-            'success': True,
-            'clue': clue
-        })
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
-
-@bp.route('/game/give-up', methods=['POST'])
-@login_required
-def give_up():
-    """Handle category give-up"""
-    category_id = request.json.get('category_id')
-    session_id = request.json.get('session_id')
-    
-    try:
-        result = game_manager.handle_give_up(session_id, category_id)
-        return jsonify(result)
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
-
 @bp.route('/game/<int:game_id>/share', methods=['POST'])
 @login_required
 def create_share_code(game_id):
@@ -420,14 +317,15 @@ def get_category_details(game_id, category_id):
                 'error': 'No active session found'
             }), 404
         
+        # Get previous attempts
         category_attempts = [
             {
-                'guess': attempt.guess,
-                'difficulty': str(attempt.difficulty),
+                'selected_answer': attempt.selected_answer,  # UPDATED: now using selected_answer
                 'is_correct': attempt.is_correct,
                 'points_earned': attempt.points_earned,
+                'attempt_number': attempt.attempt_number,  # NEW: include attempt number
                 'created_at': attempt.created_at.isoformat(),
-                'formatted_time': timeago(attempt.created_at)  # Add this
+                'formatted_time': timeago(attempt.created_at)
             }
             for attempt in session.attempts 
             if attempt.category_id == category.id
@@ -438,6 +336,8 @@ def get_category_details(game_id, category_id):
             'category': {
                 'id': category.id,
                 'name': category.name,
+                'answer': category.answer,
+                'answer_choices': category.answer_choices,  # NEW: include answer choices
                 'attempts': category_attempts
             }
         })
@@ -446,20 +346,6 @@ def get_category_details(game_id, category_id):
             'success': False,
             'error': str(e)
         }), 500
-    
-# @bp.route('/game/<int:game_id>/status')
-# @login_required
-# def get_game_status(game_id):
-#     """Get current game status"""
-#     session = game_manager.get_session(game_id, current_user.id)
-#     completed_categories = game_manager.get_completed_categories(session.id)
-    
-#     return jsonify({
-#         'success': True,
-#         'total_points': session.total_points,
-#         'completed_categories': completed_categories,
-#         'is_complete': len(completed_categories) == 5
-#     })
 
 @bp.route('/game/<int:game_id>/complete', methods=['POST'])
 @login_required
@@ -487,9 +373,7 @@ def complete_game(game_id):
 @bp.route('/game/shared/<share_code>')
 def play_shared_game(share_code):
     """Handle playing a shared game"""
-    print(f"\nAttempting to play shared game with code: {share_code}")
     game = Game.query.filter_by(share_code=share_code).first_or_404()
-    print(f"Found game: ID={game.id}, Subject={game.subject_id}, Creator={game.creator_id}")
     
     if not current_user.is_authenticated:
         from flask import session as flask_session
@@ -499,32 +383,24 @@ def play_shared_game(share_code):
     try:
         # Check if user has already started this game
         existing_session = game_manager.get_session(game.id, current_user.id)
-        print(f"Existing session check result: {existing_session}")
-        if existing_session:
-            print(f"Found existing session: ID={existing_session.id}, Completed={existing_session.completed}")
-            
         if existing_session:
             flash('You have already started this game!', 'warning')
             return redirect(url_for('main.play_game', game_id=existing_session.game_id))
 
-        print(f"Game share type: {game.share_type}")
         # If no existing session, proceed with game creation/session
         if game.share_type == 'global':
             game_session = game_manager.start_session(game.id, current_user.id)
         else:
-            print("Creating new game instance for shared game")
             game = game_manager.create_game(
                 subject_id=game.subject_id,
                 creator_id=current_user.id,
                 original_game_id=game.id
             )
-            print(f"Created new game instance: ID={game.id}")
             game_session = game_manager.start_session(game.id, current_user.id)
             
         return redirect(url_for('main.play_game', game_id=game.id))
         
     except Exception as e:
-        print(f"Error in play_shared_game: {str(e)}")
         flash('Error starting shared game. Please try again.', 'error')
         return redirect(url_for('main.home'))
 

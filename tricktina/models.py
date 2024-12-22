@@ -2,8 +2,6 @@ from . import db, login_manager
 from flask_login import UserMixin
 from sqlalchemy import DateTime
 import datetime
-from sqlalchemy.types import Enum
-import enum
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -16,7 +14,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(100), nullable=False, unique=True)
     profile_pic = db.Column(db.String(200), nullable=True)
     last_login = db.Column(DateTime, default=datetime.datetime.utcnow)
-    role = db.Column(db.String(50), default='user')  # 'admin' or 'user'
+    role = db.Column(db.String(50), default='user')
     auth_type = db.Column(db.String(20), nullable=False, default='google')
     created_games = db.relationship('Game', backref='creator', lazy=True, foreign_keys='Game.creator_id')
     game_sessions = db.relationship('GameSession', backref='player', lazy=True)
@@ -36,7 +34,7 @@ class Subject(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     description = db.Column(db.Text, nullable=True)
-    max_attempts = db.Column(db.Integer, nullable=False, default=10)  # Add this
+    max_attempts = db.Column(db.Integer, nullable=False, default=10)
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     games = db.relationship('Game', backref='subject', lazy=True)
 
@@ -49,16 +47,25 @@ class Game(db.Model):
     categories = db.relationship('Category', backref='game', lazy=True)
     game_sessions = db.relationship('GameSession', backref='game', lazy=True)
     share_code = db.Column(db.String(20), unique=True, nullable=True)
-    share_type = db.Column(db.String(20), nullable=False, default='private')  # 'private' or 'global'
+    share_type = db.Column(db.String(20), nullable=False, default='private')
     original_game_id = db.Column(db.Integer, db.ForeignKey('games.id'), nullable=True)
     shared_games = db.relationship('Game', backref=db.backref('original_game', remote_side=[id]), lazy=True)
+    difficulty = db.Column(db.String(10), nullable=False, default='medium')
+
+    __table_args__ = (
+        db.CheckConstraint(
+            difficulty.in_(['easy', 'medium', 'hard']), 
+            name='valid_difficulty'
+        ),
+    )
 
 class Category(db.Model):
     __tablename__ = 'categories'
     id = db.Column(db.Integer, primary_key=True)
     game_id = db.Column(db.Integer, db.ForeignKey('games.id'), nullable=False)
-    name = db.Column(db.String(500), nullable=False)  # Increased from 100
-    answer = db.Column(db.String(500), nullable=False)  # Increased from 100
+    name = db.Column(db.String(500), nullable=False)
+    answer = db.Column(db.String(500), nullable=False)
+    answer_choices = db.Column(db.JSON, nullable=False)
     order = db.Column(db.Integer, nullable=False)
     attempts = db.relationship('CategoryAttempt', backref='category', lazy=True)
     
@@ -72,13 +79,13 @@ class GameSession(db.Model):
     game_id = db.Column(db.Integer, db.ForeignKey('games.id'), nullable=False)
     user_id = db.Column(db.String(255), db.ForeignKey('users.id'), nullable=False)
     total_points = db.Column(db.Integer, default=0)
-    completed = db.Column(db.Boolean, default=False, index=True)  # Add index
+    completed = db.Column(db.Boolean, default=False, index=True)
     started_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     completed_at = db.Column(DateTime, nullable=True)
     attempts = db.relationship('CategoryAttempt', backref='session', lazy=True)
     
     __table_args__ = (
-        db.Index('idx_game_user', game_id, user_id),  # Add composite index
+        db.Index('idx_game_user', game_id, user_id),
     )
 
 class CategoryAttempt(db.Model):
@@ -86,14 +93,23 @@ class CategoryAttempt(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id'), nullable=False)
     category_id = db.Column(db.Integer, db.ForeignKey('categories.id'), nullable=False)
-    difficulty = db.Column(db.String(20), nullable=False)  # Changed from Enum to String
-    guess = db.Column(db.Text, nullable=False)
-    clue = db.Column(db.Text, nullable=False)
+    selected_answer = db.Column(db.Text, nullable=False)
     is_correct = db.Column(db.Boolean, default=False)
-    is_defeated = db.Column(db.Boolean, default=False)
     points_earned = db.Column(db.Integer, default=0)
+    attempt_number = db.Column(db.Integer, nullable=False)
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     
     __table_args__ = (
-        db.Index('idx_session_category', session_id, category_id),  # Add composite index
+        db.Index('idx_session_category', session_id, category_id),
+        db.CheckConstraint('attempt_number >= 1 AND attempt_number <= 6', name='valid_attempt_number'),
     )
+
+    @property
+    def points_deducted(self):
+        """Calculate points deducted for this attempt"""
+        return (self.attempt_number - 1) * 20 if not self.is_correct else 0
+
+    @property
+    def remaining_attempts(self):
+        """Calculate remaining attempts after this one"""
+        return 6 - self.attempt_number

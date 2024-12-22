@@ -31,11 +31,13 @@ export function showWinningCelebration(options = {}) {
     // Update modal content if elements exist
     const titleElement = document.querySelector(`#${modalId} .modal-title`);
     const messageElement = document.querySelector(`#${modalId} .modal-body p`);
-    const pointsElement = document.querySelector(`#${modalId} .points-earned`);
+    const pointsElement = document.getElementById(isGameComplete ? 'finalScore' : 'pointsEarned');
     
     if (titleElement) titleElement.textContent = title;
     if (messageElement) messageElement.textContent = message;
-    if (pointsElement && points) pointsElement.textContent = `+${points} points`;
+    if (pointsElement && points) pointsElement.textContent = isGameComplete ? 
+        formatPoints(points) : 
+        `You earned ${formatPoints(points)} points!`;
     
     modal.show();
 }

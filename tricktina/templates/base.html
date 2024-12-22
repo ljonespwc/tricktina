@@ -320,68 +320,80 @@
             }
 
             /* Difficulty Selector */
-            .difficulty-selector {
-                display: flex;
-                gap: 0.5rem;
-                margin: 1rem 0;
+            .difficulty-select .btn-group {
+                gap: 0.25rem;
             }
 
-            .difficulty-content {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 0.5rem;
+            .difficulty-select .btn {
+                flex: 1;
+                border-radius: 0.375rem !important;
             }
 
-            .difficulty-btn {
-                border-radius: 9999px;
-                padding: 0.5rem 1rem;
+            .difficulty-select .btn-outline-success:hover,
+            .difficulty-select .btn-check:checked + .btn-outline-success {
+                background-color: var(--success);
+                color: white;
             }
 
-            .difficulty-btn.easy {
-                background-color: var(--difficulty-easy);
+            .difficulty-select .btn-outline-warning:hover,
+            .difficulty-select .btn-check:checked + .btn-outline-warning {
+                background-color: var(--warning);
+                color: white;
             }
 
-            .difficulty-selector .btn-check:checked + .btn .spinner-border {
-                color: inherit;
+            .difficulty-select .btn-outline-danger:hover,
+            .difficulty-select .btn-check:checked + .btn-outline-danger {
+                background-color: var(--danger);
+                color: white;
             }
 
-            .difficulty-selector .btn-check:disabled + .btn,
-            .difficulty-selector .btn.disabled {
-                opacity: 0.65;
-                pointer-events: none;
+            .answer-choices-grid .answer-choice {
+                width: 100%;
+                padding: 1rem;
+                margin-bottom: 0.5rem;
+                border: 2px solid var(--gray-light);
+                border-radius: 0.5rem;
+                background-color: white;
+                transition: all 0.2s;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .answer-choice:hover:not(:disabled) {
+                border-color: var(--purple-primary);
+                transform: translateY(-1px);
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+
+            .answer-choice:disabled {
+                opacity: 0.7;
                 cursor: not-allowed;
             }
 
-            .difficulty-selector .btn-check:checked + .btn {
-                opacity: 1;
-                pointer-events: none;
+            .answer-choice.correct {
+                border-color: var(--success);
+                background-color: rgba(16, 185, 129, 0.1);
             }
 
-            .difficulty-selector.locked .btn {
-                transition: opacity 0.3s ease;
+            .answer-choice.incorrect {
+                border-color: var(--danger);
+                background-color: rgba(220, 38, 38, 0.1);
             }
 
-            .difficulty-buttons {
-                display: flex;
-                flex-wrap: wrap;
+            .answer-choice .points-indicator {
+                position: absolute;
+                top: 0.5rem;
+                right: 0.5rem;
+                font-size: 0.875rem;
+                font-weight: 500;
             }
 
-            .difficulty-buttons .btn {
-                min-width: 40px;
-                padding: 0.5rem 0;
+            .points-indicator.positive {
+                color: var(--success);
             }
 
-            .difficulty-buttons .btn-check:checked + .btn-outline-success {
-                background-color: var(--difficulty-easy);
-            }
-
-            .difficulty-buttons .btn-check:checked + .btn-outline-warning {
-                background-color: var(--difficulty-medium);
-            }
-
-            .difficulty-buttons .btn-check:checked + .btn-outline-danger {
-                background-color: var(--difficulty-hard);
+            .points-indicator.negative {
+                color: var(--danger);
             }
 
             @keyframes highlightFade {

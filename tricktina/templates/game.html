@@ -65,7 +65,6 @@
                         <div class="mt-2 small text-muted">
                             <div>Points: {{ category_stats[category.id].points }}</div>
                             <div>Attempts: {{ category_stats[category.id].attempts }}</div>
-                            <div>Avg difficulty: {{ "%.1f"|format(category_stats[category.id].avg_difficulty) }}</div>
                         </div>
                         {% endif %}
                     </div>
@@ -88,55 +87,14 @@
                     <div class="card-body">
                         <h3 class="h4 mb-4" id="activeCategoryName"></h3>
 
-                        <!-- Difficulty Selector -->
-                        <div class="difficulty-selector mb-4">
-                            <label class="form-label fw-medium">Select difficulty level to get your next clue >> </label>
-                            <div class="difficulty-buttons w-100 d-flex gap-1">
-                                {% for i in range(1, 11) %}
-                                <input type="radio" class="btn-check" name="difficulty" value="{{ i }}" id="difficulty{{ i }}">
-                                <label
-                                    class="btn flex-grow-1 {% if i <= 3 %}btn-outline-success{% elif i <= 7 %}btn-outline-warning{% else %}btn-outline-danger{% endif %}"
-                                    for="difficulty{{ i }}">
-                                    <span class="difficulty-content">
-                                        <span class="spinner-border spinner-border-sm d-none" role="status"></span>
-                                        <span class="difficulty-text">{{ i }}</span>
-                                    </span>
-                                </label>
-                                {% endfor %}
+                        <!-- Remove difficulty selector and clue container -->
+
+                        <!-- NEW: Answer Choices Grid -->
+                        <div class="answer-choices-grid mb-4">
+                            <div class="row g-2" id="answerChoicesContainer">
+                                <!-- Answer choice buttons will be dynamically inserted here -->
                             </div>
                         </div>
-
-                        <!-- Clue Display -->
-                        <div id="clueContainer" class="mb-4 d-none">
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <h4 class="h6 mb-2">Your Clue:</h4>
-                                    <p class="mb-0" id="clueText"></p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Guess Form -->
-                        <form id="guessForm">
-                            <input type="hidden" name="category_id" value="">
-                            <input type="hidden" name="session_id" value="{{ session.id }}">
-
-                            <div class="mb-3">
-                                <input type="text" class="form-control prompt-input" name="guess"
-                                    placeholder="Type your answer here..." required>
-                            </div>
-
-                            <div class="d-flex justify-content-between">
-                                <button type="submit" class="btn btn-purple">
-                                    <span class="spinner-border spinner-border-sm d-none" id="loadingSpinner"></span>
-                                    <i class="fas fa-paper-plane me-2"></i>Submit Answer
-                                </button>
-
-                                <button type="button" class="btn btn-outline-danger" id="giveUpBtn">
-                                    Give Up
-                                </button>
-                            </div>
-                        </form>
 
                         <!-- Attempts History -->
                         <div class="attempts-history mt-4">

@@ -5,38 +5,33 @@ class GameManager {
     constructor() {
         this.initializeElements();
         this.bindEvents();
-        this.currentDifficulty = null;
-        this.currentClue = null;
-        this.isClueActive = false;  // New state variable
+        this.currentCategory = null;
+        this.answerChoices = null;
+        this.attemptCount = 0;
+        this.remainingPoints = 100;
         this.shareModal = new bootstrap.Modal(document.getElementById('shareModal'));
         this.shareTypeInputs = document.querySelectorAll('input[name="shareType"]');
     }
 
     initializeElements() {
-        // Forms and containers
-        this.guessForm = document.getElementById('guessForm');
+        // Core elements
+        this.answerChoicesContainer = document.getElementById('answerChoicesContainer');
         this.attemptsContainer = document.getElementById('attemptsContainer');
-        this.clueContainer = document.getElementById('clueContainer');
-        this.clueText = document.getElementById('clueText');
-        this.loadingSpinner = document.getElementById('loadingSpinner');
+        this.activeCategoryName = document.getElementById('activeCategoryName');
         
         // Buttons and inputs
-        this.difficultyButtons = document.querySelectorAll('input[name="difficulty"]');
-        this.giveUpButton = document.getElementById('giveUpBtn');
         this.copyLinkButton = document.getElementById('copyLink');
         
         // Modals
         this.categoryCompleteModal = new bootstrap.Modal(document.getElementById('categoryCompleteModal'));
         this.gameCompleteModal = new bootstrap.Modal(document.getElementById('gameCompleteModal'));
 
-        // Initialize game ID and leaderboard
+        // Get game ID and initialize leaderboard
         const gameIdElement = document.querySelector('[data-game-id]');
         if (gameIdElement) {
-            this.gameId = gameIdElement.dataset.gameId;  // Set the gameId property
+            this.gameId = gameIdElement.dataset.gameId;
             this.leaderboard = new LeaderboardManager('game-leaderboard', this.gameId);
             this.leaderboard.start();
-        } else {
-            console.error('Game ID element not found');
         }
     }
 
@@ -45,21 +40,6 @@ class GameManager {
         document.querySelectorAll('.category-card:not(.complete)').forEach(card => {
             card.addEventListener('click', () => this.handleCategorySelect(card));
         });
-
-        // Difficulty selection
-        this.difficultyButtons.forEach(button => {
-            button.addEventListener('change', () => this.handleDifficultyChange(button.value));
-        });
-
-        // Form submission
-        if (this.guessForm) {
-            this.guessForm.addEventListener('submit', (e) => this.handleGuessSubmit(e));
-        }
-
-        // Give up button
-        if (this.giveUpButton) {
-            this.giveUpButton.addEventListener('click', () => this.handleGiveUp());
-        }
 
         // Share button
         if (this.copyLinkButton) {
@@ -73,250 +53,272 @@ class GameManager {
         return totalProgress === 5;
     }
 
-    disableGuessForm() {
-        const submitButton = this.guessForm.querySelector('button[type="submit"]');
-        const guessInput = this.guessForm.querySelector('input[name="guess"]');
-        
-        submitButton.disabled = true;
-        guessInput.disabled = true;
-    }
-
-    enableGuessForm() {
-        const submitButton = this.guessForm.querySelector('button[type="submit"]');
-        const guessInput = this.guessForm.querySelector('input[name="guess"]');
-        
-        submitButton.disabled = false;
-        guessInput.disabled = false;
-    }
-
     async handleCategorySelect(card) {
-        if (this.isGameComplete()) {
-            return; // Prevent category selection if game is complete
-        }
-
-        // Check if category is completed or defeated
-        if (card.classList.contains('complete') || card.classList.contains('defeated')) {
-            return; // Exit early if category is completed or defeated
-        }
-        
-        if (!this.gameId) {
-            console.error('Game ID not found');
-            showError('Error loading category');
+        if (card.classList.contains('complete')) {
             return;
         }
 
-        // Reset all states for new category
-        this.currentDifficulty = null;
-        this.currentClue = null;
-        this.isClueActive = false;
-        this.clearDifficultySelection();
-        this.unlockDifficultyControls();
-
-        // Remove active class from all cards
-        document.querySelectorAll('.category-card').forEach(c => 
-            c.classList.remove('active'));
+        // Reset state for new category
+        this.currentCategory = card.dataset.categoryId;
         
-        // Add active class to selected card
-        card.classList.add('active');
-        
-        const categoryId = card.dataset.categoryId;
-        
-        // Show the game form section
+        // Show game form section
         const gameFormSection = document.querySelector('.game-form-section');
         if (gameFormSection) {
             gameFormSection.classList.remove('d-none');
-            
-            // Update the category name
-            const categoryName = card.querySelector('.h5').textContent;
-            document.getElementById('activeCategoryName').textContent = categoryName;
+            this.activeCategoryName.textContent = card.querySelector('.h5').textContent;
         }
 
-        // Reset and update form
-        if (this.guessForm) {
-            this.guessForm.reset();
-            const categoryInput = this.guessForm.querySelector('[name="category_id"]');
-            if (categoryInput) {
-                categoryInput.value = categoryId;
-            }
-            this.disableGuessForm();  // Disable form when selecting new category
-        }
-        
-        // Hide any previous clue
-        if (this.clueContainer) {
-            this.clueContainer.classList.add('d-none');
-        }
-
-        // Clear any previous attempts display
-        if (this.attemptsContainer) {
-            this.attemptsContainer.innerHTML = '';
-        }
-
-        // Load previous attempts for this category
         try {
-            console.log(`Fetching attempts for game ${this.gameId}, category ${categoryId}`);
-            const response = await fetch(`/game/${this.gameId}/category/${categoryId}`);
-            if (!response.ok) {
-                const errorText = await response.text();
-                console.error('Server response:', errorText);
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
+            // Fetch category data including answer choices
+            const response = await fetch(`/game/${this.gameId}/category/${this.currentCategory}`);
             const data = await response.json();
-            console.log('Category data:', data);
             
-            if (data.success && data.category && Array.isArray(data.category.attempts)) {
+            if (data.success) {
+                // Initialize attempt count and remaining points based on previous attempts
+                if (data.category.attempts && data.category.attempts.length > 0) {
+                    this.attemptCount = Math.max(...data.category.attempts.map(a => a.attempt_number));
+                    this.remainingPoints = Math.max(100 - (this.attemptCount * 20), 0);
+                } else {
+                    this.attemptCount = 0;
+                    this.remainingPoints = 100;
+                }
+
+                this.displayAnswerChoices(data.category);
                 this.displayPreviousAttempts(data.category.attempts);
             } else {
-                console.error('Invalid response format:', data);
-                throw new Error('Invalid response format');
+                throw new Error(data.error || 'Failed to load category');
             }
         } catch (error) {
-            console.error('Error loading category attempts:', error);
-            showError('Failed to load category attempts');
+            console.error('Error loading category:', error);
+            showError('Failed to load category');
         }
     }
 
-    async handleDifficultyChange(difficulty) {
-        if (this.isClueActive) {
-            return;
-        }
+    displayAnswerChoices(category) {
+        if (!this.answerChoicesContainer) return;
 
-        // Show spinner on selected difficulty button
-        const selectedBtn = document.querySelector(`label[for="difficulty${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}"]`);
-        const spinner = selectedBtn.querySelector('.spinner-border');
-        const textSpan = selectedBtn.querySelector('.difficulty-text');
-        
-        spinner.classList.remove('d-none');
-        textSpan.classList.add('opacity-0');  // Hide text while loading
+        // Clear existing choices
+        this.answerChoicesContainer.innerHTML = '';
 
-        this.currentDifficulty = difficulty;
-        const categoryId = this.guessForm.querySelector('[name="category_id"]').value;
+        // Combine and shuffle answers
+        const allChoices = [
+            category.answer,
+            ...category.answer_choices
+        ];
+        this.shuffleArray(allChoices);
+
+        // Create buttons for each choice
+        allChoices.forEach((choice, index) => {
+            const button = document.createElement('div');
+            button.className = 'col-md-6';
+            button.innerHTML = `
+                <button class="answer-choice w-100 text-start" data-answer="${choice}">
+                    <span class="choice-letter me-2">${String.fromCharCode(65 + index)}.</span>
+                    ${choice}
+                    <span class="points-indicator"></span>
+                </button>
+            `;
+
+            const answerButton = button.querySelector('.answer-choice');
+            
+            // Check if this choice was previously selected incorrectly
+            const wasIncorrectlySelected = category.attempts?.some(attempt => 
+                attempt.selected_answer === choice && !attempt.is_correct
+            );
+            
+            if (wasIncorrectlySelected) {
+                answerButton.classList.add('incorrect');
+                answerButton.disabled = true;
+                const pointsIndicator = answerButton.querySelector('.points-indicator');
+                if (pointsIndicator) {
+                    pointsIndicator.textContent = '-20 points';
+                    pointsIndicator.classList.add('negative');
+                }
+            }
+
+            // If not already marked incorrect, add click handler
+            if (!wasIncorrectlySelected) {
+                answerButton.addEventListener('click', () => this.handleAnswerSelect(choice));
+            }
+
+            this.answerChoicesContainer.appendChild(button);
+        });
+    }
+
+    async handleAnswerSelect(selectedAnswer) {
+        this.attemptCount++;
+        const pointsForThis = this.remainingPoints;
 
         try {
-            const response = await fetch('/game/clue', {
+            console.log('Submitting attempt:', {
+                category_id: this.currentCategory,
+                selected_answer: selectedAnswer,
+                attempt_number: this.attemptCount
+            });
+
+            const response = await fetch('/game/attempt', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    category_id: categoryId,
-                    difficulty: difficulty
+                    category_id: this.currentCategory,
+                    selected_answer: selectedAnswer,
+                    attempt_number: this.attemptCount
                 })
             });
 
             const data = await response.json();
+            console.log('Server response:', data);
+            
             if (data.success) {
-                this.currentClue = data.clue;
-                this.clueText.textContent = data.clue;
-                this.clueContainer.classList.remove('d-none');
-                this.isClueActive = true;
-                this.lockDifficultyControls();
-                this.enableGuessForm();  // Enable form after getting clue
+                this.handleAttemptResult(data, selectedAnswer);
             } else {
-                showError(data.error);
-                this.clearDifficultySelection();
+                throw new Error(data.error || 'Failed to submit answer');
             }
         } catch (error) {
-            showError('Failed to get clue. Please try again.');
-            this.clearDifficultySelection();
-        } finally {
-            // Hide spinner and restore text
-            spinner.classList.add('d-none');
-            textSpan.classList.remove('opacity-0');
+            console.error('Error submitting answer:', error);
+            showError('Failed to submit answer');
         }
     }
 
-    async handleGuessSubmit(e) {
-        e.preventDefault();
-        if (!this.currentDifficulty || !this.currentClue) {
-            showError('Please select a difficulty level first');
-            return;
+    handleAttemptResult(data, selectedAnswer) {
+        // Update points
+        if (!data.is_correct) {
+            this.remainingPoints -= 20;
         }
 
-        const formData = new FormData(this.guessForm);
-        formData.append('difficulty', this.currentDifficulty);
-        formData.append('clue', this.currentClue);
+        // Update UI for selected answer
+        const answerButton = this.answerChoicesContainer
+            .querySelector(`[data-answer="${selectedAnswer}"]`);
+        
+        if (answerButton) {
+            answerButton.classList.add(data.is_correct ? 'correct' : 'incorrect');
+            answerButton.disabled = true;
 
-        try {
-            const response = await fetch('/game/attempt', {
-                method: 'POST',
-                body: formData
-            });
-
-            const data = await response.json();
-            if (data.success) {
-                this.handleAttemptSuccess(data);
-                this.unlockDifficultyControls();  // Unlock controls after attempt
-                this.isClueActive = false;  // Reset clue active state
-            } else {
-                showError(data.error);
+            // Show points indicator
+            const pointsIndicator = answerButton.querySelector('.points-indicator');
+            if (pointsIndicator) {
+                if (data.is_correct) {
+                    pointsIndicator.textContent = `+${data.points} points`;
+                    pointsIndicator.classList.add('positive');
+                } else {
+                    pointsIndicator.textContent = `-20 points`;
+                    pointsIndicator.classList.add('negative');
+                }
             }
-        } catch (error) {
-            showError('Network error. Please try again.');
         }
-    }
 
-    handleAttemptSuccess(data) {
-        const attemptElement = this.createAttemptElement({
-            guess: data.guess || this.guessForm.querySelector('[name="guess"]').value,
-            difficulty: this.currentDifficulty,
+        // Add attempt to history
+        this.addAttemptToHistory({
+            selected_answer: selectedAnswer,
             is_correct: data.is_correct,
             points: data.points,
-            created_at: new Date().toISOString()
+            attempt_number: this.attemptCount,
+            formatted_time: 'just now'
         });
+
+        if (data.is_correct || this.attemptCount >= 6) {
+            // Pass all necessary data
+            this.handleCategoryComplete({
+                ...data,
+                category_id: this.currentCategory,
+                attempts: this.attemptCount,
+                total_points: data.total_points,
+                game_completed: data.game_completed
+            });
+        }
+    }
+
+    addAttemptToHistory(attempt) {
+        if (!this.attemptsContainer) return;
+
+        const attemptElement = document.createElement('div');
+        attemptElement.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : 'wrong'}`;
         
-        if (this.attemptsContainer) {
-            const noAttemptsMsg = this.attemptsContainer.querySelector('.text-center');
-            if (noAttemptsMsg) {
-                noAttemptsMsg.remove();
-            }
-            this.attemptsContainer.insertBefore(attemptElement, this.attemptsContainer.firstChild);
+        const pointsDisplay = attempt.is_correct ? 
+            `<div class="text-success">
+                <i class="fas fa-check-circle me-1"></i>
+                +${attempt.points} points
+            </div>` :
+            `<div class="text-danger">
+                <i class="fas fa-times-circle me-1"></i>
+                -20 points
+            </div>`;
+
+        attemptElement.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <p class="mb-1"><strong>Selected:</strong> ${escapeHtml(attempt.selected_answer)}</p>
+                    <p class="mb-0 small">
+                        <span class="badge bg-secondary me-2">
+                            Attempt ${attempt.attempt_number}/6
+                        </span>
+                        ${attempt.formatted_time || 'just now'}
+                    </p>
+                </div>
+                ${pointsDisplay}
+            </div>
+        `;
+
+        // Insert at the beginning of the container
+        this.attemptsContainer.insertBefore(attemptElement, this.attemptsContainer.firstChild);
+    }
+
+    handleCategoryComplete(data) {
+        const categoryCard = document.querySelector(`[data-category-id="${this.currentCategory}"]`);
+        if (categoryCard) {
+            categoryCard.classList.add('complete');
+            categoryCard.classList.remove('active');
         }
 
-        // Clear form and reset states
-        this.guessForm.reset();
-        this.currentDifficulty = null;
-        this.currentClue = null;
-        this.isClueActive = false;  // Reset clue active state
-        this.clueContainer.classList.add('d-none');
-        this.clearDifficultySelection();  // New method to clear selection
-        this.disableGuessForm();  // Add this line to disable form after any attempt
+        // Update total points in header
+        const pointsBadge = document.querySelector('.badge.bg-light.text-dark');
+        if (pointsBadge) {
+            pointsBadge.innerHTML = `<i class="fas fa-trophy me-1"></i>${data.total_points} points`;
+        }
 
-        if (data.is_correct) {
+        // Hide game form section
+        const gameFormSection = document.querySelector('.game-form-section');
+        if (gameFormSection) {
+            gameFormSection.classList.add('d-none');
+        }
+
+        // Show completion modal if all categories are done
+        if (data.game_completed) {
+            document.getElementById('finalScore').textContent = data.total_points;
+            
+            // Add modal event listener before showing
+            document.getElementById('gameCompleteModal').addEventListener('hidden.bs.modal', () => {
+                // Call handleCorrectGuess after modal is closed
+                this.handleCorrectGuess(data);
+                // Refresh leaderboard
+                this.leaderboard.refresh();
+            }, { once: true });
+            
+            this.gameCompleteModal.show();
+
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+        } else {
+            // If not game complete, just call handleCorrectGuess directly
             this.handleCorrectGuess(data);
-        } else if (data.max_attempts_reached) {
-            this.handleMaxAttemptsReached(data);
         }
+
+        // Update progress
+        this.updateTotalProgress();
     }
 
-    // New helper methods
-    lockDifficultyControls() {
-        this.difficultyButtons.forEach(btn => {
-            btn.disabled = true;
-            btn.parentElement.classList.add('disabled');
-        });
-    }
-
-    unlockDifficultyControls() {
-        this.difficultyButtons.forEach(btn => {
-            btn.disabled = false;
-            btn.parentElement.classList.remove('disabled');
-        });
-    }
-
-    clearDifficultySelection() {
-        this.difficultyButtons.forEach(btn => {
-            btn.checked = false;
-            btn.parentElement.classList.remove('active');
-            // Reset any spinners that might be visible
-            const spinner = btn.parentElement.querySelector('.spinner-border');
-            const textSpan = btn.parentElement.querySelector('.difficulty-text');
-            if (spinner) {
-                spinner.classList.add('d-none');
-            }
-            if (textSpan) {
-                textSpan.classList.remove('opacity-0');
-            }
-        });
+    // Utility method to shuffle array
+    shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
     }
 
     updateTotalProgress() {
@@ -399,7 +401,6 @@ class GameManager {
                     <div class="mt-2 small text-muted">
                         <div>Points: ${data.points}</div>
                         <div>Attempts: ${data.attempts}</div>
-                        <div>Avg difficulty: ${data.avg_difficulty?.toFixed(1) || '0.0'}</div>
                     </div>
                 `;
                 cardBody.insertAdjacentHTML('beforeend', statsHtml);
@@ -472,100 +473,6 @@ class GameManager {
         }
     }
 
-    async handleGiveUp() {
-        if (!confirm('Are you sure you want to give up on this category? You won\'t earn any points.')) {
-            return;
-        }
-
-        const categoryId = this.guessForm.querySelector('[name="category_id"]').value;
-        const sessionId = this.guessForm.querySelector('[name="session_id"]').value;
-
-        console.log('Starting give up process:', { categoryId, sessionId });
-
-        try {
-            const response = await fetch('/game/give-up', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ category_id: categoryId, session_id: sessionId })
-            });
-
-            const data = await response.json();
-            console.log('Give up response:', data);
-
-            if (data.success) {
-                console.log('Give up successful, updating UI...');
-                
-                // Reset states
-                this.currentDifficulty = null;
-                this.currentClue = null;
-                this.isClueActive = false;
-                this.clearDifficultySelection();
-
-                // Update UI for the category
-                const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
-                console.log('Found category card:', categoryCard);
-                
-                if (categoryCard) {
-                    categoryCard.classList.remove('active');
-                    categoryCard.classList.add('defeated');
-                    
-                    // Update the badge
-                    const badgeHtml = `
-                        <span class="badge bg-danger">
-                            <i class="fas fa-times me-1"></i>Defeated
-                        </span>
-                    `;
-                    categoryCard.querySelector('.card-body > div').insertAdjacentHTML('beforeend', badgeHtml);
-                }
-
-                // Log current progress state before update
-                const beforeComplete = document.querySelectorAll('.category-card.complete').length;
-                const beforeDefeated = document.querySelectorAll('.category-card.defeated').length;
-                console.log('Progress before update:', { 
-                    complete: beforeComplete, 
-                    defeated: beforeDefeated, 
-                    total: beforeComplete + beforeDefeated 
-                });
-
-                // Update progress
-                this.updateTotalProgress();
-
-                // Log progress state after update
-                const afterComplete = document.querySelectorAll('.category-card.complete').length;
-                const afterDefeated = document.querySelectorAll('.category-card.defeated').length;
-                console.log('Progress after update:', { 
-                    complete: afterComplete, 
-                    defeated: afterDefeated, 
-                    total: afterComplete + afterDefeated 
-                });
-
-                // Reset game form section
-                const gameFormSection = document.querySelector('.game-form-section');
-                if (gameFormSection) {
-                    gameFormSection.classList.add('d-none');
-                }
-
-                // Check total progress
-                const totalProgress = afterComplete + afterDefeated;
-                console.log('Final total progress:', totalProgress);
-
-                // If all categories are now complete/defeated, refresh to show game complete
-                if (totalProgress === 5) {
-                    console.log('All categories completed/defeated, refreshing page...');
-                    location.reload();
-                }
-            } else {
-                console.error('Give up failed:', data.error);
-                showError(data.error);
-            }
-        } catch (error) {
-            console.error('Give up error:', error);
-            showError('Failed to process give up request.');
-        }
-    }
-
     async handleShareLink() {
         const shareLink = document.getElementById('shareLink');
         const shareType = document.querySelector('input[name="shareType"]:checked').value;
@@ -613,21 +520,18 @@ class GameManager {
         div.innerHTML = `
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <p class="mb-1"><strong>Guess:</strong> ${escapeHtml(attempt.guess)}</p>
+                    <p class="mb-1"><strong>Selected:</strong> ${escapeHtml(attempt.selected_answer)}</p>
                     <p class="mb-0 small">
-                        <span class="badge ${this.getDifficultyClass(attempt.difficulty)} me-2">
-                            Level ${attempt.difficulty}
+                        <span class="badge bg-secondary me-2">
+                            Attempt ${attempt.attempt_number}/6
                         </span>
                         ${timeDisplay}
-                        ${!attempt.is_correct ? '<span class="try-again-label ms-2">Sorry, try again!</span>' : ''}
                     </p>
                 </div>
-                ${attempt.is_correct ? `
-                    <div class="text-success">
-                        <i class="fas fa-check-circle me-1"></i>
-                        +${attempt.points} points
-                    </div>
-                ` : ''}
+                <div class="${attempt.is_correct ? 'text-success' : 'text-danger'}">
+                    <i class="fas fa-${attempt.is_correct ? 'check' : 'times'}-circle me-1"></i>
+                    ${attempt.is_correct ? `+${attempt.points} points` : '-20 points'}
+                </div>
             </div>
         `;
 

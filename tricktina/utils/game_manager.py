@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional, List, Dict
 from flask import current_app
-from .openai_helper import generate_clue, generate_categories, validate_answer
+from .openai_helper import generate_categories
 from ..models import User, Game, GameSession, Category, CategoryAttempt, Subject, db
 from ..utils.filters import timeago
 from sqlalchemy import desc
@@ -21,59 +21,80 @@ class GameManager:
         if not self._initialized:
             self._initialized = True
 
-    def create_game(self, subject_id: int, creator_id: str, original_game_id: Optional[int] = None) -> Game:
+    def create_game(self, subject_id: int, creator_id: str, difficulty: str, original_game_id: Optional[int] = None) -> Game:
         """Create a new game, either fresh or based on an existing one"""
-        if original_game_id:
-            original_game = Game.query.get(original_game_id)
-            if not original_game:
-                raise ValueError("Original game not found")
+        try:
+            if original_game_id:
+                original_game = Game.query.get(original_game_id)
+                if not original_game:
+                    raise ValueError("Original game not found")
 
-            game = Game(
-                subject_id=original_game.subject_id,
-                creator_id=creator_id,
-                original_game_id=original_game_id,
-                share_type='private',
-                created_at=datetime.utcnow()
-            )
-            db.session.add(game)
-            db.session.flush()
-
-            # Copy categories
-            for cat in original_game.categories:
-                category = Category(
-                    game_id=game.id,
-                    name=cat.name,
-                    answer=cat.answer,
-                    order=cat.order
+                game = Game(
+                    subject_id=original_game.subject_id,
+                    creator_id=creator_id,
+                    difficulty=original_game.difficulty,
+                    original_game_id=original_game_id,
+                    share_type='private',
+                    created_at=datetime.datetime.utcnow()
                 )
-                db.session.add(category)
-        else:
-            subject = Subject.query.get(subject_id)
-            if not subject:
-                raise ValueError("Invalid subject")
+                db.session.add(game)
+                db.session.flush()
 
-            # Create game
-            game = Game(
-                subject_id=subject_id,
-                creator_id=creator_id,
-                created_at=datetime.utcnow()
-            )
-            db.session.add(game)
-            db.session.flush()  # Get game ID without committing
+                # Copy categories
+                for cat in original_game.categories:
+                    category = Category(
+                        game_id=game.id,
+                        name=cat.name,
+                        answer=cat.answer,
+                        answer_choices=cat.answer_choices,
+                        order=cat.order
+                    )
+                    db.session.add(category)
+            else:
+                subject = Subject.query.get(subject_id)
+                if not subject:
+                    raise ValueError("Invalid subject")
+                
+                # Validate difficulty
+                if difficulty not in ['easy', 'medium', 'hard']:
+                    raise ValueError("Invalid difficulty level")
 
-            # Generate categories
-            categories = generate_categories(subject.name)
-            for i, cat in enumerate(categories, 1):
-                category = Category(
-                    game_id=game.id,
-                    name=cat['name'],
-                    answer=cat['answer'],
-                    order=i
+                # Create game
+                game = Game(
+                    subject_id=subject_id,
+                    creator_id=creator_id,
+                    difficulty=difficulty,
+                    created_at=datetime.utcnow(),
+                    share_type='private'  # Default to private
                 )
-                db.session.add(category)
+                db.session.add(game)
+                db.session.flush()
 
-        db.session.commit()
-        return game
+                # Generate categories
+                categories = generate_categories(subject.name)
+                
+                if not categories or len(categories) < 5:
+                    raise ValueError("Failed to generate categories")
+
+                for i, cat in enumerate(categories, 1):
+                    try:
+                        category = Category(
+                            game_id=game.id,
+                            name=cat['name'],
+                            answer=cat['answer'],
+                            answer_choices=cat['answer_choices'],
+                            order=i
+                        )
+                        db.session.add(category)
+                    except Exception as e:
+                        raise
+
+            db.session.commit()
+            return game
+
+        except Exception as e:
+            db.session.rollback()
+            raise
 
     def cleanup_abandoned_sessions(self, user_id: str):
         """Clean up any abandoned game sessions"""
@@ -98,52 +119,46 @@ class GameManager:
         if not game:
             raise ValueError("Game not found")
             
+        # No changes needed here - difficulty is already copied when shared
         game.share_type = share_type
         db.session.commit()
         return game
 
     def get_global_games(self, limit: int = 10) -> List[Game]:
-        """Get list of globally shared games"""
+        """Get list of globally shared games with difficulty info"""
         return Game.query.filter_by(
             share_type='global',
             original_game_id=None  # Only get original games
         ).order_by(Game.created_at.desc()).limit(limit).all()
 
     def get_session(self, game_id: int, user_id: str) -> Optional[GameSession]:
-        """Get existing game session"""
-        print(f"\nChecking for existing session: game_id={game_id}, user_id={user_id}")
+        """Get existing game session - now includes difficulty check"""
         game = Game.query.get(game_id)
         if not game:
-            print("No game found")
             return None
-                
-        print(f"Game found: share_type={game.share_type}, original_game_id={game.original_game_id}")
+
         if game.share_type == 'global':
             # For global games, just check the specific game_id
             session = GameSession.query.filter_by(
                 game_id=game_id,
                 user_id=user_id
             ).first()
-            print(f"Global game session check result: {session}")
             return session
         else:
-            # For private games, only check games that are actually related
+            # For private games, check games that are related AND have same difficulty
             query = GameSession.query.join(Game).filter(
                 GameSession.user_id == user_id,
                 Game.subject_id == game.subject_id,  # Same subject
+                Game.difficulty == game.difficulty,  # Add difficulty check
                 db.or_(
-                    # Either it's exactly this game
                     Game.id == game_id,
-                    # Or it shares the same original game
                     db.and_(
                         Game.original_game_id.isnot(None),
                         Game.original_game_id == game.id
                     )
                 )
             )
-            print(f"Private game query: {query}")
             session = query.first()
-            print(f"Private game session check result: {session}")
             return session
 
     def start_session(self, game_id: int, user_id: str) -> GameSession:
@@ -183,140 +198,69 @@ class GameManager:
 
         return session
 
-    def submit_attempt(self, session_id: int, category_id: int, guess: str, 
-                    difficulty: str, clue: str) -> Dict:
+    def submit_attempt(self, category_id: int, selected_answer: str, attempt_number: int) -> Dict:
+        """Handle a multiple-choice answer attempt"""
         try:
-            session = GameSession.query.get(session_id)
+            # Get category and validate
             category = Category.query.get(category_id)
-            
-            if not all([session, category]):
-                return {
-                    'success': False,
-                    'error': 'Invalid session or category'
-                }
-                
-            # Check max attempts BEFORE processing the attempt
-            current_attempts = CategoryAttempt.query.filter_by(
-                session_id=session_id,
-                category_id=category_id
-            ).count()
-            
-            # Check if we're AT the max attempts (prior to final attempt)
-            if current_attempts >= category.game.subject.max_attempts - 1:
-                # Create a "defeated" attempt record
-                defeat_attempt = CategoryAttempt(
-                    session_id=session_id,
-                    category_id=category_id,
-                    difficulty='1',  # Default value
-                    guess='[MAX ATTEMPTS]',
-                    clue='[MAX ATTEMPTS]',
-                    is_correct=False,
-                    is_defeated=True,
-                    points_earned=0,
-                    created_at=datetime.utcnow()
-                )
-                db.session.add(defeat_attempt)
-                db.session.commit()
+            if not category:
+                return {'success': False, 'error': 'Invalid category'}
 
-                return {
-                    'success': True,
-                    'is_correct': False,
-                    'max_attempts_reached': True,
-                    'category_id': category_id,
-                    'answer': category.answer
-                }
+            # Get current session
+            session = GameSession.query.filter_by(
+                game_id=category.game_id,
+                completed=False
+            ).first()
+            if not session:
+                return {'success': False, 'error': 'No active session found'}
 
-            # If we haven't reached max attempts, proceed with normal attempt...
-            is_correct = validate_answer(guess, category.answer)
-            points = self._calculate_points(session, category, difficulty) if is_correct else 0
+            # Check if category is already completed
+            existing_correct = CategoryAttempt.query.filter_by(
+                session_id=session.id,
+                category_id=category_id,
+                is_correct=True
+            ).first()
+            if existing_correct:
+                return {'success': False, 'error': 'Category already completed'}
+
+            # Calculate points based on attempt number
+            remaining_points = max(100 - ((attempt_number - 1) * 20), 0)
+            is_correct = (selected_answer == category.answer)
+            points_earned = remaining_points if is_correct else 0
 
             # Create attempt record
             attempt = CategoryAttempt(
-                session_id=session_id,
+                session_id=session.id,
                 category_id=category_id,
-                difficulty=difficulty,
-                guess=guess,
-                clue=clue,
+                selected_answer=selected_answer,
                 is_correct=is_correct,
-                points_earned=points,
-                created_at=datetime.utcnow()
+                points_earned=points_earned,
+                attempt_number=attempt_number
             )
             
             db.session.add(attempt)
-            
+
+            # Update session points if correct
             if is_correct:
-                session.total_points += points
-                completed_categories = self.get_completed_categories(session.id)
-                game_completed = len(completed_categories) == 5
-
-                # if game_completed:
-                #     session.completed = True
-                #     session.completed_at = datetime.utcnow()
-
-                # Calculate attempt stats
-                all_attempts = CategoryAttempt.query.filter_by(
-                    session_id=session_id,
-                    category_id=category_id
-                ).all()
-                
-                difficulties = [int(a.difficulty) for a in all_attempts]
-                avg_difficulty = sum(difficulties) / len(difficulties)
+                session.total_points += points_earned
 
             db.session.commit()
 
-            response_data = {
+            return {
                 'success': True,
                 'is_correct': is_correct,
-                'points': points,
-                'category_id': category_id,
-                'game_completed': game_completed if is_correct else False,
+                'points': points_earned,
                 'total_points': session.total_points,
-                'guess': guess,
-                'difficulty': difficulty,
-                'formatted_time': timeago(attempt.created_at)
+                'category_id': category_id,
+                'attempts': attempt_number,
+                'game_completed': len(self.get_completed_categories(session.id)) == 5,
+                'session_id': session.id
             }
-
-            # Add attempt stats if correct answer
-            if is_correct:
-                response_data.update({
-                    'attempts': len(all_attempts),
-                    'avg_difficulty': round(avg_difficulty, 1)
-                })
-
-            return response_data
 
         except Exception as e:
+            print(f"Error in submit_attempt: {str(e)}")
             db.session.rollback()
-            return {
-                'success': False,
-                'error': str(e)
-            }
-
-    def generate_clue(self, category_id: int, difficulty: str) -> str:
-        """Generate a clue for the category"""
-        category = Category.query.get(category_id)
-        if not category:
-            raise ValueError("Invalid category")
-            
-        return generate_clue(category.name, category.answer, difficulty)
-    
-    def _calculate_points(self, session: GameSession, category: Category, current_difficulty: str) -> int:
-        """Calculate points for a correct answer using average difficulty"""
-        previous_attempts = CategoryAttempt.query.filter_by(
-            session_id=session.id,
-            category_id=category.id
-        ).all()
-        
-        # Include all difficulties including current attempt
-        difficulties = [int(attempt.difficulty) for attempt in previous_attempts]
-        difficulties.append(int(current_difficulty))  # Add current attempt's difficulty
-        
-        avg_difficulty = sum(difficulties) / len(difficulties)
-        
-        # Base points (100) minus 10 for each previous attempt (not counting current one)
-        remaining_points = max(100 - (len(previous_attempts) * 10), 10)
-        
-        return int(remaining_points * avg_difficulty)
+            return {'success': False, 'error': str(e)}
 
     def get_completed_categories(self, session_id: int) -> List[int]:
         """Get list of completed category IDs for a session"""
@@ -328,37 +272,6 @@ class GameManager:
             ).distinct(CategoryAttempt.category_id).all()
         ]
 
-    def handle_give_up(self, session_id: int, category_id: int) -> Dict:
-        """Handle giving up on a category"""
-        try:
-            category = Category.query.get(category_id)
-            if not category:
-                return {'success': False, 'error': 'Invalid category'}
-
-            # Create a "give up" attempt
-            attempt = CategoryAttempt(
-                session_id=session_id,
-                category_id=category_id,
-                difficulty='easy',
-                guess='[GAVE UP]',
-                clue='[GAVE UP]',
-                is_correct=False,
-                points_earned=0,
-                is_defeated=True  # Add this field to your CategoryAttempt model
-            )
-            
-            db.session.add(attempt)
-            db.session.commit()
-
-            return {
-                'success': True,
-                'answer': category.answer,
-                'category_id': category_id,
-                'is_defeated': True
-            }
-        except Exception as e:
-            db.session.rollback()
-            return {'success': False, 'error': str(e)}
 
     def generate_share_code(self) -> str:
         """Generate a unique share code"""
