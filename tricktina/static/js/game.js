@@ -11,6 +11,8 @@ class GameManager {
         this.remainingPoints = 100;
         this.shareModal = new bootstrap.Modal(document.getElementById('shareModal'));
         this.shareTypeInputs = document.querySelectorAll('input[name="shareType"]');
+        this.maxAttempts = 3;  // New constant
+        this.attemptsRemainingElement = document.getElementById('attemptsRemaining');
 
         // Add difficulty deduction mapping
         this.difficultyDeductions = {
@@ -25,6 +27,7 @@ class GameManager {
         this.answerChoicesContainer = document.getElementById('answerChoicesContainer');
         this.attemptsContainer = document.getElementById('attemptsContainer');
         this.activeCategoryName = document.getElementById('activeCategoryName');
+        this.updateTotalProgress();
         
         // Buttons and inputs
         this.copyLinkButton = document.getElementById('copyLink');
@@ -61,7 +64,7 @@ class GameManager {
     }
 
     async handleCategorySelect(card) {
-        if (card.classList.contains('complete')) {
+        if (card.classList.contains('complete') || card.classList.contains('defeated')) {
             return;
         }
 
@@ -72,6 +75,10 @@ class GameManager {
         card.classList.add('active');
 
         this.currentCategory = card.dataset.categoryId;
+        
+        // Initialize attempt count and remaining attempts display
+        this.attemptCount = 0;
+        this.updateAttemptsRemaining();
         
         // Show game form section
         const gameFormSection = document.querySelector('.game-form-section');
@@ -90,13 +97,11 @@ class GameManager {
                     questionElement.textContent = data.category.question;
                 }
 
-                // Initialize attempt count and remaining points based on previous attempts
+                // Update attempt count and remaining points based on previous attempts
                 if (data.category.attempts && data.category.attempts.length > 0) {
                     this.attemptCount = Math.max(...data.category.attempts.map(a => a.attempt_number));
                     this.remainingPoints = Math.max(100 - (this.attemptCount * 20), 0);
-                } else {
-                    this.attemptCount = 0;
-                    this.remainingPoints = 100;
+                    this.updateAttemptsRemaining();  // Update display again with actual attempts
                 }
 
                 this.displayAnswerChoices(data.category);
@@ -162,6 +167,11 @@ class GameManager {
     }
 
     async handleAnswerSelect(selectedAnswer) {
+        // Add check for max attempts
+        if (this.attemptCount >= this.maxAttempts) {
+            return;
+        }
+
         this.attemptCount++;
         const pointsForThis = this.remainingPoints;
 
@@ -198,10 +208,29 @@ class GameManager {
         }
     }
 
+    updateAttemptsRemaining() {
+        if (this.attemptsRemainingElement) {
+            const remaining = this.maxAttempts - this.attemptCount;
+            this.attemptsRemainingElement.textContent = 
+                `${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} remaining`;
+        }
+    }
+
     handleAttemptResult(data, selectedAnswer) {
         // Update points
         if (!data.is_correct) {
             this.remainingPoints -= 20;
+        }
+
+        // Update attempts remaining after each attempt
+        this.updateAttemptsRemaining();
+
+        if (!data.is_correct && this.attemptCount >= this.maxAttempts) {
+            // Pass the category data including the correct answer
+            this.handleMaxAttemptsReached({
+                category_id: this.currentCategory,
+                answer: data.correct_answer  // We need this from the server
+            });
         }
 
         // Update UI for selected answer
@@ -344,14 +373,13 @@ class GameManager {
     }
 
     handleMaxAttemptsReached(data) {
-        console.log('Max attempts reached:', data);  // Debug log
         
         // Update category card first
         const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
         if (categoryCard) {
             categoryCard.classList.remove('active');
             categoryCard.classList.add('defeated');
-            
+                
             const badgeHtml = `
                 <span class="badge bg-danger">
                     <i class="fas fa-times me-1"></i>Defeated

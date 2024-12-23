@@ -263,7 +263,8 @@ class GameManager:
                 'session_id': session.id,
                 'difficulty': category.game.difficulty,
                 'point_deduction': difficulty_config['deduction'],
-                'multiplier': difficulty_config['multiplier']
+                'multiplier': difficulty_config['multiplier'],
+                'correct_answer': category.answer if attempt_number >= 3 and not is_correct else None
             }
 
         except Exception as e:

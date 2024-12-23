@@ -111,8 +111,18 @@ def play_game(game_id):
         if attempt.is_correct
     ]
     
-    # Calculate total progress
-    total_progress = len(completed_categories)
+    # Get defeated categories (move this BEFORE total_progress calculation)
+    defeated_categories = [
+        category.id
+        for category in game.categories
+        if CategoryAttempt.query.filter_by(
+            session_id=session.id,
+            category_id=category.id
+        ).count() >= 3 and category.id not in completed_categories
+    ]
+    
+    # Calculate total progress AFTER both lists are defined
+    total_progress = len(completed_categories) + len(defeated_categories)
     
     # Get stats for completed categories
     category_stats = {}
@@ -127,13 +137,14 @@ def play_game(game_id):
         category_stats[category_id] = {
             'points': correct_attempt.points_earned,
             'attempts': len(attempts),
-            'avg_attempt': sum(a.attempt_number for a in attempts) / len(attempts)  # Changed from difficulty
+            'avg_attempt': sum(a.attempt_number for a in attempts) / len(attempts)
         }
     
     return render_template('game.html',
                          game=game,
                          session=session,
                          completed_categories=completed_categories,
+                         defeated_categories=defeated_categories,
                          total_progress=total_progress,
                          category_stats=category_stats,
                          leaderboard=game_manager.get_leaderboard(game_id))
