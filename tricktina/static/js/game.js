@@ -9,8 +9,6 @@ class GameManager {
         this.answerChoices = null;
         this.attemptCount = 0;
         this.remainingPoints = 100;
-        this.shareModal = new bootstrap.Modal(document.getElementById('shareModal'));
-        this.shareTypeInputs = document.querySelectorAll('input[name="shareType"]');
         this.maxAttempts = 3;  // New constant
         this.attemptsRemainingElement = document.getElementById('attemptsRemaining');
 
@@ -43,6 +41,15 @@ class GameManager {
             this.leaderboard = new LeaderboardManager('game-leaderboard', this.gameId);
             this.leaderboard.start();
         }
+
+        // Share-related elements
+        this.shareUrlInput = document.getElementById('shareUrl');
+        this.copyShareButton = document.getElementById('copyShareLink');
+        this.publishGloballyBtn = document.getElementById('publishGloballyBtn');
+        this.shareCount = document.getElementById('shareCount');
+
+        // Initialize tooltips
+        this.initializeTooltips();
     }
 
     bindEvents() {
@@ -51,16 +58,110 @@ class GameManager {
             card.addEventListener('click', () => this.handleCategorySelect(card));
         });
 
-        // Share button
-        if (this.copyLinkButton) {
-            this.copyLinkButton.addEventListener('click', () => this.handleShareLink());
+        // Bind share-related events
+        if (this.copyShareButton) {
+            this.copyShareButton.addEventListener('click', () => this.handleCopyShare());
         }
+        
+        if (this.publishGloballyBtn) {
+            this.publishGloballyBtn.addEventListener('click', () => this.handlePublishGlobally());
+        }
+    }
+
+    initializeTooltips() {
+        // Initialize all tooltips
+        const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        tooltips.forEach(tooltip => {
+            new bootstrap.Tooltip(tooltip);
+        });
     }
 
     // Game complete helper method:
     isGameComplete() {
         const totalProgress = document.querySelectorAll('.category-card.complete, .category-card.defeated').length;
         return totalProgress === 5;
+    }
+
+    async handleCopyShare() {
+        if (!this.shareUrlInput) return;
+
+        try {
+            await navigator.clipboard.writeText(this.shareUrlInput.value);
+            
+            // Visual feedback on button
+            const button = this.copyShareButton;
+            const originalContent = button.innerHTML;
+            button.classList.add('btn-copy-success');
+            button.innerHTML = '<i class="fas fa-check"></i>';
+            
+            // Small confetti celebration
+            confetti({
+                particleCount: 30,
+                spread: 40,
+                origin: { y: 0.5 },
+                zIndex: 2000
+            });
+
+            // Reset button after 2 seconds
+            setTimeout(() => {
+                button.classList.remove('btn-copy-success');
+                button.innerHTML = originalContent;
+            }, 2000);
+
+            // Update tooltip
+            const tooltip = bootstrap.Tooltip.getInstance(button);
+            if (tooltip) {
+                tooltip.setContent({ '.tooltip-inner': 'Copied!' });
+                setTimeout(() => {
+                    tooltip.setContent({ '.tooltip-inner': 'Copy to clipboard' });
+                }, 2000);
+            }
+
+        } catch (err) {
+            console.error('Failed to copy:', err);
+            showError('Failed to copy share link');
+        }
+    }
+
+    async handlePublishGlobally() {
+        try {
+            const response = await fetch(`/game/${this.gameId}/publish`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                // Hide modal
+                const publishModal = bootstrap.Modal.getInstance(document.getElementById('publishModal'));
+                publishModal.hide();
+
+                // Show success message
+                showError('Game published globally!', {
+                    type: 'success',
+                    duration: 3000
+                });
+
+                // Refresh page to show new status
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                throw new Error(data.error || 'Failed to publish game');
+            }
+
+        } catch (err) {
+            console.error('Failed to publish:', err);
+            showError(err.message || 'Failed to publish game globally');
+        }
+    }
+
+    // Add method to update share count
+    updateShareCount(count) {
+        if (this.shareCount) {
+            this.shareCount.textContent = count;
+        }
     }
 
     async handleCategorySelect(card) {
@@ -617,7 +718,26 @@ class GameManager {
     }
 }
 
-// Initialize game when DOM is loaded
+// Add to existing event listeners
 document.addEventListener('DOMContentLoaded', () => {
-    new GameManager();
+    const gameManager = new GameManager();
+    
+    // Listen for share events (if using Web Share API)
+    if (navigator.share) {
+        const shareButtons = document.querySelectorAll('.share-native-button');
+        shareButtons.forEach(button => {
+            button.classList.remove('d-none');
+            button.addEventListener('click', async () => {
+                try {
+                    await navigator.share({
+                        title: 'Play my Tricky Tina game!',
+                        text: 'Can you beat my score?',
+                        url: document.getElementById('shareUrl').value
+                    });
+                } catch (err) {
+                    console.error('Share failed:', err);
+                }
+            });
+        });
+    }
 });

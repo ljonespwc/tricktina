@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_required, current_user
 from datetime import datetime
-from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt
+from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay
 from .utils.game_manager import GameManager
 from .utils.filters import timeago
 
@@ -96,6 +96,12 @@ def create_game():
 @login_required
 def play_game(game_id):
     game = Game.query.get_or_404(game_id)
+    
+    # Generate share code if it doesn't exist
+    if not game.share_code:
+        game.share_code = game_manager.generate_share_code()
+        db.session.commit()
+    
     session = GameSession.query.filter_by(
         game_id=game_id,
         user_id=current_user.id
@@ -139,6 +145,9 @@ def play_game(game_id):
             'attempts': len(attempts),
             'avg_attempt': sum(a.attempt_number for a in attempts) / len(attempts)
         }
+        
+    # Eager load the creator relationship to avoid N+1 queries
+    game.creator = User.query.get(game.creator_id)
     
     return render_template('game.html',
                          game=game,
@@ -396,34 +405,54 @@ def complete_game(game_id):
 @bp.route('/game/shared/<share_code>')
 def play_shared_game(share_code):
     """Handle playing a shared game"""
-    game = Game.query.filter_by(share_code=share_code).first_or_404()
-    
-    if not current_user.is_authenticated:
-        from flask import session as flask_session
-        flask_session['next'] = url_for('main.play_shared_game', share_code=share_code)
-        return redirect(url_for('auth.login'))
-    
     try:
+        print(f"\n--- Starting play_shared_game with share_code: {share_code} ---")
+        
+        game = Game.query.filter_by(share_code=share_code).first_or_404()
+        print(f"Found game: ID={game.id}, Type={game.share_type}, Original Game ID={game.original_game_id}")
+        
+        if not current_user.is_authenticated:
+            print("User not authenticated, redirecting to login")
+            from flask import session as flask_session
+            flask_session['next'] = url_for('main.play_shared_game', share_code=share_code)
+            return redirect(url_for('auth.login'))
+        
+        print(f"Authenticated user: ID={current_user.id}")
+        
         # Check if user has already started this game
         existing_session = game_manager.get_session(game.id, current_user.id)
         if existing_session:
+            print(f"Found existing session: ID={existing_session.id}, Game ID={existing_session.game_id}")
             flash('You have already started this game!', 'warning')
             return redirect(url_for('main.play_game', game_id=existing_session.game_id))
 
+        print("No existing session found, proceeding with game creation/session")
+
         # If no existing session, proceed with game creation/session
         if game.share_type == 'global':
+            print("Creating session for global game")
             game_session = game_manager.start_session(game.id, current_user.id)
+            new_game_id = game.id
         else:
-            game = game_manager.create_game(
+            print("Creating new game instance from shared game")
+            new_game = game_manager.create_game(
                 subject_id=game.subject_id,
                 creator_id=current_user.id,
+                difficulty=game.difficulty,
                 original_game_id=game.id
             )
-            game_session = game_manager.start_session(game.id, current_user.id)
+            print(f"Created new game: ID={new_game.id}")
+            game_session = game_manager.start_session(new_game.id, current_user.id)
+            new_game_id = new_game.id
             
-        return redirect(url_for('main.play_game', game_id=game.id))
+        print(f"Created game session: ID={game_session.id}, Game ID={new_game_id}")
+        return redirect(url_for('main.play_game', game_id=new_game_id))
         
     except Exception as e:
+        print(f"ERROR in play_shared_game: {str(e)}")
+        print(f"Exception type: {type(e)}")
+        import traceback
+        print(traceback.format_exc())
         flash('Error starting shared game. Please try again.', 'error')
         return redirect(url_for('main.home'))
 
@@ -454,6 +483,78 @@ def update_share_settings(game_id):
             'share_type': game.share_type
         })
     except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@bp.route('/game/<int:game_id>/publish', methods=['POST'])
+@login_required
+def publish_game(game_id):
+    try:
+        game = Game.query.get_or_404(game_id)
+        
+        # Verify ownership
+        if game.creator_id != current_user.id:
+            return jsonify({
+                'success': False,
+                'error': 'Unauthorized'
+            }), 403
+        
+        # Verify eligibility
+        completed_games = GameSession.query.filter_by(
+            user_id=current_user.id,
+            completed=True
+        ).count()
+        
+        if completed_games < 5:  # Requirement for publishing
+            return jsonify({
+                'success': False,
+                'error': 'Complete 5 games to publish globally'
+            }), 403
+
+        # Update game to global
+        game.share_type = 'global'
+        db.session.commit()
+
+        return jsonify({
+            'success': True
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+        
+# Add a route to track when shared games are played
+@bp.route('/game/<int:game_id>/played', methods=['POST'])
+@login_required
+def track_shared_game_played(game_id):
+    try:
+        game = Game.query.get_or_404(game_id)
+        
+        # Record play event
+        play = GamePlay(
+            game_id=game_id,
+            player_id=current_user.id,
+            played_at=datetime.utcnow()
+        )
+        db.session.add(play)
+        db.session.commit()
+
+        # # Notify game creator (implement notification system)
+        # notify_creator(
+        #     game.creator_id,
+        #     f"{current_user.name} played your shared game!",
+        #     url_for('main.play_game', game_id=game_id)
+        # )
+
+        return jsonify({'success': True})
+
+    except Exception as e:
+        db.session.rollback()
         return jsonify({
             'success': False,
             'error': str(e)

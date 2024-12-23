@@ -22,12 +22,20 @@ class GameManager:
             self._initialized = True
 
     def create_game(self, subject_id: int, creator_id: str, difficulty: str, original_game_id: Optional[int] = None) -> Game:
-        """Create a new game, either fresh or based on an existing one"""
         try:
             if original_game_id:
                 original_game = Game.query.get(original_game_id)
                 if not original_game:
                     raise ValueError("Original game not found")
+
+                # First check if user already has a game instance
+                existing_game = Game.query.filter_by(
+                    original_game_id=original_game_id,
+                    creator_id=creator_id
+                ).first()
+                
+                if existing_game:
+                    return existing_game
 
                 game = Game(
                     subject_id=original_game.subject_id,
@@ -35,6 +43,7 @@ class GameManager:
                     difficulty=original_game.difficulty,
                     original_game_id=original_game_id,
                     share_type='private',
+                    share_code=original_game.share_code,  # Use original share code
                     created_at=datetime.utcnow()
                 )
                 db.session.add(game)
@@ -66,7 +75,8 @@ class GameManager:
                     creator_id=creator_id,
                     difficulty=difficulty,
                     created_at=datetime.utcnow(),
-                    share_type='private'  # Default to private
+                    share_type='private',
+                    share_code=self.generate_share_code()
                 )
                 db.session.add(game)
                 db.session.flush()
@@ -136,6 +146,9 @@ class GameManager:
         if not game:
             return None
 
+        # Get the root game (either this game or its original)
+        root_game_id = game.original_game_id or game.id
+
         if game.share_type == 'global':
             # For global games, just check the specific game_id
             session = GameSession.query.filter_by(
@@ -147,14 +160,10 @@ class GameManager:
             # For private games, check games that are related AND have same difficulty
             query = GameSession.query.join(Game).filter(
                 GameSession.user_id == user_id,
-                Game.subject_id == game.subject_id,  # Same subject
-                Game.difficulty == game.difficulty,  # Add difficulty check
+                Game.difficulty == game.difficulty,  # Keep difficulty check
                 db.or_(
-                    Game.id == game_id,
-                    db.and_(
-                        Game.original_game_id.isnot(None),
-                        Game.original_game_id == game.id
-                    )
+                    Game.id == root_game_id,
+                    Game.original_game_id == root_game_id
                 )
             )
             session = query.first()
