@@ -127,14 +127,23 @@
                                         <div>
                                             <h5 class="mb-1 text-dark">
                                                 {{ session.game.subject.name }}
-                                                {% if session.game.share_type == 'global' or (session.game.original_game and session.game.original_game.share_type ==
+                                                <!-- Add difficulty badge here -->
+                                                <span class="badge difficulty-badge 
+                                                    {% if session.game.difficulty == 'easy' %}bg-success
+                                                    {% elif session.game.difficulty == 'medium' %}bg-warning
+                                                    {% else %}bg-danger{% endif %}">
+                                                    {{ session.game.difficulty|upper }}
+                                                </span>
+                                                {% if session.game.share_type == 'global' or (session.game.original_game and
+                                                session.game.original_game.share_type ==
                                                 'global') %}
                                                 <span class="game-type-indicator global">
                                                     <i class="fas fa-globe"></i>Global Challenge
                                                 </span>
                                                 {% elif session.game.original_game_id %}
                                                 <span class="game-type-indicator shared">
-                                                    <i class="fas fa-share-alt"></i>Shared by {{ session.game.original_game.creator.name }}
+                                                    <i class="fas fa-share-alt"></i>Shared by {{ session.game.original_game.creator.name
+                                                    }}
                                                 </span>
                                                 {% elif session.game.creator_id == current_user.id %}
                                                 <span class="game-type-indicator created">
