@@ -60,6 +60,11 @@
                                 data-bs-title="Copy to clipboard" {% if not game.share_code %}disabled{% endif %}>
                                 <i class="fas fa-copy"></i>
                             </button>
+                            <!-- Add Facebook share button -->
+                            <a href="https://www.facebook.com/sharer/sharer.php?u={{ url_for('main.play_shared_game', share_code=game.share_code, _external=True, _scheme='https')|urlencode }}&quote=Can%20you%20beat%20my%20score%20in%20Tricky%20Tina%27s%20{{ game.subject.name|urlencode }}%20challenge%3F"
+                                target="_blank" class="btn btn-sm btn-facebook ms-1" data-bs-toggle="tooltip" data-bs-title="Share on Facebook">
+                                <i class="fab fa-facebook-f"></i>
+                            </a>
                         </div>
                         <div class="share-tooltip text-center mt-1">
                             <small class="text-muted">
