@@ -58,6 +58,25 @@ class Game(db.Model):
             name='valid_difficulty'
         ),
     )
+    
+    @property
+    def difficulty_config(self):
+        """Get difficulty-specific configuration"""
+        configs = {
+            'easy': {
+                'point_deduction': 10,
+                'multiplier': 0.8
+            },
+            'medium': {
+                'point_deduction': 20,
+                'multiplier': 1.0
+            },
+            'hard': {
+                'point_deduction': 30,
+                'multiplier': 1.5
+            }
+        }
+        return configs.get(self.difficulty, configs['medium'])
 
 class Category(db.Model):
     __tablename__ = 'categories'
@@ -108,7 +127,11 @@ class CategoryAttempt(db.Model):
     @property
     def points_deducted(self):
         """Calculate points deducted for this attempt"""
-        return (self.attempt_number - 1) * 20 if not self.is_correct else 0
+        if self.is_correct:
+            return 0
+        
+        game = self.category.game
+        return (self.attempt_number - 1) * game.difficulty_config['point_deduction']
 
     @property
     def remaining_attempts(self):

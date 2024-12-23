@@ -222,10 +222,17 @@ class GameManager:
             if existing_correct:
                 return {'success': False, 'error': 'Category already completed'}
 
-            # Calculate points based on attempt number
-            remaining_points = max(100 - ((attempt_number - 1) * 20), 0)
+            # Get difficulty configuration
+            difficulty_config = {
+                'easy': {'deduction': 10, 'multiplier': 0.8},
+                'medium': {'deduction': 20, 'multiplier': 1.0},
+                'hard': {'deduction': 30, 'multiplier': 1.5}
+            }[category.game.difficulty]
+
+            # Calculate points based on attempt number and difficulty
+            base_points = max(100 - ((attempt_number - 1) * difficulty_config['deduction']), 0)
             is_correct = (selected_answer == category.answer)
-            points_earned = remaining_points if is_correct else 0
+            points_earned = int(base_points * difficulty_config['multiplier']) if is_correct else 0
 
             # Create attempt record
             attempt = CategoryAttempt(
@@ -253,7 +260,10 @@ class GameManager:
                 'category_id': category_id,
                 'attempts': attempt_number,
                 'game_completed': len(self.get_completed_categories(session.id)) == 5,
-                'session_id': session.id
+                'session_id': session.id,
+                'difficulty': category.game.difficulty,
+                'point_deduction': difficulty_config['deduction'],
+                'multiplier': difficulty_config['multiplier']
             }
 
         except Exception as e:

@@ -11,6 +11,13 @@ class GameManager {
         this.remainingPoints = 100;
         this.shareModal = new bootstrap.Modal(document.getElementById('shareModal'));
         this.shareTypeInputs = document.querySelectorAll('input[name="shareType"]');
+
+        // Add difficulty deduction mapping
+        this.difficultyDeductions = {
+            'easy': 10,
+            'medium': 20,
+            'hard': 30
+        };
     }
 
     initializeElements() {
@@ -239,6 +246,12 @@ class GameManager {
         }
     }
 
+    getPointDeduction() {
+        const difficultyBadge = document.querySelector('.difficulty-badge');
+        const difficulty = difficultyBadge ? difficultyBadge.textContent.toLowerCase().trim() : 'medium';
+        return this.difficultyDeductions[difficulty] || 20;  // Default to medium if not found
+    }
+
     addAttemptToHistory(attempt) {
         if (!this.attemptsContainer) return;
 
@@ -254,10 +267,11 @@ class GameManager {
             `<div class="text-success">
                 <i class="fas fa-check-circle me-1"></i>
                 +${attempt.points} points
+                <small class="text-muted">(${attempt.multiplier}x multiplier)</small>
             </div>` :
             `<div class="text-danger">
                 <i class="fas fa-times-circle me-1"></i>
-                -20 points
+                -${this.getPointDeduction()} points
             </div>`;
 
         attemptElement.innerHTML = `
