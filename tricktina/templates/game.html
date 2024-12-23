@@ -3,38 +3,50 @@
 {% block content %}
 <header class="header-gradient text-white mb-5">
     <div class="container">
-        <div class="d-flex flex-column">
-            <h1 class="h2 mb-2">{{ game.subject.name }}</h1>
-            <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="badge difficulty-badge 
-                    {% if game.difficulty == 'easy' %}bg-success
-                    {% elif game.difficulty == 'medium' %}bg-warning
-                    {% else %}bg-danger{% endif %}">
-                    {{ game.difficulty|upper }}
-                </span>
-                <span class="text-white-50">•</span>
-                {% if game.share_type == 'global' or (game.original_game and game.original_game.share_type == 'global')
-                %}
-                <span>
-                    <i class="fas fa-globe me-1"></i>Global Challenge by
-                    {{ game.original_game.creator.name if game.original_game else game.creator.name }}
-                </span>
-                {% elif game.original_game_id %}
-                <span>
-                    <i class="fas fa-share-alt me-1"></i>Shared by {{ game.original_game.creator.name }}
-                </span>
-                {% elif game.creator_id == current_user.id %}
-                <span>
-                    <i class="fas fa-pencil-alt me-1"></i>Created by you
-                </span>
-                {% endif %}
+        <div class="d-flex justify-content-between align-items-start"> <!-- Wrapper for two columns -->
+            <div class="d-flex flex-column"> <!-- Left column -->
+                <h1 class="h2 mb-2">{{ game.subject.name }}</h1>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge difficulty-badge 
+                        {% if game.difficulty == 'easy' %}bg-success
+                        {% elif game.difficulty == 'medium' %}bg-warning
+                        {% else %}bg-danger{% endif %}">
+                        {{ game.difficulty|upper }}
+                    </span>
+                    <span class="text-white-50">•</span>
+                    {% if game.share_type == 'global' or (game.original_game and game.original_game.share_type ==
+                    'global') %}
+                    <span>
+                        <i class="fas fa-globe me-1"></i>Global Challenge by
+                        {{ game.original_game.creator.name if game.original_game else game.creator.name }}
+                    </span>
+                    {% elif game.original_game_id %}
+                    <span>
+                        <i class="fas fa-share-alt me-1"></i>Shared by {{ game.original_game.creator.name }}
+                    </span>
+                    {% elif game.creator_id == current_user.id %}
+                    <span>
+                        <i class="fas fa-pencil-alt me-1"></i>Created by you
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-light text-dark">
+                        <i class="fas fa-trophy me-1"></i>{{ session.total_points }} points
+                    </span>
+                    <span class="text-white-50">•</span>
+                    <span class="text-white-50">Started {{ session.started_at|timeago }}</span>
+                </div>
             </div>
-            <div class="d-flex align-items-center gap-2">
-                <span class="badge bg-light text-dark">
-                    <i class="fas fa-trophy me-1"></i>{{ session.total_points }} points
-                </span>
-                <span class="text-white-50">•</span>
-                <span class="text-white-50">Started {{ session.started_at|timeago }}</span>
+
+            <!-- Right column for share button -->
+            <div>
+                {% if current_user.id == (game.original_game.creator_id if game.original_game_id else game.creator_id)
+                %}
+                <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#shareModal">
+                    <i class="fas fa-share-alt me-2"></i>Share Game
+                </button>
+                {% endif %}
             </div>
         </div>
     </div>
