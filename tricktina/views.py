@@ -324,6 +324,13 @@ def get_category_details(game_id, category_id):
             user_id=current_user.id
         ).first()
         
+        # Get difficulty config
+        difficulty_config = {
+            'easy': {'deduction': 10},
+            'medium': {'deduction': 20},
+            'hard': {'deduction': 30}
+        }[category.game.difficulty]
+        
         if not session:
             return jsonify({
                 'success': False,
@@ -338,7 +345,8 @@ def get_category_details(game_id, category_id):
                 'points_earned': attempt.points_earned,
                 'attempt_number': attempt.attempt_number,
                 'created_at': attempt.created_at.isoformat(),
-                'formatted_time': timeago(attempt.created_at)
+                'formatted_time': timeago(attempt.created_at),
+                'point_deduction': difficulty_config['deduction']
             }
             for attempt in session.attempts 
             if attempt.category_id == category_id
@@ -352,7 +360,8 @@ def get_category_details(game_id, category_id):
                 'question': category.question,  # Include the question
                 'answer': category.answer,
                 'answer_choices': category.answer_choices,
-                'attempts': category_attempts
+                'attempts': category_attempts,
+                'point_deduction': difficulty_config['deduction']
             }
         })
     except Exception as e:

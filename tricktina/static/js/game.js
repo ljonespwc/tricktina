@@ -128,6 +128,9 @@ class GameManager {
         ];
         this.shuffleArray(allChoices);
 
+        // Get point deduction based on difficulty
+        const pointDeduction = this.getPointDeduction();
+
         // Create buttons for each choice
         allChoices.forEach((choice, index) => {
             const button = document.createElement('div');
@@ -152,7 +155,7 @@ class GameManager {
                 answerButton.disabled = true;
                 const pointsIndicator = answerButton.querySelector('.points-indicator');
                 if (pointsIndicator) {
-                    pointsIndicator.textContent = '-20 points';
+                    pointsIndicator.textContent = `-${pointDeduction} points`;
                     pointsIndicator.classList.add('negative');
                 }
             }
@@ -219,7 +222,7 @@ class GameManager {
     handleAttemptResult(data, selectedAnswer) {
         // Update points
         if (!data.is_correct) {
-            this.remainingPoints -= 20;
+            this.remainingPoints -= data.point_deduction;
         }
 
         // Update attempts remaining after each attempt
@@ -248,7 +251,7 @@ class GameManager {
                     pointsIndicator.textContent = `+${data.points} points`;
                     pointsIndicator.classList.add('positive');
                 } else {
-                    pointsIndicator.textContent = `-20 points`;
+                    pointsIndicator.textContent = `-${data.point_deduction} points`;
                     pointsIndicator.classList.add('negative');
                 }
             }
@@ -309,7 +312,7 @@ class GameManager {
                     <p class="mb-1"><strong>Selected:</strong> ${escapeHtml(attempt.selected_answer)}</p>
                     <p class="mb-0 small">
                         <span class="badge bg-secondary me-2">
-                            Attempt ${attempt.attempt_number}/6
+                            Attempt ${attempt.attempt_number}/3
                         </span>
                         ${attempt.formatted_time || 'just now'}
                     </p>
@@ -545,10 +548,18 @@ class GameManager {
     }
 
     createAttemptElement(attempt) {
-        console.log('Creating attempt element with:', attempt);
-        
         const div = document.createElement('div');
         div.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : 'wrong'}`;
+
+        const pointsDisplay = attempt.is_correct ? 
+            `<div class="text-success">
+                <i class="fas fa-check-circle me-1"></i>
+                +${attempt.points} points
+            </div>` :
+            `<div class="text-danger">
+                <i class="fas fa-times-circle me-1"></i>
+                -${attempt.point_deduction} points
+            </div>`;  // Use point_deduction from attempt data
         
         const timeDisplay = attempt.formatted_time || 'just now';
         
@@ -558,20 +569,17 @@ class GameManager {
                     <p class="mb-1"><strong>Selected:</strong> ${escapeHtml(attempt.selected_answer)}</p>
                     <p class="mb-0 small">
                         <span class="badge bg-secondary me-2">
-                            Attempt ${attempt.attempt_number}/6
+                            Attempt ${attempt.attempt_number}/3
                         </span>
-                        ${timeDisplay}
+                        ${attempt.formatted_time || 'just now'}
                     </p>
                 </div>
-                <div class="${attempt.is_correct ? 'text-success' : 'text-danger'}">
-                    <i class="fas fa-${attempt.is_correct ? 'check' : 'times'}-circle me-1"></i>
-                    ${attempt.is_correct ? `+${attempt.points} points` : '-20 points'}
-                </div>
+                ${pointsDisplay}
             </div>
         `;
 
-        return div;
-    }
+            return div;
+        }
 
     displayPreviousAttempts(attempts) {
         if (!this.attemptsContainer) return;
