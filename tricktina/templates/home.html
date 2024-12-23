@@ -181,7 +181,7 @@
                                         {% set existing_session = game_manager.get_session(game.id, current_user.id) %}
                                         {% if existing_session %}
                                         <span class="badge bg-secondary">
-                                            <i class="fas fa-check me-1"></i>Already Started
+                                            <i class="fas fa-check me-1"></i>Already Played
                                         </span>
                                         {% else %}
                                         <a href="{{ url_for('main.play_shared_game', share_code=game.share_code) }}"
