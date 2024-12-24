@@ -282,13 +282,31 @@
 
         /* Share Section Styles */
         .share-section {
-            min-width: 300px;
+            width: 100%;  /* Full width on mobile */
+        }
+
+        @media (min-width: 768px) {
+            .share-section {
+                width: auto;  /* Auto width on desktop */
+                min-width: 300px;  /* Minimum width on desktop */
+            }
         }
 
         .share-url-container {
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(5px);
             border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Make input group more compact on mobile */
+        @media (max-width: 767px) {
+            .input-group {
+                flex-wrap: nowrap;
+            }
+            
+            .input-group input {
+                min-width: 0;  /* Allow input to shrink */
+            }
         }
 
         .share-tooltip {

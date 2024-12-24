@@ -3,7 +3,7 @@
 {% block content %}
 <header class="header-gradient text-white mb-5">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-start"> <!-- Wrapper for two columns -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-3"> <!-- Wrapper for two columns -->
             <div class="d-flex flex-column"> <!-- Left column -->
                 <h1 class="h2 mb-2">{{ game.subject.name }}</h1>
                 <div class="d-flex align-items-center gap-2 mb-2">
@@ -54,10 +54,9 @@
                     <div class="share-url-container bg-white rounded p-2 mb-2">
                         <div class="input-group input-group-sm">
                             <input type="text" class="form-control form-control-sm" id="shareUrl"
-                                value="{% if game.share_code %}{{ url_for('main.play_shared_game', share_code=(game.original_game.share_code if game.original_game else game.share_code), _external=True) }}{% endif %}"
+                                value="{% if game.share_code %}{{ url_for('main.play_shared_game', share_code=game.share_code, _external=True) }}{% endif %}"
                                 readonly>
-                            <button class="btn btn-sm btn-purple" id="copyShareLink" data-bs-toggle="tooltip"
-                                data-bs-title="Copy to clipboard" {% if not game.share_code %}disabled{% endif %}>
+                            <button class="btn btn-sm btn-purple" id="copyShareLink" data-bs-toggle="tooltip" data-bs-title="Copy to clipboard">
                                 <i class="fas fa-copy"></i>
                             </button>
                             <!-- Add Facebook share button -->
