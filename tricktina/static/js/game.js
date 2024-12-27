@@ -506,14 +506,27 @@ class GameManager {
         const modal = new bootstrap.Modal(document.getElementById('categoryDefeatModal'));
         modal.show();
         
-        // Don't reload the page, just close the modal
-        document.getElementById('categoryDefeatModal').addEventListener('hidden.bs.modal', () => {
-            // Optional: Check if game is complete after defeat
-            const totalProgress = document.querySelectorAll('.category-card.complete, .category-card.defeated').length;
-            if (totalProgress === 5) {
-                location.reload();  // Only reload if game is complete
-            }
-        }, { once: true });
+        // Check if game is complete (5 total between victories and defeats)
+        const totalProgress = document.querySelectorAll('.category-card.complete, .category-card.defeated').length;
+        if (totalProgress === 5) {
+            // Automatically complete the game
+            fetch(`/game/${this.gameId}/complete`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }).then(response => {
+                if (!response.ok) {
+                    console.error('Error completing game');
+                }
+                // Refresh leaderboard if it exists
+                if (this.leaderboard && typeof this.leaderboard.fetchAndUpdate === 'function') {
+                    this.leaderboard.fetchAndUpdate();
+                }
+            }).catch(error => {
+                console.error('Error completing game:', error);
+            });
+        }
     }
 
     handleCorrectGuess(data) {
@@ -587,23 +600,24 @@ class GameManager {
                 origin: { y: 0.6 }
             });
 
-            // Add Complete Game button if not already present
-            const existingButton = document.querySelector('.complete-game-button');
-            if (!existingButton) {
-                const gameContainer = document.querySelector('.categories-grid');
-                if (gameContainer) {
-                    const buttonContainer = document.createElement('div');
-                    buttonContainer.className = 'text-center mt-4';
-                    buttonContainer.innerHTML = `
-                        <form action="/game/${this.gameId}/complete" method="POST" class="d-inline">
-                            <button type="submit" class="btn btn-purple complete-game-button">
-                                <i class="fas fa-flag-checkered me-2"></i>Complete Game
-                            </button>
-                        </form>
-                    `;
-                    gameContainer.after(buttonContainer);
+            // Automatically complete the game
+            fetch(`/game/${this.gameId}/complete`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
                 }
-            }
+            }).then(response => {
+                if (!response.ok) {
+                    console.error('Error completing game');
+                }
+                // Refresh leaderboard if it exists
+                if (this.leaderboard && typeof this.leaderboard.fetchAndUpdate === 'function') {
+                    this.leaderboard.fetchAndUpdate();
+                }
+            }).catch(error => {
+                console.error('Error completing game:', error);
+            });
+
         } else {
             // Show category completion modal
             document.getElementById('pointsEarned').textContent = 

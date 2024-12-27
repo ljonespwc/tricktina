@@ -60,16 +60,22 @@ class HomeManager {
             const data = await response.json();
 
             if (data.success && data.redirect) {
+                // Stop leaderboard polling before redirect
+                if (this.leaderboard) {
+                    this.leaderboard.stop();
+                }
                 window.location.href = data.redirect;
-            } else if (data.error) {
-                throw new Error(data.error);
-            } else {
-                throw new Error('Failed to create game');
-            }
+                return;
+            } 
+            
+            // Handle error case
+            startButton.disabled = false;
+            startButton.innerHTML = `<i class="fas fa-play me-2"></i>Start Game`;
+            this.showError(data.error || 'Failed to create game');
 
         } catch (error) {
             console.error('Error creating game:', error);
-            this.showError(error.message || 'Failed to create game');
+            this.showError('Failed to create game');
             
             // Reset button
             startButton.disabled = false;

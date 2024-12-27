@@ -70,15 +70,13 @@ def create_game():
         ).first()
         
         if existing_active_game:
-            flash('You already have an active game for this subject. Please complete it first.', 'warning')
             return jsonify({
                 'success': False,
-                'redirect': url_for('main.play_game', game_id=existing_active_game.game_id)
+                'error': 'You already have an active game for this subject. Please complete it first.'
             })
         
         # Create new game and session
         game = game_manager.create_game(subject_id, current_user.id, difficulty)
-        
         session = game_manager.start_session(game.id, current_user.id)
         
         return jsonify({
@@ -86,11 +84,9 @@ def create_game():
             'redirect': url_for('main.play_game', game_id=game.id)
         })
     except ValueError as e:
-        flash(str(e), 'error')
-        return jsonify({'success': False}), 400
+        return jsonify({'success': False, 'error': str(e)})
     except Exception as e:
-        flash('An error occurred while creating the game.', 'error')
-        return jsonify({'success': False}), 500
+        return jsonify({'success': False, 'error': 'Failed to create game'})
 
 @bp.route('/game/<int:game_id>')
 @login_required
@@ -383,7 +379,6 @@ def get_category_details(game_id, category_id):
 @login_required
 def complete_game(game_id):
     try:
-        # Just look for the most recent session for this game/user
         session = GameSession.query.filter_by(
             game_id=game_id,
             user_id=current_user.id
@@ -394,13 +389,17 @@ def complete_game(game_id):
             session.completed_at = datetime.utcnow()
             db.session.commit()
         
-        flash('Game completed successfully!', 'success')
-        return redirect(url_for('main.home'))
+        return jsonify({
+            'success': True,
+            'message': 'Game completed successfully!'
+        })
         
     except Exception as e:
         db.session.rollback()
-        flash('Error completing game. Please try again.', 'error')
-        return redirect(url_for('main.play_game', game_id=game_id))
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
     
 @bp.route('/game/shared/<share_code>')
 def play_shared_game(share_code):

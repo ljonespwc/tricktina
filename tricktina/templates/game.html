@@ -129,15 +129,6 @@
                     </div>
                 </div>
                 {% endfor %}
-                {% if total_progress == 5 and not session.completed %}
-                <div class="text-center mt-4">
-                    <form action="{{ url_for('main.complete_game', game_id=game.id) }}" method="POST" class="d-inline">
-                        <button type="submit" class="btn btn-purple">
-                            <i class="fas fa-flag-checkered me-2"></i>Complete Game
-                        </button>
-                    </form>
-                </div>
-                {% endif %}
             </div>
 
             <!-- Game Form Section -->
