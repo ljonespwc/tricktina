@@ -54,7 +54,7 @@ class GameManager {
 
     bindEvents() {
         // Category selection
-        document.querySelectorAll('.category-card:not(.complete)').forEach(card => {
+        document.querySelectorAll('.category-card').forEach(card => {
             card.addEventListener('click', () => this.handleCategorySelect(card));
         });
 
@@ -165,9 +165,8 @@ class GameManager {
     }
 
     async handleCategorySelect(card) {
-        if (card.classList.contains('complete') || card.classList.contains('defeated')) {
-            return;
-        }
+        const isCompleted = card.classList.contains('complete');
+        const isDefeated = card.classList.contains('defeated');
 
         // Add this section to manage active state
         document.querySelectorAll('.category-card').forEach(c => 
@@ -176,10 +175,6 @@ class GameManager {
         card.classList.add('active');
 
         this.currentCategory = card.dataset.categoryId;
-        
-        // Initialize attempt count and remaining attempts display
-        this.attemptCount = 0;
-        this.updateAttemptsRemaining();
         
         // Show game form section
         const gameFormSection = document.querySelector('.game-form-section');
@@ -198,21 +193,95 @@ class GameManager {
                     questionElement.textContent = data.category.question;
                 }
 
-                // Update attempt count and remaining points based on previous attempts
-                if (data.category.attempts && data.category.attempts.length > 0) {
-                    this.attemptCount = Math.max(...data.category.attempts.map(a => a.attempt_number));
-                    this.remainingPoints = Math.max(100 - (this.attemptCount * 20), 0);
-                    this.updateAttemptsRemaining();  // Update display again with actual attempts
-                }
+                if (isCompleted || isDefeated) {
+                    // For completed/defeated categories, show read-only view
+                    this.displayReadOnlyCategory(data.category);
+                } else {
+                    // Initialize attempt count and remaining attempts display
+                    this.attemptCount = 0;
+                    this.updateAttemptsRemaining();
 
-                this.displayAnswerChoices(data.category);
-                this.displayPreviousAttempts(data.category.attempts);
+                    // Update attempt count and remaining points based on previous attempts
+                    if (data.category.attempts && data.category.attempts.length > 0) {
+                        this.attemptCount = Math.max(...data.category.attempts.map(a => a.attempt_number));
+                        this.remainingPoints = Math.max(100 - (this.attemptCount * 20), 0);
+                        this.updateAttemptsRemaining();  // Update display again with actual attempts
+                    }
+
+                    this.displayAnswerChoices(data.category);
+                    this.displayPreviousAttempts(data.category.attempts);
+                }
             } else {
                 throw new Error(data.error || 'Failed to load category');
             }
         } catch (error) {
             console.error('Error loading category:', error);
             showError('Failed to load category');
+        }
+    }
+
+    // Add new method for read-only display
+    displayReadOnlyCategory(category) {
+        if (!this.answerChoicesContainer) return;
+        if (!this.attemptsContainer) return;
+
+        // Clear existing content
+        this.answerChoicesContainer.innerHTML = '';
+        this.attemptsContainer.innerHTML = '';
+
+        const isCompleted = category.attempts?.some(a => a.is_correct);
+        
+        // Show correct answer
+        const correctAnswerHtml = `
+            <div class="mb-4">
+                <h5 class="mb-2">Correct Answer:</h5>
+                <div class="answer-choice correct disabled">
+                    <span class="choice-letter me-2">✓</span>
+                    ${category.answer}
+                </div>
+            </div>
+        `;
+        this.answerChoicesContainer.innerHTML = correctAnswerHtml;
+
+        // Show attempts for this category only
+        if (category.attempts && category.attempts.length > 0) {
+            // Sort attempts by attempt number
+            const sortedAttempts = [...category.attempts].sort((a, b) => a.attempt_number - b.attempt_number);
+            
+            sortedAttempts.forEach(attempt => {
+                const attemptElement = document.createElement('div');
+                attemptElement.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : 'wrong'}`;
+                
+                const pointsDisplay = attempt.is_correct ? 
+                    `<div class="text-success">
+                        <i class="fas fa-check-circle me-1"></i>+${attempt.points_earned} points
+                    </div>` :
+                    `<div class="text-danger">
+                        <i class="fas fa-times-circle me-1"></i>-${attempt.point_deduction} points
+                    </div>`;
+
+                attemptElement.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="mb-1"><strong>Selected:</strong> ${attempt.selected_answer}</p>
+                            <p class="mb-0 small">
+                                <span class="badge bg-secondary me-2">
+                                    Attempt ${attempt.attempt_number}/3
+                                </span>
+                                ${attempt.formatted_time || 'just now'}
+                            </p>
+                        </div>
+                        ${pointsDisplay}
+                    </div>
+                `;
+
+                this.attemptsContainer.appendChild(attemptElement);
+            });
+        }
+
+        // Update attempts remaining display
+        if (this.attemptsRemainingElement) {
+            this.attemptsRemainingElement.textContent = '0 attempts remaining';
         }
     }
 

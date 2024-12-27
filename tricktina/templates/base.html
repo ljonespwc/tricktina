@@ -199,6 +199,34 @@
             cursor: not-allowed;
         }
 
+.category-card.complete,
+.category-card.defeated {
+    cursor: pointer !important;
+    opacity: 0.85;
+}
+
+.category-card.complete:hover,
+.category-card.defeated:hover {
+    opacity: 1;
+}
+
+/* Read-only category styles */
+.category-review .answer-choice {
+    padding: 1rem;
+    border-radius: 0.5rem;
+    background-color: var(--gray-lighter);
+    border: 2px solid transparent;
+}
+
+.category-review .answer-choice.correct {
+    background-color: rgba(16, 185, 129, 0.1);
+    border-color: var(--success);
+}
+
+.category-review .attempts-summary {
+    opacity: 0.9;
+}
+
         /* Difficulty Selector */
         .difficulty-select .btn-group {
             gap: 0.25rem;
