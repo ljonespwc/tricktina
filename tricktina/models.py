@@ -41,10 +41,9 @@ class Subject(db.Model):
     __tablename__ = 'subjects'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
-    description = db.Column(db.Text, nullable=True)
-    max_attempts = db.Column(db.Integer, nullable=False, default=10)
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     games = db.relationship('Game', backref='subject', lazy=True)
+    challenges = db.relationship('Challenge', backref='subject', lazy=True)
 
 class Game(db.Model):
     __tablename__ = 'games'
@@ -54,7 +53,7 @@ class Game(db.Model):
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     categories = db.relationship('Category', backref='game', lazy=True)
     game_sessions = db.relationship('GameSession', backref='game', lazy=True)
-    share_code = db.Column(db.String(20), nullable=True)  # Remove unique=True
+    share_code = db.Column(db.String(20), nullable=True)
     share_type = db.Column(db.String(20), nullable=False, default='private')
     original_game_id = db.Column(db.Integer, db.ForeignKey('games.id'), nullable=True)
     shared_games = db.relationship('Game', backref=db.backref('original_game', remote_side=[id]), lazy=True)
@@ -156,3 +155,92 @@ class GamePlay(db.Model):
     
     game = db.relationship('Game', backref='plays')
     player = db.relationship('User', backref='game_plays')
+    
+class Challenge(db.Model):
+    __tablename__ = 'challenges'
+    id = db.Column(db.Integer, primary_key=True)
+    subject_id = db.Column(db.Integer, db.ForeignKey('subjects.id'), nullable=False)
+    publish_date = db.Column(db.Date, nullable=False)
+    status = db.Column(db.String(20), default='draft')
+    created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
+    
+    # Each challenge will have three games (easy, medium, hard)
+    games = db.relationship('ChallengeGame', backref='challenge', lazy=True)
+    progress = db.relationship('ChallengeProgress', backref='challenge', lazy=True)
+
+    __table_args__ = (
+        db.CheckConstraint(
+            status.in_(['draft', 'published']), 
+            name='valid_challenge_status'
+        ),
+    )
+
+class ChallengeGame(db.Model):
+    __tablename__ = 'challenge_games'
+    id = db.Column(db.Integer, primary_key=True)
+    challenge_id = db.Column(db.Integer, db.ForeignKey('challenges.id'), nullable=False)
+    game_id = db.Column(db.Integer, db.ForeignKey('games.id'), nullable=False)  # Link to existing Game model
+    difficulty = db.Column(db.String(10), nullable=False)
+    created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
+    
+    # Reference to the actual game
+    game = db.relationship('Game', backref='challenge_game', lazy=True)
+
+    __table_args__ = (
+        db.UniqueConstraint('challenge_id', 'difficulty', name='unique_challenge_difficulty'),
+        db.CheckConstraint(
+            difficulty.in_(['easy', 'medium', 'hard']), 
+            name='valid_challenge_difficulty'
+        ),
+    )
+
+class ChallengeProgress(db.Model):
+    __tablename__ = 'challenge_progress'
+    id = db.Column(db.Integer, primary_key=True)
+    challenge_id = db.Column(db.Integer, db.ForeignKey('challenges.id'), nullable=False)
+    user_id = db.Column(db.String(255), db.ForeignKey('users.id'), nullable=False)
+    current_difficulty = db.Column(db.String(10), default='easy')
+    completed = db.Column(db.Boolean, default=False)
+    started_at = db.Column(DateTime, default=datetime.datetime.utcnow)
+    completed_at = db.Column(DateTime, nullable=True)
+    
+    # Track scores and progress through existing GameSessions
+    easy_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id'), nullable=True)
+    medium_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id'), nullable=True)
+    hard_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id'), nullable=True)
+    
+    # Relationships to GameSessions
+    easy_session = db.relationship('GameSession', foreign_keys=[easy_session_id])
+    medium_session = db.relationship('GameSession', foreign_keys=[medium_session_id])
+    hard_session = db.relationship('GameSession', foreign_keys=[hard_session_id])
+    
+    user = db.relationship('User', backref='challenge_progress', lazy=True)
+
+    @property
+    def can_advance(self):
+        """Check if player can advance to next difficulty"""
+        if self.current_difficulty == 'easy' and self.easy_session:
+            correct_count = CategoryAttempt.query.join(Category).filter(
+                CategoryAttempt.session_id == self.easy_session_id,
+                CategoryAttempt.is_correct == True
+            ).count()
+            return correct_count >= 4
+        elif self.current_difficulty == 'medium' and self.medium_session:
+            correct_count = CategoryAttempt.query.join(Category).filter(
+                CategoryAttempt.session_id == self.medium_session_id,
+                CategoryAttempt.is_correct == True
+            ).count()
+            return correct_count >= 4
+        return False
+
+    @property
+    def total_score(self):
+        """Calculate total score across all difficulties"""
+        scores = []
+        if self.easy_session:
+            scores.append(self.easy_session.total_points)
+        if self.medium_session:
+            scores.append(self.medium_session.total_points)
+        if self.hard_session:
+            scores.append(self.hard_session.total_points)
+        return sum(scores)

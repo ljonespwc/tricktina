@@ -2,8 +2,9 @@ from datetime import datetime
 from typing import Optional, List, Dict
 from flask import current_app
 from .openai_helper import generate_categories
-from ..models import User, Game, GameSession, Category, CategoryAttempt, Subject, db
+from ..models import User, Game, GameSession, Category, CategoryAttempt, Subject, Challenge, ChallengeGame, ChallengeProgress, db
 from ..utils.filters import timeago
+from datetime import datetime, timedelta
 from sqlalchemy import desc
 import random
 import string
@@ -107,17 +108,22 @@ class GameManager:
 
     def cleanup_abandoned_sessions(self, user_id: str):
         """Clean up any abandoned game sessions"""
-        abandoned_sessions = GameSession.query.filter_by(
-            user_id=user_id,
-            completed=False
-        ).all()
-        
-        for session in abandoned_sessions:
-            # Check if no attempts were made
-            if not session.attempts:
+        try:
+            # Find abandoned sessions (no attempts and created more than 1 hour ago)
+            abandoned_sessions = GameSession.query.filter(
+                GameSession.user_id == user_id,
+                GameSession.completed == False,
+                GameSession.started_at < datetime.utcnow() - timedelta(hours=1),
+                ~GameSession.attempts.any()  # No attempts made
+            ).all()
+            
+            for session in abandoned_sessions:
                 db.session.delete(session)
-        
-        db.session.commit()
+            
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            current_app.logger.error(f"Error cleaning up sessions: {str(e)}")
     
     def set_share_type(self, game_id: int, share_type: str) -> Game:
         """Set the sharing type for a game"""
@@ -198,8 +204,8 @@ class GameManager:
             game_id=game_id,
             user_id=user_id,
             started_at=datetime.utcnow(),
-            total_points=0,  # Explicitly set initial points
-            completed=False  # Explicitly set initial completion status
+            total_points=0,
+            completed=False
         )
         db.session.add(session)
         db.session.commit()
@@ -259,22 +265,79 @@ class GameManager:
             if is_correct:
                 session.total_points += points_earned
 
+            # Get challenge context
+            challenge_game = ChallengeGame.query.filter_by(
+                game_id=category.game_id
+            ).first()
+            
+            # Get current progress
+            progress = None
+            if challenge_game:
+                progress = ChallengeProgress.query.filter_by(
+                    challenge_id=challenge_game.challenge_id,
+                    user_id=session.user_id
+                ).first()
+
             db.session.commit()
 
-            return {
+            # Calculate completion and advancement status
+            completed_categories = self.get_completed_categories(session.id)
+            correct_count = len(completed_categories)
+            is_game_complete = (correct_count + len(self.get_defeated_categories(session.id))) == 5
+            
+            # Determine if player can advance to next difficulty
+            can_advance = False
+            next_difficulty = None
+            if progress and is_game_complete:
+                if correct_count >= 4:  # Need 4/5 correct to advance
+                    if progress.current_difficulty == 'easy':
+                        can_advance = True
+                        next_difficulty = 'medium'
+                    elif progress.current_difficulty == 'medium':
+                        can_advance = True
+                        next_difficulty = 'hard'
+
+            # Build response with challenge context
+            response = {
                 'success': True,
                 'is_correct': is_correct,
                 'points': points_earned,
                 'total_points': session.total_points,
                 'category_id': category_id,
                 'attempts': attempt_number,
-                'game_completed': len(self.get_completed_categories(session.id)) == 5,
+                'game_completed': is_game_complete,
                 'session_id': session.id,
                 'difficulty': category.game.difficulty,
                 'point_deduction': difficulty_config['deduction'],
                 'multiplier': difficulty_config['multiplier'],
-                'correct_answer': category.answer if attempt_number >= 3 and not is_correct else None
+                'correct_answer': category.answer if attempt_number >= 3 and not is_correct else None,
+                
+                # Challenge-specific data
+                'challenge_data': {
+                    'correct_count': correct_count,
+                    'can_advance': can_advance,
+                    'next_difficulty': next_difficulty,
+                    'challenge_total': progress.total_score if progress else None,
+                    'current_difficulty': progress.current_difficulty if progress else None
+                } if progress else None
             }
+
+            # If game is complete, update challenge progress
+            if is_game_complete and progress:
+                if progress.current_difficulty == 'easy':
+                    progress.easy_score = session.total_points
+                    progress.easy_correct = correct_count
+                elif progress.current_difficulty == 'medium':
+                    progress.medium_score = session.total_points
+                    progress.medium_correct = correct_count
+                elif progress.current_difficulty == 'hard':
+                    progress.hard_score = session.total_points
+                    progress.hard_correct = correct_count
+                    progress.completed = True
+                    progress.completed_at = datetime.utcnow()
+                db.session.commit()
+
+            return response
 
         except Exception as e:
             print(f"Error in submit_attempt: {str(e)}")
@@ -291,6 +354,25 @@ class GameManager:
             ).distinct(CategoryAttempt.category_id).all()
         ]
 
+    def get_defeated_categories(self, session_id: int) -> List[int]:
+        """Get list of category IDs that have reached max attempts without success"""
+        # Get all attempts grouped by category
+        category_attempts = db.session.query(
+            CategoryAttempt.category_id,
+            db.func.count(CategoryAttempt.id).label('attempt_count'),
+            db.func.bool_or(CategoryAttempt.is_correct).label('has_correct')
+        ).filter(
+            CategoryAttempt.session_id == session_id
+        ).group_by(
+            CategoryAttempt.category_id
+        ).having(
+            db.and_(
+                db.func.count(CategoryAttempt.id) >= 3,  # Max attempts reached
+                db.func.bool_or(CategoryAttempt.is_correct) == False  # No correct answers
+            )
+        ).all()
+        
+        return [cat.category_id for cat in category_attempts]
 
     def generate_share_code(self) -> str:
         """Generate a unique share code"""
@@ -300,26 +382,28 @@ class GameManager:
                 return code
 
     def get_leaderboard(self, game_id: int) -> List[tuple]:
-        """Get leaderboard for a specific game and its shared instances"""
+        """Get leaderboard for current difficulty level"""
         try:
             game = Game.query.get(game_id)
             if not game:
                 return []
             
-            # If this is a shared game, get the original game ID
-            original_game_id = game.original_game_id if game.original_game_id else game.id
+            # Get all games of same difficulty in this challenge
+            challenge_game = ChallengeGame.query.filter_by(
+                game_id=game_id
+            ).first()
             
-            # Get all related game IDs (original + shared instances)
-            related_games = Game.query.filter(
-                db.or_(
-                    Game.id == original_game_id,
-                    Game.original_game_id == original_game_id
-                )
-            ).with_entities(Game.id).all()
+            if not challenge_game:
+                return []
+                
+            related_games = ChallengeGame.query.filter_by(
+                challenge_id=challenge_game.challenge_id,
+                difficulty=game.difficulty
+            ).with_entities(ChallengeGame.game_id).all()
             
-            game_ids = [g.id for g in related_games]
+            game_ids = [g.game_id for g in related_games]
             
-            # Get leaderboard entries for all related games
+            # Get leaderboard entries
             results = db.session.query(
                 User,
                 GameSession.total_points.label('points'),
@@ -331,7 +415,7 @@ class GameManager:
                 GameSession.completed == True
             ).order_by(
                 desc('points')
-            ).limit(10).all()
+            ).limit(15).all()
             
             return results
         except Exception as e:
@@ -354,3 +438,71 @@ class GameManager:
             'completed_games': completed_games,
             'total_points': total_points
         }
+        
+    def get_challenge_progress(self, challenge_id: int, user_id: str) -> Optional[ChallengeProgress]:
+        """Get or create challenge progress for a user"""
+        progress = ChallengeProgress.query.filter_by(
+            challenge_id=challenge_id,
+            user_id=user_id
+        ).first()
+        
+        if not progress:
+            progress = ChallengeProgress(
+                challenge_id=challenge_id,
+                user_id=user_id,
+                current_difficulty='easy'
+            )
+            db.session.add(progress)
+            db.session.commit()
+        
+        return progress
+
+    def check_advancement_eligibility(self, session_id: int) -> bool:
+        """Check if player can advance to next difficulty (4/5 correct needed)"""
+        correct_count = CategoryAttempt.query.join(Category).filter(
+            CategoryAttempt.session_id == session_id,
+            CategoryAttempt.is_correct == True
+        ).distinct(CategoryAttempt.category_id).count()
+        
+        return correct_count >= 4
+
+    def advance_difficulty(self, progress_id: int) -> Dict:
+        """Advance to next difficulty level"""
+        progress = ChallengeProgress.query.get_or_404(progress_id)
+        
+        difficulty_progression = {
+            'easy': 'medium',
+            'medium': 'hard'
+        }
+        
+        next_difficulty = difficulty_progression.get(progress.current_difficulty)
+        if not next_difficulty:
+            return {'success': False, 'error': 'Already at maximum difficulty'}
+        
+        progress.current_difficulty = next_difficulty
+        db.session.commit()
+        
+        return {'success': True, 'difficulty': next_difficulty}
+
+    def update_challenge_progress(self, progress_id: int, session_id: int) -> None:
+        """Update challenge progress after completing a difficulty level"""
+        progress = ChallengeProgress.query.get(progress_id)
+        session = GameSession.query.get(session_id)
+        
+        if not progress or not session:
+            return
+        
+        # Update scores and correct counts
+        if session.game.difficulty == 'easy':
+            progress.easy_score = session.total_points
+            progress.easy_correct = len(self.get_completed_categories(session_id))
+        elif session.game.difficulty == 'medium':
+            progress.medium_score = session.total_points
+            progress.medium_correct = len(self.get_completed_categories(session_id))
+        elif session.game.difficulty == 'hard':
+            progress.hard_score = session.total_points
+            progress.hard_correct = len(self.get_completed_categories(session_id))
+            progress.completed = True
+            progress.completed_at = datetime.utcnow()
+        
+        db.session.commit()

@@ -3,24 +3,77 @@ import { LeaderboardManager } from './leaderboard.js';
 
 class GameManager {
     constructor() {
+        console.log('GameManager constructor starting...');
         this.initializeElements();
+        console.log('After initialization - Progress ID:', this.progressId);
         this.bindEvents();
         this.currentCategory = null;
         this.answerChoices = null;
         this.attemptCount = 0;
         this.remainingPoints = 100;
-        this.maxAttempts = 3;  // New constant
+        this.maxAttempts = 3;
         this.attemptsRemainingElement = document.getElementById('attemptsRemaining');
-
-        // Add difficulty deduction mapping
         this.difficultyDeductions = {
             'easy': 10,
             'medium': 20,
             'hard': 30
         };
+
+        this.challengeId = null;
+        this.progressId = null;
+        this.currentDifficulty = null;
+        this.correctCategories = 0;
+
+        // Check for stored advancement state after initialization
+        this.checkStoredAdvancement();
     }
 
     initializeElements() {
+        console.log('Initializing elements...');
+        
+        // Get container with game data - update selector to match actual HTML
+        const container = document.querySelector('.container[data-game-id]');
+        console.log('Found container:', container);
+        
+        if (container) {
+            // Store all data attributes as properties
+            this.gameId = container.dataset.gameId;
+            this.challengeId = container.dataset.challengeId;
+            this.progressId = container.dataset.progressId;
+            this.currentDifficulty = container.dataset.difficulty;
+            this.correctCategories = parseInt(container.dataset.correctCategories) || 0;
+            
+            // Store in session storage as backup
+            sessionStorage.setItem('gameProgressId', this.progressId);
+            sessionStorage.setItem('gameDifficulty', this.currentDifficulty);
+            
+            console.log('Initialized game data:', {
+                gameId: this.gameId,
+                challengeId: this.challengeId,
+                progressId: this.progressId,
+                difficulty: this.currentDifficulty,
+                correctCategories: this.correctCategories
+            });
+        } else {
+            // Try to recover from session storage
+            this.progressId = sessionStorage.getItem('gameProgressId');
+            this.currentDifficulty = sessionStorage.getItem('gameDifficulty');
+            console.error('Game container not found, recovered data:', {
+                progressId: this.progressId,
+                difficulty: this.currentDifficulty
+            });
+        }
+
+        // Add advancement button container
+        this.advancementContainer = document.createElement('div');
+        this.advancementContainer.className = 'text-center mt-4';
+        const categoriesGrid = document.querySelector('.categories-grid');
+        if (categoriesGrid) {
+            categoriesGrid.after(this.advancementContainer);
+        } else {
+            console.error('Categories grid not found!');
+        }
+        
         // Core elements
         this.answerChoicesContainer = document.getElementById('answerChoicesContainer');
         this.attemptsContainer = document.getElementById('attemptsContainer');
@@ -50,6 +103,65 @@ class GameManager {
 
         // Initialize tooltips
         this.initializeTooltips();
+    }
+
+    checkStoredAdvancement() {
+        // Only proceed if we have a progress ID
+        if (!this.progressId) {
+            return;
+        }
+
+        // Check localStorage for advancement state
+        const storageKey = `challenge_${this.progressId}`;
+        const canAdvance = localStorage.getItem(`${storageKey}_can_advance`);
+        const nextDifficulty = localStorage.getItem(`${storageKey}_next_difficulty`);
+        const completedCategories = localStorage.getItem(`${storageKey}_completed_categories`);
+
+        // If we have stored state and it matches current difficulty
+        if (canAdvance === 'true' && nextDifficulty && completedCategories) {
+            this.correctCategories = parseInt(completedCategories);
+            
+            // Only show advancement if we're still on the same difficulty level
+            if (this.currentDifficulty && 
+                ((this.currentDifficulty === 'easy' && nextDifficulty === 'medium') ||
+                 (this.currentDifficulty === 'medium' && nextDifficulty === 'hard'))) {
+                this.showAdvancementButton(nextDifficulty);
+            }
+        }
+    }
+
+    clearStoredAdvancement() {
+        if (this.progressId) {
+            const storageKey = `challenge_${this.progressId}`;
+            localStorage.removeItem(`${storageKey}_can_advance`);
+            localStorage.removeItem(`${storageKey}_next_difficulty`);
+            localStorage.removeItem(`${storageKey}_completed_categories`);
+        }
+    }
+
+    showAdvancementButton(nextDifficulty) {
+        const buttonHtml = `
+            <button class="btn btn-lg btn-purple advancement-button">
+                <i class="fas fa-arrow-right me-2"></i>
+                Continue to ${nextDifficulty.charAt(0).toUpperCase() + nextDifficulty.slice(1)} Difficulty
+            </button>
+        `;
+        
+        this.advancementContainer.innerHTML = buttonHtml;
+        
+        // Add click handler
+        const advancementButton = this.advancementContainer.querySelector('.advancement-button');
+        if (advancementButton) {
+            advancementButton.addEventListener('click', () => this.handleAdvancement(nextDifficulty));
+        }
+
+        // Store advancement state
+        if (this.progressId) {
+            const storageKey = `challenge_${this.progressId}`;
+            localStorage.setItem(`${storageKey}_can_advance`, 'true');
+            localStorage.setItem(`${storageKey}_next_difficulty`, nextDifficulty);
+            localStorage.setItem(`${storageKey}_completed_categories`, this.correctCategories.toString());
+        }
     }
 
     bindEvents() {
@@ -83,45 +195,46 @@ class GameManager {
     }
 
     async handleCopyShare() {
-        if (!this.shareUrlInput) return;
+            if (!this.shareUrlInput) return;
 
-        try {
-            await navigator.clipboard.writeText(this.shareUrlInput.value);
-            
-            // Visual feedback on button
-            const button = this.copyShareButton;
-            const originalContent = button.innerHTML;
-            button.classList.add('btn-copy-success');
-            button.innerHTML = '<i class="fas fa-check"></i>';
-            
-            // Small confetti celebration
-            confetti({
-                particleCount: 30,
-                spread: 40,
-                origin: { y: 0.5 },
-                zIndex: 2000
-            });
+            try {
+                const shareUrl = this.shareUrlInput.value;
+                await navigator.clipboard.writeText(shareUrl);
+                
+                // Visual feedback
+                const button = this.copyShareButton;
+                const originalContent = button.innerHTML;
+                button.classList.add('btn-copy-success');
+                button.innerHTML = '<i class="fas fa-check"></i>';
+                
+                // Small confetti
+                confetti({
+                    particleCount: 30,
+                    spread: 40,
+                    origin: { y: 0.5 },
+                    zIndex: 2000
+                });
 
-            // Reset button after 2 seconds
-            setTimeout(() => {
-                button.classList.remove('btn-copy-success');
-                button.innerHTML = originalContent;
-            }, 2000);
-
-            // Update tooltip
-            const tooltip = bootstrap.Tooltip.getInstance(button);
-            if (tooltip) {
-                tooltip.setContent({ '.tooltip-inner': 'Copied!' });
+                // Reset button after 2 seconds
                 setTimeout(() => {
-                    tooltip.setContent({ '.tooltip-inner': 'Copy to clipboard' });
+                    button.classList.remove('btn-copy-success');
+                    button.innerHTML = originalContent;
                 }, 2000);
-            }
 
-        } catch (err) {
-            console.error('Failed to copy:', err);
-            showError('Failed to copy share link');
+                // Update tooltip
+                const tooltip = bootstrap.Tooltip.getInstance(button);
+                if (tooltip) {
+                    tooltip.setContent({ '.tooltip-inner': 'Copied!' });
+                    setTimeout(() => {
+                        tooltip.setContent({ '.tooltip-inner': 'Copy to clipboard' });
+                    }, 2000);
+                }
+
+            } catch (err) {
+                console.error('Failed to copy:', err);
+                showError('Failed to copy share link');
+            }
         }
-    }
 
     async handlePublishGlobally() {
         try {
@@ -657,41 +770,216 @@ class GameManager {
             dataGameCompleted: data.game_completed
         });
 
-        if (isGameComplete || data.game_completed) {
-            // Show completion modal with final score
-            document.getElementById('finalScore').textContent = data.total_points;
-            this.gameCompleteModal.show();
-
-            // Trigger confetti
-            confetti({
-                particleCount: 100,
-                spread: 70,
-                origin: { y: 0.6 }
-            });
-
-            // Automatically complete the game
-            fetch(`/game/${this.gameId}/complete`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            }).then(response => {
-                if (!response.ok) {
-                    console.error('Error completing game');
-                }
-                // Refresh leaderboard if it exists
-                if (this.leaderboard && typeof this.leaderboard.fetchAndUpdate === 'function') {
-                    this.leaderboard.fetchAndUpdate();
-                }
-            }).catch(error => {
-                console.error('Error completing game:', error);
-            });
-
+        if (isGameComplete) {
+            this.handleGameCompletion(data);
         } else {
             // Show category completion modal
             document.getElementById('pointsEarned').textContent = 
                 `You earned ${data.points} points!`;
             this.categoryCompleteModal.show();
+        }
+    }
+// LANCE START
+    async handleGameCompletion(data) {
+        // Get or recover progress ID
+        if (!this.progressId) {
+            this.progressId = sessionStorage.getItem('gameProgressId');
+            console.log('Recovered progress ID from session storage:', this.progressId);
+        }
+
+        console.log('Handling game completion:', {
+            progressId: this.progressId,
+            correctCategories: this.correctCategories,
+            data: data
+        });
+
+        // Get accurate count of completed categories
+        const completedCategories = document.querySelectorAll('.category-card.complete').length;
+        this.correctCategories = completedCategories;
+
+        // Check for advancement eligibility (4/5 correct needed)
+        const canAdvance = completedCategories >= 4;
+        
+        // Different completion messages based on performance
+        let modalTitle, modalMessage;
+        if (this.currentDifficulty === 'hard') {
+            modalTitle = 'Challenge Complete!';
+            modalMessage = `Congratulations! You've completed the hardest difficulty with ${completedCategories}/5 correct!`;
+        } else {
+            modalTitle = 'Level Complete!';
+            modalMessage = `You completed this level with ${completedCategories}/5 correct. ${canAdvance ? "You've qualified for the next difficulty!" : "4 correct answers needed to advance."}`;
+        }
+
+        // Update modal content
+        document.getElementById('gameCompleteTitle').textContent = modalTitle;
+        document.getElementById('gameCompleteMessage').textContent = modalMessage;
+        document.getElementById('finalScore').textContent = data.total_points;
+
+        if (!this.progressId) {
+            console.error('Still no progress ID available!');
+            showError('Failed to save completion status: Missing progress ID');
+            return;
+        }
+
+        // Show advancement button if eligible
+        if (canAdvance && this.currentDifficulty !== 'hard') {
+            this.showAdvancementButton();
+        }
+
+        // Show completion modal
+        this.gameCompleteModal.show();
+
+        // Trigger confetti
+        confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 }
+        });
+
+        // Mark current difficulty as completed
+        await this.completeCurrentDifficulty(data.total_points, completedCategories);
+    }
+
+//LANCE MODAL CLOSE CHANGES
+    async completeCurrentDifficulty(points, correctCount) {
+        console.log('Starting completeCurrentDifficulty:', {
+            progressId: this.progressId,
+            currentDifficulty: this.currentDifficulty,
+            points: points,
+            correctCount: correctCount
+        });
+
+        if (!this.progressId) {
+            this.progressId = sessionStorage.getItem('gameProgressId');
+            console.log('Recovered progress ID from session storage:', this.progressId);
+        }
+
+        if (!this.currentDifficulty) {
+            this.currentDifficulty = document.querySelector('.container[data-game-id]')?.dataset.difficulty;
+            console.log('Recovered difficulty from DOM:', this.currentDifficulty);
+        }
+
+        // Validate all required data is present
+        if (!this.progressId || !this.currentDifficulty || points === undefined || correctCount === undefined) {
+            console.error('Missing required data:', {
+                progressId: this.progressId,
+                difficulty: this.currentDifficulty,
+                points: points,
+                correctCount: correctCount
+            });
+            throw new Error('Missing required data');
+        }
+
+        try {
+            const response = await fetch(`/challenge/progress/${this.progressId}/complete`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    difficulty: this.currentDifficulty,
+                    points: points,
+                    correct_count: correctCount
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to complete difficulty level');
+            }
+
+            // Update challenge total in header
+            const challengeTotalBadge = document.querySelector('.badge.bg-purple');
+            if (challengeTotalBadge && data.total_score !== undefined) {
+                challengeTotalBadge.innerHTML = `<i class="fas fa-star me-1"></i>Challenge Total: ${data.total_score} points`;
+            }
+
+            return data;
+
+        } catch (error) {
+            console.error('Error completing difficulty:', error);
+            showError('Failed to save completion status');
+            throw error;
+        }
+    }
+
+    showAdvancementButton() {
+        // Determine next difficulty based on current
+        const nextDifficulty = this.currentDifficulty === 'easy' ? 'medium' : 'hard';
+        
+        console.log('Showing advancement button:', {
+            currentDifficulty: this.currentDifficulty,
+            nextDifficulty: nextDifficulty
+        });
+        
+        const buttonHtml = `
+            <button class="btn btn-lg btn-purple advancement-button">
+                <i class="fas fa-arrow-right me-2"></i>
+                Continue to ${nextDifficulty.charAt(0).toUpperCase() + nextDifficulty.slice(1)} Difficulty
+            </button>
+        `;
+        
+        this.advancementContainer.innerHTML = buttonHtml;
+        
+        // Add click handler
+        const advancementButton = this.advancementContainer.querySelector('.advancement-button');
+        if (advancementButton) {
+            advancementButton.addEventListener('click', () => this.handleAdvancement(nextDifficulty));
+        }
+
+        // Store advancement state
+        if (this.progressId) {
+            const storageKey = `challenge_${this.progressId}`;
+            localStorage.setItem(`${storageKey}_can_advance`, 'true');
+            localStorage.setItem(`${storageKey}_next_difficulty`, nextDifficulty);
+            localStorage.setItem(`${storageKey}_completed_categories`, this.correctCategories.toString());
+        }
+    }
+
+    async handleAdvancement(nextDifficulty) {
+        if (!this.progressId) {
+            console.error('No progress ID available');
+            showError('Failed to advance: No progress ID');
+            return;
+        }
+
+        try {
+            console.log('Advancing difficulty:', {
+                progressId: this.progressId,
+                nextDifficulty: nextDifficulty
+            });
+
+            const response = await fetch(`/challenge/progress/${this.progressId}/advance`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    next_difficulty: nextDifficulty
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to advance to next difficulty');
+            }
+
+            // Clear stored advancement state before redirect
+            this.clearStoredAdvancement();
+
+            // Redirect to next difficulty
+            if (data.redirect) {
+                window.location.href = data.redirect;
+            } else {
+                throw new Error('No redirect URL provided');
+            }
+
+        } catch (error) {
+            console.error('Error advancing difficulty:', error);
+            showError('Failed to advance to next difficulty');
+            throw error;
         }
     }
 
@@ -791,13 +1079,6 @@ class GameManager {
             const attemptElement = this.createAttemptElement(attempt);
             this.attemptsContainer.appendChild(attemptElement);
         });
-    }
-
-    getDifficultyClass(difficulty) {
-        const difficultyNum = parseInt(difficulty);
-        if (difficultyNum <= 3) return 'bg-success';
-        if (difficultyNum <= 7) return 'bg-warning';
-        return 'bg-danger';
     }
 }
 

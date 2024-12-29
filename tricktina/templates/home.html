@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- Header -->
 <header class="header-gradient text-white mb-5">
     <div class="container text-center">
         <div class="header-content">
@@ -9,203 +8,128 @@
                 <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}" alt="Tina AI">
             </div>
             <h1 class="display-4 fw-bold mb-4">Tricky Tina's Trivia Challenge</h1>
-            <p class="lead mb-4">Create a game, earn points, and challenge others!</p>
+            <p class="lead mb-4">Progress through three difficulty levels in each challenge!</p>
         </div>
     </div>
 </header>
 
 <div class="container">
     <div class="row g-4">
-        <!-- Main Game Area -->
+        <!-- Main Content Area -->
         <div class="col-lg-8">
             {% if current_user.is_authenticated %}
-                <!-- Subject Selection -->
-                <div class="card mb-4">
-                    <div class="card-body">
-                        <h3 class="h4 mb-4">Start A New Game</h3>
-                        <div class="row g-3">
-                            {% for subject in subjects %}
-                            <div class="col-md-6">
-                                <div class="subject-card card h-100" data-subject-id="{{ subject.id }}">
-                                    <div class="card-body">
-                                        <h4 class="h5 mb-2">{{ subject.name }}</h4>
-                                        <p class="text-muted small mb-3">{{ subject.description }}</p>
-
-                                        <!-- Difficulty Selection -->
-                                        <div class="difficulty-select mb-3">
-                                            <label class="form-label small text-muted">Select Difficulty:</label>
-                                            <div class="btn-group w-100" role="group">
-                                                <input type="radio" class="btn-check" name="difficulty-{{ subject.id }}"
-                                                    id="easy-{{ subject.id }}" value="easy" autocomplete="off">
-                                                <label class="btn btn-outline-success btn-sm" for="easy-{{ subject.id }}">
-                                                    Easy
-                                                </label>
-
-                                                <input type="radio" class="btn-check" name="difficulty-{{ subject.id }}"
-                                                    id="medium-{{ subject.id }}" value="medium" autocomplete="off" checked>
-                                                <label class="btn btn-outline-warning btn-sm" for="medium-{{ subject.id }}">
-                                                    Medium
-                                                </label>
-
-                                                <input type="radio" class="btn-check" name="difficulty-{{ subject.id }}"
-                                                    id="hard-{{ subject.id }}" value="hard" autocomplete="off">
-                                                <label class="btn btn-outline-danger btn-sm" for="hard-{{ subject.id }}">
-                                                    Hard
-                                                </label>
-                                            </div>
-                                        </div>
-
-                                        <button class="btn btn-purple btn-sm start-game-btn w-100">
-                                            <i class="fas fa-play me-2"></i>Start Game
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Active Games -->
-                {% if active_games %}
-                <div class="card mb-4">
-                    <div class="card-body">
-                        <h3 class="h4 mb-4">Your Active Games</h3>
-                        <div class="active-games-list">
-                            {% for session in active_games %}
-                            <div class="active-game-card mb-3">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h5 class="mb-1">
-                                            {{ session.game.subject.name }}
-                                            {% if session.game.share_type == 'global' or (session.game.original_game and session.game.original_game.share_type ==
-                                            'global') %}
-                                            <span class="game-type-indicator global">
-                                                <i class="fas fa-globe"></i>Global Challenges
-                                            </span>
-                                            {% elif session.game.original_game_id %}
-                                            <span class="game-type-indicator shared">
-                                                <i class="fas fa-share-alt"></i>Shared by {{ session.game.original_game.creator.name }}
-                                            </span>
-                                            {% elif session.game.creator_id == current_user.id %}
-                                            <span class="game-type-indicator created">
-                                                <i class="fas fa-pencil-alt"></i>Created by you
-                                            </span>
-                                            {% endif %}
-                                        </h5>
-                                        <p class="text-muted mb-0 small">
-                                            Started {{ session.started_at|timeago }}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <span class="badge bg-purple me-2">
-                                            {{ session.total_points }} points
-                                        </span>
-                                        <a href="{{ url_for('main.play_game', game_id=session.game.id) }}"
-                                            class="btn btn-sm btn-purple">
-                                            Continue
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-                {% endif %}
-            
-                <!-- Completed Games -->
-                {% if completed_games %}
-                <div class="card mb-4">
-                    <div class="card-body">
-                        <h3 class="h4 mb-4">Your Completed Games</h3>
-                        <div class="completed-games-list">
-                            {% for session in completed_games %}
-                            <a href="{{ url_for('main.play_game', game_id=session.game_id) }}" class="text-decoration-none">
-                                <div class="completed-game-card mb-3">
+            <!-- Today's Challenges -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="h4 mb-4">Start A New Challenge</h3>
+                    <div class="row g-3">
+                        {% for challenge in todays_challenges %}
+                        <div class="col-md-6">
+                            <div class="challenge-card card h-100">
+                                <div class="card-body">
+                                    <h4 class="h5 mb-2">{{ challenge.subject.name }}</h4>
                                     <div class="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <h5 class="mb-1 text-dark">
-                                                {{ session.game.subject.name }}
-                                                <!-- Add difficulty badge here -->
-                                                <span class="badge difficulty-badge 
-                                                    {% if session.game.difficulty == 'easy' %}bg-success
-                                                    {% elif session.game.difficulty == 'medium' %}bg-warning
-                                                    {% else %}bg-danger{% endif %}">
-                                                    {{ session.game.difficulty|upper }}
-                                                </span>
-                                                {% if session.game.share_type == 'global' or (session.game.original_game and
-                                                session.game.original_game.share_type ==
-                                                'global') %}
-                                                <span class="game-type-indicator global">
-                                                    <i class="fas fa-globe"></i>Global Challenge
-                                                </span>
-                                                {% elif session.game.original_game_id %}
-                                                <span class="game-type-indicator shared">
-                                                    <i class="fas fa-share-alt"></i>Shared by {{ session.game.original_game.creator.name
-                                                    }}
-                                                </span>
-                                                {% elif session.game.creator_id == current_user.id %}
-                                                <span class="game-type-indicator created">
-                                                    <i class="fas fa-pencil-alt"></i>Created by you
-                                                </span>
-                                                {% endif %}
-                                            </h5>
-                                            <p class="text-muted mb-0 small">
-                                                Completed {{ session.completed_at|timeago }}
-                                            </p>
-                                        </div>
-                                        <div>
-                                            <span class="badge bg-success">
-                                                {{ session.total_points }} points
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </a>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-                {% endif %}
-
-                <!-- Global Games -->
-                {% if global_games %}
-                <div class="card mb-4">
-                    <div class="card-body">
-                        <h3 class="h4 mb-4">
-                            <i class="fas fa-globe me-2"></i>Global Challenges
-                        </h3>
-                        <div class="global-games-list">
-                            {% for game in global_games %}
-                            <div class="global-game-card mb-3">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h5 class="mb-1">{{ game.subject.name }}</h5>
-                                        <p class="text-muted mb-0 small">
-                                            Created by {{ game.creator.name }} • {{ game.created_at|timeago }}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        {% set existing_session = game_manager.get_session(game.id, current_user.id) %}
-                                        {% if existing_session %}
-                                        <span class="badge bg-secondary">
-                                            <i class="fas fa-check me-1"></i>Already Played
-                                        </span>
+                                        {% if challenge.id in active_challenges|map(attribute='challenge_id')|list %}
+                                        <button class="btn btn-secondary btn-sm" disabled>
+                                            <i class="fas fa-clock me-2"></i>In Progress
+                                        </button>
+                                        {% elif challenge.id in completed_challenges|map(attribute='challenge_id')|list %}
+                                        <button class="btn btn-success btn-sm" disabled>
+                                            <i class="fas fa-check me-2"></i>Completed
+                                        </button>
                                         {% else %}
-                                        <a href="{{ url_for('main.play_shared_game', share_code=game.share_code) }}"
-                                            class="btn btn-sm btn-purple">
-                                            <i class="fas fa-play me-1"></i>Play
+                                        <a href="{{ url_for('main.start_challenge', challenge_id=challenge.id) }}"
+                                            class="btn btn-purple btn-sm">
+                                            <i class="fas fa-play me-2"></i>Start Challenge
                                         </a>
                                         {% endif %}
                                     </div>
                                 </div>
                             </div>
-                            {% endfor %}
                         </div>
+                        {% else %}
+                        <div class="col-12">
+                            <div class="text-center text-muted p-4">
+                                <i class="fas fa-calendar-day mb-2 fs-3"></i>
+                                <p class="mb-0">No challenges available today</p>
+                                <p class="small mb-0">Check back tomorrow for new challenges!</p>
+                            </div>
+                        </div>
+                        {% endfor %}
                     </div>
                 </div>
-                {% endif %}
+            </div>
+
+            <!-- Active Challenges -->
+            {% if active_challenges %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="h4 mb-4">Your Active Challenges</h3>
+                    <div class="active-challenges-list">
+                        {% for progress in active_challenges %}
+                        <div class="active-game-card mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h5 class="mb-1">{{ progress.challenge.subject.name }}</h5>
+                                    <p class="text-muted mb-0 small">
+                                        Started {{ progress.started_at|timeago }} •
+                                        Currently on <span class="badge bg-purple">{{ progress.current_difficulty|title
+                                            }}</span>
+                                    </p>
+                                </div>
+                                <div>
+                                    <span class="badge bg-purple me-2">
+                                        {{ progress.total_score }} points
+                                    </span>
+                                    <a href="{{ url_for('main.continue_challenge', progress_id=progress.id) }}"
+                                        class="btn btn-sm btn-purple">
+                                        Continue
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Completed Challenges -->
+            {% if completed_challenges %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="h4 mb-4">Your Completed Challenges</h3>
+                    <div class="completed-challenges-list">
+                        {% for progress in completed_challenges %}
+                        <a href="{{ url_for('main.view_challenge_summary', progress_id=progress.id) }}"
+                            class="text-decoration-none">
+                            <div class="completed-game-card mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5 class="mb-1 text-dark">{{ progress.challenge.subject.name }}</h5>
+                                        <p class="text-muted mb-0 small">
+                                            Completed {{ progress.completed_at|timeago }} •
+                                            Reached <span class="badge 
+                                                    {% if progress.current_difficulty == 'hard' %}bg-danger
+                                                    {% elif progress.current_difficulty == 'medium' %}bg-warning
+                                                    {% else %}bg-success{% endif %}">
+                                                {{ progress.current_difficulty|title }}
+                                            </span>
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <span class="badge bg-success">
+                                            {{ progress.total_score }} points
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
 
             {% else %}
                 <!-- Login Card -->
@@ -272,28 +196,6 @@
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- New Game Modal -->
-<div class="modal fade" id="newGameModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Start A New Game</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="categories-list mb-4">
-                    <!-- Categories will be populated by JavaScript -->
-                </div>
-                <div class="text-center">
-                    <button class="btn btn-purple start-game-confirm">
-                        <i class="fas fa-play me-2"></i>Start Game
-                    </button>
                 </div>
             </div>
         </div>

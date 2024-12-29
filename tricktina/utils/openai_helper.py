@@ -1,6 +1,5 @@
 import os
 from openai import OpenAI
-from typing import Literal, Optional
 import json
 
 # Initialize OpenAI client
@@ -40,68 +39,57 @@ def get_system_prompt() -> str:
     Remember: Your goal is to challenge players while keeping the game fun and engaging through your unique personality."""
 
 def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5) -> list[dict]:
+    """
+    Modified to ensure consistent difficulty progression and appropriate challenge levels
+    """
     try:
-        system_prompt = get_system_prompt()
-        
-        # Add difficulty-specific guidelines
+        # Add difficulty-specific guidelines to the system prompt
         difficulty_guidelines = {
             'easy': """
             Difficulty Level: EASY
-            - Category Names: Use clear, straightforward topics
-            - Questions: Use simple language and provide clear context
-            - Answer Choices: Make alternatives distinctly different
-            - Knowledge Level: Focus on common knowledge and basic facts
-            Example: "First iPod" with question "Hey there! Can you tell me which year Apple released their very first iPod?"
+            - Questions should be basic knowledge and straightforward
+            - Use simple vocabulary and clear context
+            - Answer choices should be clearly distinct
+            - Focus on fundamental concepts
+            - Avoid technical terminology
+            Example complexity: "Which planet is closest to the Sun?" (Mercury)
             """,
             'medium': """
             Difficulty Level: MEDIUM
-            - Category Names: Use more specific topics
-            - Questions: Include more detailed context
-            - Answer Choices: Use closer alternatives that require careful thought
-            - Knowledge Level: Include moderate details and specific information
-            Example: "iPod Interface" with question "Here's a tricky one! Which iPod model first introduced the famous click wheel design?"
+            - Questions should require deeper knowledge
+            - Can use more complex vocabulary
+            - Answer choices can be more similar
+            - Include some specific details
+            - Moderate use of technical terms
+            Example complexity: "Which NASA mission first landed humans on the Moon?" (Apollo 11)
             """,
             'hard': """
             Difficulty Level: HARD
-            - Category Names: Use technical or specialized topics
-            - Questions: Include complex context and specific details
-            - Answer Choices: Use very similar alternatives that require expert knowledge
-            - Knowledge Level: Focus on deep knowledge and technical details
-            Example: "iPod Hardware" with question "Tech wizards, listen up! What was the groundbreaking storage technology used in the third-generation iPod Mini?"
+            - Questions should require expert knowledge
+            - Can use advanced vocabulary and concepts
+            - Answer choices can be very similar
+            - Include specific details and dates
+            - Technical terminology is acceptable
+            Example complexity: "What was the orbital inclination of the Apollo 11 mission?" (32.5°)
             """
         }
 
+        # Add to the existing prompt
         prompt = f"""Generate {count} unique {difficulty.upper()} difficulty categories for "{subject}".
 
         {difficulty_guidelines[difficulty]}
 
+        Special Requirements for {difficulty.upper()} difficulty:
+        1. Ensure consistent difficulty level across all questions
+        2. Questions should be appropriate for progression (easy->medium->hard)
+        3. No trick questions or misleading information
+        4. All questions should be factual and verifiable
+        
         For each category:
         1. Create a short, topical name (2-5 words)
         2. Write an engaging question in your voice
         3. Provide the correct answer
         4. Generate 5 highly plausible but incorrect answer choices
-
-        Requirements:
-        1. Category Names Should Be:
-           - Brief and topic-focused
-           - Never give away the answer
-           - No question marks or full questions
-           Example: "Live Aid" (not "Live Aid Concert Year")
-
-        2. Questions Should Be:
-           - Written in your unique voice and style
-           - Clear and specific
-           - Include any necessary context
-           - Use varied introductory phrases
-           Example: "I'm curious! Do you know which year the original Live Aid concert rocked the world?"
-
-        3. Answer Choices:
-           - Must be clearly distinct from each other
-           - Should be plausible within the context
-           - Avoid obviously wrong answers
-           - All choices should be similar in length/style
-           - No joke or silly answers
-           - Difficulty of choices should match {difficulty.upper()} level
 
         Return the response as a JSON array of exactly {count} categories, each with:
         - name: short topic name
@@ -113,15 +101,15 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
         {{
             "categories": [
                 {{
-                    "name": "Live Aid",
-                    "question": "I'm curious! Do you know which year the original Live Aid concert rocked the world?",
-                    "answer": "1985",
+                    "name": "Solar System Basics",
+                    "question": "Which planet is closest to the Sun?",
+                    "answer": "Mercury",
                     "answer_choices": [
-                        "1984",
-                        "1983",
-                        "1986",
-                        "1987",
-                        "1988"
+                        "Venus",
+                        "Mars",
+                        "Earth",
+                        "Jupiter",
+                        "Saturn"
                     ]
                 }}
             ]
@@ -132,19 +120,20 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
             messages=[
                 {
                     "role": "system",
-                    "content": system_prompt
+                    "content": get_system_prompt()
                 },
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.9,
+            temperature=0.7,  # Slightly lower temperature for more consistent difficulty
             max_tokens=1000,
             response_format={ "type": "json_object" }
         )
 
-        # Parse JSON response
+        # Parse and validate response
         data = json.loads(response.choices[0].message.content)
         categories = data['categories']
 
+        # Validate categories
         valid_categories = []
         for idx, cat in enumerate(categories, 1):
             validation_checks = {
@@ -163,9 +152,10 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
                 valid_categories.append(cat)
 
         if len(valid_categories) < count:
-            return generate_categories(subject, count)
+            return generate_categories(subject, difficulty, count)  # Recursively try again
 
         return valid_categories[:count]
 
     except Exception as e:
+        print(f"Error generating categories: {str(e)}")
         raise

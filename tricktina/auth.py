@@ -1,21 +1,30 @@
 # Standard library imports
 import os
-import datetime
-import secrets
 import uuid
+from datetime import datetime, timedelta
+from secrets import token_urlsafe
 from urllib.parse import urlparse
 
-from flask import Blueprint, url_for, redirect, flash, session, request, render_template
+# Third-party imports
+from flask import (
+    Blueprint,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for
+)
 from flask_login import login_user, logout_user
 from flask_mail import Mail, Message
 from werkzeug.security import generate_password_hash, check_password_hash
-from datetime import datetime, timedelta
-from secrets import token_urlsafe
+
+# Local imports
 from . import oauth
 from .models import User, MagicLink, db
 from .extensions import mail
 
-# Create the blueprint
+# Blueprint configuration
 bp = Blueprint('auth', __name__, url_prefix='/auth')
 
 # Configure Google OAuth
@@ -110,11 +119,6 @@ def authorize():
             session.pop('next', None)  # Remove it from session
             return redirect(next_page)
             
-        return redirect(url_for('main.home'))
-
-    except Exception as e:
-        print(f"Error in authorize: {str(e)}")
-        flash('Failed to authenticate with Google', 'error')
         return redirect(url_for('main.home'))
 
     except Exception as e:

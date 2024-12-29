@@ -5,82 +5,48 @@ class HomeManager {
         this.initializeElements();
         this.bindEvents();
         this.initializeLeaderboard();
-        this.initializeGlobalGames();
     }
 
     initializeElements() {
-        // Subject cards
-        this.subjectCards = document.querySelectorAll('.subject-card');
-        
-        // Global game elements
-        this.globalGameCards = document.querySelectorAll('.global-game-card');
+        // Challenge start buttons
+        this.startButtons = document.querySelectorAll('.challenge-card .btn-purple');
     }
 
     bindEvents() {
-        // Bind subject card start buttons
-        this.subjectCards.forEach(card => {
-            const startButton = card.querySelector('.start-game-btn');
-            if (startButton) {
-                startButton.addEventListener('click', (e) => this.handleGameStart(e, card));
-            }
+        // Bind challenge start buttons
+        this.startButtons.forEach(button => {
+            button.addEventListener('click', (e) => this.handleChallengeStart(e));
         });
     }
 
-    async handleGameStart(e, card) {
+    async handleChallengeStart(e) {
         e.preventDefault();
         const startButton = e.currentTarget;
-        const subjectId = card.dataset.subjectId;
-
-        // Get selected difficulty
-        const selectedDifficulty = card.querySelector(`input[name="difficulty-${subjectId}"]:checked`);
         
-        if (!selectedDifficulty) {
-            this.showError('Please select a difficulty level');
-            return;
-        }
-
         try {
+            // Show loading state
             startButton.disabled = true;
             startButton.innerHTML = `
                 <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                 Starting...
             `;
 
-            const response = await fetch('/game/new', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ 
-                    subject_id: subjectId,
-                    difficulty: selectedDifficulty.value
-                })
-            });
+            // Stop leaderboard polling before redirect
+            if (this.leaderboard) {
+                this.leaderboard.stop();
+            }
 
-            const data = await response.json();
-
-            if (data.success && data.redirect) {
-                // Stop leaderboard polling before redirect
-                if (this.leaderboard) {
-                    this.leaderboard.stop();
-                }
-                window.location.href = data.redirect;
-                return;
-            } 
-            
-            // Handle error case
-            startButton.disabled = false;
-            startButton.innerHTML = `<i class="fas fa-play me-2"></i>Start Game`;
-            this.showError(data.error || 'Failed to create game');
+            // Redirect to the challenge
+            window.location.href = startButton.href;
 
         } catch (error) {
-            console.error('Error creating game:', error);
-            this.showError('Failed to create game');
+            console.error('Error starting challenge:', error);
+            this.showError('Failed to start challenge');
             
             // Reset button
             startButton.disabled = false;
             startButton.innerHTML = `
-                <i class="fas fa-play me-2"></i>Start Game
+                <i class="fas fa-play me-2"></i>Start Challenge
             `;
         }
     }
@@ -89,7 +55,7 @@ class HomeManager {
         const errorDiv = document.createElement('div');
         errorDiv.className = 'alert alert-danger alert-dismissible fade show';
         errorDiv.innerHTML = `
-            ${message}
+            ${this.escapeHtml(message)}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         `;
         
@@ -113,35 +79,13 @@ class HomeManager {
         this.leaderboard.start();
     }
 
-    initializeGlobalGames() {
-        // Existing global games initialization code remains the same
-        this.globalGameCards.forEach(card => {
-            const playButton = card.querySelector('.btn-purple');
-            if (playButton) {
-                playButton.addEventListener('click', async (e) => {
-                    e.preventDefault();
-                    const shareCode = playButton.dataset.shareCode;
-                    
-                    try {
-                        playButton.disabled = true;
-                        playButton.innerHTML = `
-                            <span class="spinner-border spinner-border-sm"></span>
-                            Starting...
-                        `;
-                        
-                        window.location.href = playButton.href;
-                    } catch (error) {
-                        console.error('Error starting shared game:', error);
-                        this.showError('Failed to start shared game');
-                        
-                        playButton.disabled = false;
-                        playButton.innerHTML = `
-                            <i class="fas fa-play me-1"></i>Play
-                        `;
-                    }
-                });
-            }
-        });
+    escapeHtml(unsafe) {
+        return unsafe
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
     }
 }
 

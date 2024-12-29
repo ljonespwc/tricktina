@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="header-gradient text-white mb-5">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-3">
+            <div class="d-flex flex-column">
+                <h1 class="h2 mb-2">{{ progress.challenge.subject.name }}</h1>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-success">
+                        <i class="fas fa-trophy me-1"></i>{{ progress.total_score }} points
+                    </span>
+                    <span class="text-white-50">•</span>
+                    <span>Completed {{ progress.completed_at|timeago }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <div class="row g-4">
+        <!-- Progress Summary -->
+        <div class="col-lg-8">
+            <!-- Difficulty Progression -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="h4 mb-4">Challenge Progress</h3>
+
+                    <!-- Easy Level -->
+                    <div class="difficulty-section mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="h5 mb-0">
+                                <span class="badge bg-success me-2">Easy</span>
+                                {% if progress.easy_session %}
+                                {{ progress.easy_correct }}/5 Correct
+                                {% endif %}
+                            </h4>
+                            {% if progress.easy_session %}
+                            <span class="badge bg-purple">{{ progress.easy_score }} points</span>
+                            {% endif %}
+                        </div>
+                        {% if progress.easy_session %}
+                        {% set session = progress.easy_session %}
+                        {% include 'includes/_session_summary.html' %}
+                        {% else %}
+                        <div class="text-muted text-center p-3">
+                            <p class="mb-0">Level not attempted</p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Medium Level -->
+                    <div class="difficulty-section mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="h5 mb-0">
+                                <span class="badge bg-warning me-2">Medium</span>
+                                {% if progress.medium_session %}
+                                {{ progress.medium_correct }}/5 Correct
+                                {% endif %}
+                            </h4>
+                            {% if progress.medium_session %}
+                            <span class="badge bg-purple">{{ progress.medium_score }} points</span>
+                            {% endif %}
+                        </div>
+                        {% if progress.medium_session %}
+                        {% set session = progress.medium_session %}
+                        {% include 'includes/_session_summary.html' %}
+                        {% else %}
+                        <div class="text-muted text-center p-3">
+                            <p class="mb-0">
+                                {% if progress.easy_correct and progress.easy_correct >= 4 %}
+                                Not attempted yet
+                                {% else %}
+                                Locked (requires 4/5 correct in Easy)
+                                {% endif %}
+                            </p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Hard Level -->
+                    <div class="difficulty-section">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="h5 mb-0">
+                                <span class="badge bg-danger me-2">Hard</span>
+                                {% if progress.hard_session %}
+                                {{ progress.hard_correct }}/5 Correct
+                                {% endif %}
+                            </h4>
+                            {% if progress.hard_session %}
+                            <span class="badge bg-purple">{{ progress.hard_score }} points</span>
+                            {% endif %}
+                        </div>
+                        {% if progress.hard_session %}
+                        {% set session = progress.hard_session %}
+                        {% include 'includes/_session_summary.html' %}
+                        {% else %}
+                        <div class="text-muted text-center p-3">
+                            <p class="mb-0">
+                                {% if progress.medium_correct and progress.medium_correct >= 4 %}
+                                Not attempted yet
+                                {% else %}
+                                Locked (requires 4/5 correct in Medium)
+                                {% endif %}
+                            </p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Achievement Card -->
+            <div class="card mb-4">
+                <div class="card-body text-center">
+                    <div class="achievement-icon mb-3">
+                        {% if progress.current_difficulty == 'hard' %}
+                        <i class="fas fa-crown text-warning fs-1"></i>
+                        {% elif progress.current_difficulty == 'medium' %}
+                        <i class="fas fa-star text-purple fs-1"></i>
+                        {% else %}
+                        <i class="fas fa-medal text-success fs-1"></i>
+                        {% endif %}
+                    </div>
+                    <h3 class="h4 mb-2">Challenge Complete!</h3>
+                    <p class="text-muted mb-3">
+                        Reached {{ progress.current_difficulty|title }} Level
+                    </p>
+                    <div class="final-score">
+                        <span class="h2 text-purple mb-0">{{ progress.total_score }}</span>
+                        <span class="text-muted">points</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Share Card -->
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 class="h5 mb-3">Share Your Achievement</h3>
+                    <button class="btn btn-facebook w-100 mb-2" onclick="shareOnFacebook()">
+                        <i class="fab fa-facebook-f me-2"></i>Share on Facebook
+                    </button>
+                    <button class="btn btn-twitter w-100" onclick="shareOnTwitter()">
+                        <i class="fab fa-twitter me-2"></i>Share on Twitter
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create a new partial template: includes/_session_summary.html -->
+{% block scripts %}
+<script>
+    function shareOnFacebook() {
+        const text = `I scored ${{{ progress.total_score }
+    }} points in ${ { { progress.challenge.subject.name } } } on Tricky Tina's Trivia Challenge!`;
+    const url = window.location.href;
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`, '_blank');
+}
+
+    function shareOnTwitter() {
+        const text = `I scored ${{{ progress.total_score }
+    }} points in ${ { { progress.challenge.subject.name } } } on Tricky Tina's Trivia Challenge!`;
+    const url = window.location.href;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+}
+</script>
+{% endblock %}
+{% endblock %}

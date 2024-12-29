@@ -23,20 +23,6 @@
                             <input type="text" class="form-control prompt-input" id="name" name="name" required
                                 placeholder="e.g., Classic Movies, World History, Pop Music...">
                         </div>
-                        <div class="mb-4">
-                            <label for="description" class="form-label fw-medium">Description</label>
-                            <textarea class="form-control prompt-input" id="description" name="description" rows="3"
-                                placeholder="Brief description of the subject..."></textarea>
-                        </div>
-                        <div class="mb-4">
-                            <label for="max_attempts" class="form-label fw-medium">Max Attempts Per Category</label>
-                            <input type="number" class="form-control prompt-input" id="max_attempts" name="max_attempts" value="10"
-                                min="1" max="100" required>
-                            <div class="form-text text-muted">
-                                <i class="fas fa-info-circle"></i>
-                                Maximum number of attempts allowed per category
-                            </div>
-                        </div>
                         <button type="submit" class="btn btn-purple">
                             <i class="fas fa-save me-2"></i>
                             Add Subject
@@ -45,71 +31,130 @@
                 </div>
             </div>
 
-            <!-- Recent Games Card -->
-            <div class="card">
+            <!-- Create Challenge Card -->
+            <div class="card mb-4">
                 <div class="card-body p-4">
                     <h2 class="d-flex align-items-center gap-2 mb-4">
-                        <i class="fas fa-gamepad text-purple"></i>
-                        <span class="h3 mb-0">Recent Games</span>
+                        <i class="fas fa-calendar-plus text-purple"></i>
+                        <span class="h3 mb-0">Create Daily Challenge</span>
                     </h2>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="border-0">Date</th>
-                                    <th class="border-0">Subject</th>
-                                    <th class="border-0">Player</th>
-                                    <th class="border-0">Status</th>
-                                    <th class="border-0">Points</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for game in recent_games %}
-                                <tr>
-                                    <td>
-                                        <span class="fw-medium">{{ game.created_at.strftime('%Y-%m-%d') }}</span>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-purple">{{ game.subject.name }}</span>
-                                    </td>
-                                    <td>
-                                        <div class="d-flex align-items-center gap-2">
-                                            {% if game.creator.profile_pic %}
-                                            <img src="{{ game.creator.profile_pic }}" class="rounded-circle" width="24"
-                                                height="24" alt="">
-                                            {% else %}
-                                            <i class="fas fa-user-circle text-muted"></i>
-                                            {% endif %}
-                                            <span class="fw-medium">{{ game.creator.name }}</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        {% set session = game.game_sessions[0] if game.game_sessions else None %}
-                                        {% if session and session.completed %}
-                                        <span class="badge bg-success">Completed</span>
-                                        {% elif session %}
-                                        <span class="badge bg-warning">In Progress</span>
-                                        {% else %}
-                                        <span class="badge bg-secondary">Not Started</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if session %}
-                                        <span class="fw-bold">{{ session.total_points }}</span>
-                                        {% else %}
-                                        <span class="text-muted">-</span>
-                                        {% endif %}
-                                    </td>
-                                </tr>
+                    <form action="{{ url_for('main.create_challenge') }}" method="POST" id="createChallengeForm">
+                        <div class="mb-4">
+                            <label for="subject_id" class="form-label fw-medium">Select Subject</label>
+                            <select class="form-select prompt-input" id="subject_id" name="subject_id" required>
+                                <option value="">Choose a subject...</option>
+                                {% for subject in subjects %}
+                                <option value="{{ subject.id }}">{{ subject.name }}</option>
                                 {% endfor %}
-                            </tbody>
-                        </table>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="publish_date" class="form-label fw-medium">Publish Date</label>
+                            <input type="date" class="form-control prompt-input" id="publish_date" name="publish_date"
+                                required min="{{ today }}" value="{{ today }}">
+                        </div>
+                        <button type="submit" class="btn btn-purple" id="createChallengeBtn">
+                            <i class="fas fa-magic me-2"></i>
+                            Generate Challenge
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Upcoming Challenges -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-calendar text-purple"></i>
+                        <span class="h3 mb-0">Upcoming Challenges</span>
+                    </h2>
+                    <div class="challenges-list">
+                        {% for challenge in upcoming_challenges %}
+                        <div class="challenge-card mb-3 p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h3 class="h5 mb-1">{{ challenge.subject.name }}</h3>
+                                    <p class="text-muted mb-0">
+                                        <i class="fas fa-calendar-day me-1"></i>
+                                        {{ challenge.publish_date.strftime('%Y-%m-%d') }}
+                                    </p>
+                                </div>
+                                <span
+                                    class="badge {% if challenge.status == 'published' %}bg-success{% else %}bg-warning{% endif %}">
+                                    {{ challenge.status|title }}
+                                </span>
+                            </div>
+
+                            <!-- Preview Tabs -->
+                            <ul class="nav nav-tabs mb-3" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" data-bs-toggle="tab"
+                                        data-bs-target="#easy-{{ challenge.id }}" type="button">Easy</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" data-bs-toggle="tab"
+                                        data-bs-target="#medium-{{ challenge.id }}" type="button">Medium</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" data-bs-toggle="tab"
+                                        data-bs-target="#hard-{{ challenge.id }}" type="button">Hard</button>
+                                </li>
+                            </ul>
+
+                            <!-- Tab Content -->
+                            <div class="tab-content">
+                                {% for challenge_game in challenge.games %}
+                                <div class="tab-pane fade {% if challenge_game.difficulty == 'easy' %}show active{% endif %}"
+                                    id="{{ challenge_game.difficulty }}-{{ challenge.id }}">
+
+                                    <!-- Categories Preview -->
+                                    <div class="categories-preview">
+                                        {% for category in challenge_game.game.categories %}
+                                        <div class="category-item mb-2">
+                                            <strong>{{ category.name }}</strong>
+                                            <p class="mb-1 small">Q: {{ category.question }}</p>
+                                            <p class="mb-0 small text-success">A: {{ category.answer }}</p>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+
+                                    <!-- Regenerate Button -->
+                                    <form action="{{ url_for('main.regenerate_challenge_game', challenge_id=challenge.id) }}" method="POST"
+                                        class="mt-3">
+                                        <input type="hidden" name="difficulty" value="{{ challenge_game.difficulty }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-purple">
+                                            <i class="fas fa-sync-alt me-1"></i>
+                                            Regenerate {{ challenge_game.difficulty|title }}
+                                        </button>
+                                    </form>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Action Buttons -->
+                            {% if challenge.status == 'draft' %}
+                            <div class="mt-3">
+                                <form action="{{ url_for('main.publish_challenge', challenge_id=challenge.id) }}"
+                                    method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="fas fa-check me-1"></i>Publish
+                                    </button>
+                                </form>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="text-center text-muted p-4">
+                            <i class="fas fa-calendar-plus mb-2 fs-3"></i>
+                            <p class="mb-0">No upcoming challenges</p>
+                        </div>
+                        {% endfor %}
                     </div>
                 </div>
             </div>
 
-            <!-- Subjects List -->
-            <div class="card mt-4">
+            <!-- Available Subjects -->
+            <div class="card">
                 <div class="card-body p-4">
                     <h2 class="d-flex align-items-center gap-2 mb-4">
                         <i class="fas fa-list text-purple"></i>
@@ -120,9 +165,7 @@
                             <thead class="table-light">
                                 <tr>
                                     <th class="border-0">Subject</th>
-                                    <th class="border-0">Description</th>
-                                    <th class="border-0">Max Attempts</th>
-                                    <th class="border-0">Games</th>
+                                    <th class="border-0">Challenges</th>
                                     <th class="border-0">Actions</th>
                                 </tr>
                             </thead>
@@ -130,19 +173,7 @@
                                 {% for subject in subjects %}
                                 <tr>
                                     <td>{{ subject.name }}</td>
-                                    <td>{{ subject.description }}</td>
-                                    <td>
-                                        <form class="d-flex align-items-center gap-2" action="{{ url_for('main.update_settings') }}"
-                                            method="POST">
-                                            <input type="hidden" name="subject_id" value="{{ subject.id }}">
-                                            <input type="number" class="form-control form-control-sm w-75" name="max_attempts"
-                                                value="{{ subject.max_attempts }}" min="1" max="100" required>
-                                            <button type="submit" class="btn btn-sm btn-purple">
-                                                <i class="fas fa-save"></i>
-                                            </button>
-                                        </form>
-                                    </td>
-                                    <td>{{ subject.games|length }}</td>
+                                    <td>{{ subject.challenges|length }}</td>
                                     <td>
                                         <button class="btn btn-sm btn-outline-danger delete-subject"
                                             data-subject-id="{{ subject.id }}">
@@ -194,7 +225,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-    // Add any JavaScript needed for subject deletion, etc.
-</script>
+<script src="{{ url_for('static', filename='js/admin.js') }}" type="module"></script>
 {% endblock %}
