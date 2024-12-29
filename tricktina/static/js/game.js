@@ -1,6 +1,6 @@
 import { showError, escapeHtml } from './utils.js';
 import { LeaderboardManager } from './leaderboard.js';
-// LANCE LAST CHANGES - REMOVE STORAFE REFERENCES
+
 class GameManager {
     constructor() {
         console.log('GameManager constructor starting...');
@@ -42,19 +42,26 @@ class GameManager {
                 correctCategories: this.correctCategories
             });
         }
-
-        // Add advancement button container
-        this.advancementContainer = document.createElement('div');
-        this.advancementContainer.className = 'text-center mt-4';
-        const categoriesGrid = document.querySelector('.categories-grid');
-        if (categoriesGrid) {
-            categoriesGrid.after(this.advancementContainer);
-        }
         
         // Core elements
         this.answerChoicesContainer = document.getElementById('answerChoicesContainer');
         this.attemptsContainer = document.getElementById('attemptsContainer');
         this.activeCategoryName = document.getElementById('activeCategoryName');
+        
+        // Create advancement container
+        this.advancementContainer = document.createElement('div');
+        this.advancementContainer.className = 'text-center mt-4';
+        const categoriesGrid = document.querySelector('.categories-grid');
+        if (categoriesGrid) {
+            categoriesGrid.after(this.advancementContainer);
+            
+            // Now check if advancement button should be shown (after container is created)
+            if (container && container.dataset.canAdvance === 'True' && container.dataset.nextDifficulty) {
+                console.log("Showing advancement button for:", container.dataset.nextDifficulty);
+                this.showAdvancementButton(container.dataset.nextDifficulty);
+            }
+        }
+
         this.updateTotalProgress();
         
         // Modals

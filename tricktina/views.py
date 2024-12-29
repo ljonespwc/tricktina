@@ -207,13 +207,24 @@ def play_game(game_id):
             'avg_attempt': sum(a.attempt_number for a in attempts) / len(attempts)
         }
         
-    print("Debug values being passed to template:")
-    print(f"Game ID: {game.id}")
-    print(f"Challenge ID: {challenge.id}")
-    print(f"Progress ID: {challenge_progress.id}")
-    print(f"Difficulty: {game.difficulty}")
-    print(f"Correct Categories: {len(completed_categories)}")
+    # Calculate if user can advance
+    can_advance = False
+    next_difficulty = None
+    if session.completed and len(completed_categories) >= 4:  # 4/5 correct needed
+        if game.difficulty == 'easy':
+            can_advance = True
+            next_difficulty = 'medium'
+        elif game.difficulty == 'medium':
+            can_advance = True
+            next_difficulty = 'hard'
     
+    print(f"Debug - Game completion state:")
+    print(f"Session completed: {session.completed}")
+    print(f"Completed categories: {len(completed_categories)}")
+    print(f"Current difficulty: {game.difficulty}")
+    print(f"Can advance: {can_advance}")
+    print(f"Next difficulty: {next_difficulty}")
+
     return render_template('game.html',
                          game=game,
                          session=session,
@@ -224,6 +235,8 @@ def play_game(game_id):
                          total_progress=total_progress,
                          category_stats=category_stats,
                          correct_categories=len(completed_categories),
+                         can_advance=can_advance,
+                         next_difficulty=next_difficulty,
                          leaderboard=game_manager.get_leaderboard(game_id))
 
 @bp.route('/game/attempt', methods=['POST'])

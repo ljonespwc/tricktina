@@ -60,7 +60,8 @@
 
 <div class="container" data-game-id="{{ game.id }}" data-challenge-id="{{ challenge.id }}"
     data-progress-id="{{ challenge_progress.id }}" data-difficulty="{{ game.difficulty }}"
-    data-correct-categories="{{ correct_categories }}">
+    data-correct-categories="{{ correct_categories }}" data-can-advance="{{ 'True' if can_advance else 'False' }}"
+    data-next-difficulty="{{ next_difficulty or '' }}">
     <div class="row g-4">
         <!-- Main Game Area -->
         <div class="col-lg-8">
