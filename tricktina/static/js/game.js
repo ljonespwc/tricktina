@@ -869,7 +869,6 @@ class GameManager {
         }
     }
 
-//LANCE MODAL CLOSE CHANGES
     async completeCurrentDifficulty(points, correctCount) {
         console.log('Starting completeCurrentDifficulty:', {
             progressId: this.progressId,
