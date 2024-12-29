@@ -810,65 +810,66 @@ class GameManager {
             this.categoryCompleteModal.show();
         }
     }
-// LANCE START
+
     async handleGameCompletion(data) {
-        // Get or recover progress ID
-        if (!this.progressId) {
-            this.progressId = sessionStorage.getItem('gameProgressId');
-            console.log('Recovered progress ID from session storage:', this.progressId);
+        try {
+            // First mark the game session as complete
+            const gameCompleteResponse = await fetch(`/game/${this.gameId}/complete`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (!gameCompleteResponse.ok) {
+                throw new Error('Failed to complete game session');
+            }
+
+            // Get accurate count of completed categories
+            const completedCategories = document.querySelectorAll('.category-card.complete').length;
+            this.correctCategories = completedCategories;
+
+            // Check for advancement eligibility (4/5 correct needed)
+            const canAdvance = completedCategories >= 4;
+            
+            // Different completion messages based on performance
+            let modalTitle, modalMessage;
+            if (this.currentDifficulty === 'hard') {
+                modalTitle = 'Challenge Complete!';
+                modalMessage = `Congratulations! You've completed the hardest difficulty with ${completedCategories}/5 correct!`;
+            } else {
+                modalTitle = 'Level Complete!';
+                modalMessage = `You completed this level with ${completedCategories}/5 correct. ${canAdvance ? "You've qualified for the next difficulty!" : "4 correct answers needed to advance."}`;
+            }
+
+            // Update modal content
+            document.getElementById('gameCompleteTitle').textContent = modalTitle;
+            document.getElementById('gameCompleteMessage').textContent = modalMessage;
+            document.getElementById('finalScore').textContent = data.total_points;
+
+            // Mark current difficulty as completed
+            await this.completeCurrentDifficulty(data.total_points, completedCategories);
+
+            // Show advancement button if eligible
+            if (canAdvance && this.currentDifficulty !== 'hard') {
+                this.showAdvancementButton();
+            }
+
+            // Show completion modal
+            this.gameCompleteModal.show();
+
+            // Trigger confetti
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+
+        } catch (error) {
+            console.error('Error in handleGameCompletion:', error);
+            showError('Failed to complete game');
         }
-
-        console.log('Handling game completion:', {
-            progressId: this.progressId,
-            correctCategories: this.correctCategories,
-            data: data
-        });
-
-        // Get accurate count of completed categories
-        const completedCategories = document.querySelectorAll('.category-card.complete').length;
-        this.correctCategories = completedCategories;
-
-        // Check for advancement eligibility (4/5 correct needed)
-        const canAdvance = completedCategories >= 4;
-        
-        // Different completion messages based on performance
-        let modalTitle, modalMessage;
-        if (this.currentDifficulty === 'hard') {
-            modalTitle = 'Challenge Complete!';
-            modalMessage = `Congratulations! You've completed the hardest difficulty with ${completedCategories}/5 correct!`;
-        } else {
-            modalTitle = 'Level Complete!';
-            modalMessage = `You completed this level with ${completedCategories}/5 correct. ${canAdvance ? "You've qualified for the next difficulty!" : "4 correct answers needed to advance."}`;
-        }
-
-        // Update modal content
-        document.getElementById('gameCompleteTitle').textContent = modalTitle;
-        document.getElementById('gameCompleteMessage').textContent = modalMessage;
-        document.getElementById('finalScore').textContent = data.total_points;
-
-        if (!this.progressId) {
-            console.error('Still no progress ID available!');
-            showError('Failed to save completion status: Missing progress ID');
-            return;
-        }
-
-        // Show advancement button if eligible
-        if (canAdvance && this.currentDifficulty !== 'hard') {
-            this.showAdvancementButton();
-        }
-
-        // Show completion modal
-        this.gameCompleteModal.show();
-
-        // Trigger confetti
-        confetti({
-            particleCount: 100,
-            spread: 70,
-            origin: { y: 0.6 }
-        });
-
-        // Mark current difficulty as completed
-        await this.completeCurrentDifficulty(data.total_points, completedCategories);
     }
 
 //LANCE MODAL CLOSE CHANGES

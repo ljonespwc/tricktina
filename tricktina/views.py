@@ -818,7 +818,7 @@ def advance_difficulty(progress_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
-#LANCE
+
 @bp.route('/challenge/progress/<int:progress_id>/complete', methods=['POST'])
 @login_required
 def complete_difficulty(progress_id):
@@ -836,15 +836,33 @@ def complete_difficulty(progress_id):
         # Verify ownership
         if progress.user_id != current_user.id:
             return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+
+        # Get the current game session
+        challenge_game = ChallengeGame.query.filter_by(
+            challenge_id=progress.challenge_id,
+            difficulty=difficulty
+        ).first_or_404()
+        
+        session = GameSession.query.filter_by(
+            game_id=challenge_game.game_id,
+            user_id=current_user.id
+        ).order_by(GameSession.started_at.desc()).first_or_404()
+
+        # Mark session as completed
+        session.completed = True
+        session.completed_at = datetime.utcnow()
             
-        # Update progress
+        # Update progress with session ID and scores
         if difficulty == 'easy':
+            progress.easy_session_id = session.id
             progress.easy_score = points
             progress.easy_correct = correct_count
         elif difficulty == 'medium':
+            progress.medium_session_id = session.id
             progress.medium_score = points
             progress.medium_correct = correct_count
         elif difficulty == 'hard':
+            progress.hard_session_id = session.id
             progress.hard_score = points
             progress.hard_correct = correct_count
             progress.completed = True
