@@ -156,13 +156,13 @@
 {% block scripts %}
 <script>
     function shareOnFacebook() {
-        const text = "I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }} on Tricky Tina's Trivia Challenge!";
+        const text = "I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }} on Tricky Tina's Trivia Challenge. Can you beat that?";
         const url = window.location.href;
         window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`, '_blank');
     }
 
     function shareOnTwitter() {
-        const text = "I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }} on Tricky Tina's Trivia Challenge!";
+        const text = "I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }} on Tricky Tina's Trivia Challenge. Can you beat that?";
         const url = window.location.href;
         window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
     }
