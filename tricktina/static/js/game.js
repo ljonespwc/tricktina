@@ -24,6 +24,13 @@ class GameManager {
         this.currentDifficulty = null;
         this.correctCategories = 0;
 
+        // Get current difficulty from DOM if not set during initialization
+        if (!this.currentDifficulty) {
+            const container = document.querySelector('.container[data-game-id]');
+            this.currentDifficulty = container?.dataset.difficulty || 'easy';
+            console.log('Current difficulty set from DOM:', this.currentDifficulty);
+        }
+
         // Check for stored advancement state after initialization
         this.checkStoredAdvancement();
     }
@@ -106,26 +113,40 @@ class GameManager {
     }
 
     checkStoredAdvancement() {
+        console.log('Checking stored advancement...');
+        
         // Only proceed if we have a progress ID
         if (!this.progressId) {
+            console.log('No progress ID available');
             return;
         }
 
-        // Check localStorage for advancement state
         const storageKey = `challenge_${this.progressId}`;
         const canAdvance = localStorage.getItem(`${storageKey}_can_advance`);
         const nextDifficulty = localStorage.getItem(`${storageKey}_next_difficulty`);
         const completedCategories = localStorage.getItem(`${storageKey}_completed_categories`);
 
-        // If we have stored state and it matches current difficulty
+        console.log('Stored advancement state:', {
+            canAdvance,
+            nextDifficulty,
+            completedCategories,
+            currentDifficulty: this.currentDifficulty
+        });
+
+        // If we have stored state
         if (canAdvance === 'true' && nextDifficulty && completedCategories) {
             this.correctCategories = parseInt(completedCategories);
             
-            // Only show advancement if we're still on the same difficulty level
-            if (this.currentDifficulty && 
-                ((this.currentDifficulty === 'easy' && nextDifficulty === 'medium') ||
-                 (this.currentDifficulty === 'medium' && nextDifficulty === 'hard'))) {
+            // Determine if we should show advancement button
+            const validProgression = 
+                (this.currentDifficulty === 'easy' && nextDifficulty === 'medium') ||
+                (this.currentDifficulty === 'medium' && nextDifficulty === 'hard');
+
+            if (validProgression) {
+                console.log('Showing advancement button for:', nextDifficulty);
                 this.showAdvancementButton(nextDifficulty);
+            } else {
+                console.log('Invalid progression path');
             }
         }
     }
@@ -139,7 +160,17 @@ class GameManager {
         }
     }
 
-    showAdvancementButton(nextDifficulty) {
+    showAdvancementButton(nextDifficultyParam = null) {
+        // Determine next difficulty based on current if not provided
+        const nextDifficulty = nextDifficultyParam || 
+            (this.currentDifficulty === 'easy' ? 'medium' : 
+            this.currentDifficulty === 'medium' ? 'hard' : null);
+        
+        if (!nextDifficulty) {
+            console.error('Could not determine next difficulty level');
+            return;
+        }
+
         const buttonHtml = `
             <button class="btn btn-lg btn-purple advancement-button">
                 <i class="fas fa-arrow-right me-2"></i>
