@@ -59,6 +59,17 @@
             text-align: center;
         }
 
+        /* Challenge Summary Styles */
+    .difficulty-section [data-bs-toggle="collapse"] {
+        cursor: pointer;
+    }
+    .difficulty-section [data-bs-toggle="collapse"] .fa-chevron-down {
+        transition: transform 0.2s;
+    }
+    .difficulty-section [data-bs-toggle="collapse"][aria-expanded="true"] .fa-chevron-down {
+        transform: rotate(180deg);
+    }
+
         /* Avatar Styles */
         .tina-header-avatar {
             width: 120px;

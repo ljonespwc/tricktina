@@ -140,11 +140,33 @@ def view_challenge_summary(progress_id):
             hard_session = GameSession.query.get(progress.hard_session_id)
             if hard_session:
                 sessions.append(hard_session)
+
+        # Get challenge leaderboard
+        challenge_leaderboard = db.session.query(
+            User,
+            db.func.sum(GameSession.total_points).label('total_points')
+        ).join(
+            ChallengeProgress,
+            ChallengeProgress.user_id == User.id
+        ).join(
+            GameSession,
+            db.or_(
+                GameSession.id == ChallengeProgress.easy_session_id,
+                GameSession.id == ChallengeProgress.medium_session_id,
+                GameSession.id == ChallengeProgress.hard_session_id
+            )
+        ).filter(
+            ChallengeProgress.challenge_id == progress.challenge_id
+        ).group_by(
+            User.id
+        ).order_by(
+            db.desc('total_points')
+        ).limit(10).all()
         
-        # Render the template directly (not JSON)
         return render_template('challenge_summary.html',
                              progress=progress,
-                             sessions=sessions)
+                             sessions=sessions,
+                             challenge_leaderboard=challenge_leaderboard)
         
     except Exception as e:
         flash(f'Error viewing challenge summary: {str(e)}', 'error')

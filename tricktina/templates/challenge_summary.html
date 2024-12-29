@@ -29,7 +29,8 @@
 
                     <!-- Easy Level -->
                     <div class="difficulty-section mb-4">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3" role="button" data-bs-toggle="collapse"
+                            data-bs-target="#easyDetails" aria-expanded="false">
                             <h4 class="h5 mb-0">
                                 <span class="badge bg-success me-2">Easy</span>
                                 {% if progress.easy_session %}
@@ -37,22 +38,28 @@
                                 {% endif %}
                             </h4>
                             {% if progress.easy_session %}
-                            <span class="badge bg-purple">{{ progress.easy_session.total_points }} points</span>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-purple me-3">{{ progress.easy_session.total_points }} points</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
                             {% endif %}
                         </div>
-                        {% if progress.easy_session %}
-                        {% set session = progress.easy_session %}
-                        {% include 'includes/_session_summary.html' %}
-                        {% else %}
-                        <div class="text-muted text-center p-3">
-                            <p class="mb-0">Level not attempted</p>
+                        <div class="collapse" id="easyDetails">
+                            {% if progress.easy_session %}
+                            {% set session = progress.easy_session %}
+                            {% include 'includes/_session_summary.html' %}
+                            {% else %}
+                            <div class="text-muted text-center p-3">
+                                <p class="mb-0">Level not attempted</p>
+                            </div>
+                            {% endif %}
                         </div>
-                        {% endif %}
                     </div>
 
                     <!-- Medium Level -->
                     <div class="difficulty-section mb-4">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3" role="button" data-bs-toggle="collapse"
+                            data-bs-target="#mediumDetails" aria-expanded="false">
                             <h4 class="h5 mb-0">
                                 <span class="badge bg-warning me-2">Medium</span>
                                 {% if progress.medium_session %}
@@ -60,28 +67,34 @@
                                 {% endif %}
                             </h4>
                             {% if progress.medium_session %}
-                            <span class="badge bg-purple">{{ progress.medium_session.total_points }} points</span>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-purple me-3">{{ progress.medium_session.total_points }} points</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
                             {% endif %}
                         </div>
-                        {% if progress.medium_session %}
-                        {% set session = progress.medium_session %}
-                        {% include 'includes/_session_summary.html' %}
-                        {% else %}
-                        <div class="text-muted text-center p-3">
-                            <p class="mb-0">
-                                {% if progress.easy_correct and progress.easy_correct >= 4 %}
-                                Not attempted yet
-                                {% else %}
-                                Locked (requires 4/5 correct in Easy)
-                                {% endif %}
-                            </p>
+                        <div class="collapse" id="mediumDetails">
+                            {% if progress.medium_session %}
+                            {% set session = progress.medium_session %}
+                            {% include 'includes/_session_summary.html' %}
+                            {% else %}
+                            <div class="text-muted text-center p-3">
+                                <p class="mb-0">
+                                    {% if progress.easy_correct and progress.easy_correct >= 4 %}
+                                    Not attempted yet
+                                    {% else %}
+                                    Locked (requires 4/5 correct in Easy)
+                                    {% endif %}
+                                </p>
+                            </div>
+                            {% endif %}
                         </div>
-                        {% endif %}
                     </div>
 
                     <!-- Hard Level -->
                     <div class="difficulty-section">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3" role="button" data-bs-toggle="collapse"
+                            data-bs-target="#hardDetails" aria-expanded="false">
                             <h4 class="h5 mb-0">
                                 <span class="badge bg-danger me-2">Hard</span>
                                 {% if progress.hard_session %}
@@ -89,23 +102,28 @@
                                 {% endif %}
                             </h4>
                             {% if progress.hard_session %}
-                            <span class="badge bg-purple">{{ progress.hard_session.total_points }} points</span>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-purple me-3">{{ progress.hard_session.total_points }} points</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
                             {% endif %}
                         </div>
-                        {% if progress.hard_session %}
-                        {% set session = progress.hard_session %}
-                        {% include 'includes/_session_summary.html' %}
-                        {% else %}
-                        <div class="text-muted text-center p-3">
-                            <p class="mb-0">
-                                {% if progress.medium_correct and progress.medium_correct >= 4 %}
-                                Not attempted yet
-                                {% else %}
-                                Locked (requires 4/5 correct in Medium)
-                                {% endif %}
-                            </p>
+                        <div class="collapse" id="hardDetails">
+                            {% if progress.hard_session %}
+                            {% set session = progress.hard_session %}
+                            {% include 'includes/_session_summary.html' %}
+                            {% else %}
+                            <div class="text-muted text-center p-3">
+                                <p class="mb-0">
+                                    {% if progress.medium_correct and progress.medium_correct >= 4 %}
+                                    Not attempted yet
+                                    {% else %}
+                                    Locked (requires 4/5 correct in Medium)
+                                    {% endif %}
+                                </p>
+                            </div>
+                            {% endif %}
                         </div>
-                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -137,7 +155,7 @@
             </div>
 
             <!-- Share Card -->
-            <div class="card">
+            <div class="card mb-4"> <!-- Added mb-4 class here -->
                 <div class="card-body text-center">
                     <h3 class="h5 mb-3">Share Your Achievement</h3>
                     <button class="btn btn-facebook w-100 mb-2" onclick="shareOnFacebook()">
@@ -146,6 +164,29 @@
                     <button class="btn btn-twitter w-100" onclick="shareOnTwitter()">
                         <i class="fab fa-twitter me-2"></i>Share on Twitter
                     </button>
+                </div>
+            </div>
+
+            <!-- Challenge Leaderboard -->
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="h5 mb-3">Challenge Leaderboard</h3>
+                    <div class="leaderboard-list">
+                        {% for player, points in challenge_leaderboard %}
+                        <div class="leaderboard-item d-flex justify-content-between align-items-center mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted">#{{ loop.index }}</span>
+                                {% if player.profile_pic %}
+                                <img src="{{ player.profile_pic }}" class="rounded-circle" width="24" height="24" alt="">
+                                {% else %}
+                                <i class="fas fa-user-circle text-muted"></i>
+                                {% endif %}
+                                <span>{{ player.name }}</span>
+                            </div>
+                            <span class="badge bg-purple">{{ points }} points</span>
+                        </div>
+                        {% endfor %}
+                    </div>
                 </div>
             </div>
         </div>

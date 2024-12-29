@@ -758,7 +758,7 @@ class GameManager {
                 modalMessage = `Congratulations! You've completed the hardest difficulty with ${completedCategories}/5 correct!`;
             } else {
                 modalTitle = 'Level Complete!';
-                modalMessage = `You completed this level with ${completedCategories}/5 correct. ${canAdvance ? "You've qualified for the next difficulty!" : "4 correct answers needed to advance."}`;
+                modalMessage = `You completed this level with ${completedCategories}/5 correct. ${canAdvance ? "You've qualified for the next level!" : "4 correct answers needed to advance."}`;
             }
 
             // Update modal content
@@ -866,7 +866,7 @@ class GameManager {
 
             const data = await response.json();
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to advance to next difficulty');
+                throw new Error(data.error || 'Failed to advance to next level');
             }
 
             // Redirect to next difficulty
@@ -878,7 +878,7 @@ class GameManager {
 
         } catch (error) {
             console.error('Error advancing difficulty:', error);
-            showError('Failed to advance to next difficulty');
+            showError('Failed to advance to next level');
             throw error;
         }
     }
