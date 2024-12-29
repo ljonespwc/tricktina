@@ -857,14 +857,23 @@ def complete_difficulty(progress_id):
             progress.easy_session_id = session.id
             progress.easy_score = points
             progress.easy_correct = correct_count
+            # Mark as complete if didn't get enough correct
+            if correct_count < 4:
+                progress.completed = True
+                progress.completed_at = datetime.utcnow()
         elif difficulty == 'medium':
             progress.medium_session_id = session.id
             progress.medium_score = points
             progress.medium_correct = correct_count
+            # Mark as complete if didn't get enough correct
+            if correct_count < 4:
+                progress.completed = True
+                progress.completed_at = datetime.utcnow()
         elif difficulty == 'hard':
             progress.hard_session_id = session.id
             progress.hard_score = points
             progress.hard_correct = correct_count
+            # Hard is always marked complete
             progress.completed = True
             progress.completed_at = datetime.utcnow()
             
@@ -873,7 +882,8 @@ def complete_difficulty(progress_id):
         return jsonify({
             'success': True,
             'total_score': progress.total_score,
-            'correct_count': correct_count
+            'correct_count': correct_count,
+            'challenge_completed': progress.completed
         })
         
     except Exception as e:
