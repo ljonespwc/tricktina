@@ -86,7 +86,7 @@ class GameManager {
         const buttonHtml = `
             <button class="btn btn-lg btn-purple advancement-button">
                 <i class="fas fa-arrow-right me-2"></i>
-                Continue to ${nextDifficulty.charAt(0).toUpperCase() + nextDifficulty.slice(1)} Difficulty
+                Continue to the ${nextDifficulty.charAt(0).toUpperCase() + nextDifficulty.slice(1)} Level
             </button>
         `;
         
