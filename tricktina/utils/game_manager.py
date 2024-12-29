@@ -395,45 +395,31 @@ class GameManager:
             if not Game.query.filter_by(share_code=code).first():
                 return code
 
-    def get_leaderboard(self, game_id: int) -> List[tuple]:
-        """Get leaderboard for current difficulty level"""
+    def get_challenge_leaderboard(self, challenge_id: int, limit: int = 10) -> List[tuple]:
+        """Get challenge-wide leaderboard"""
         try:
-            game = Game.query.get(game_id)
-            if not game:
-                return []
-            
-            # Get all games of same difficulty in this challenge
-            challenge_game = ChallengeGame.query.filter_by(
-                game_id=game_id
-            ).first()
-            
-            if not challenge_game:
-                return []
-                
-            related_games = ChallengeGame.query.filter_by(
-                challenge_id=challenge_game.challenge_id,
-                difficulty=game.difficulty
-            ).with_entities(ChallengeGame.game_id).all()
-            
-            game_ids = [g.game_id for g in related_games]
-            
-            # Get leaderboard entries
-            results = db.session.query(
+            return db.session.query(
                 User,
-                GameSession.total_points.label('points'),
-                GameSession.completed_at
+                db.func.sum(GameSession.total_points).label('total_points')
             ).join(
-                GameSession
+                ChallengeProgress,
+                ChallengeProgress.user_id == User.id
+            ).join(
+                GameSession,
+                db.or_(
+                    GameSession.id == ChallengeProgress.easy_session_id,
+                    GameSession.id == ChallengeProgress.medium_session_id,
+                    GameSession.id == ChallengeProgress.hard_session_id
+                )
             ).filter(
-                GameSession.game_id.in_(game_ids),
-                GameSession.completed == True
+                ChallengeProgress.challenge_id == challenge_id
+            ).group_by(
+                User.id
             ).order_by(
-                desc('points')
-            ).limit(15).all()
-            
-            return results
+                db.desc('total_points')
+            ).limit(limit).all()
         except Exception as e:
-            print(f"Error getting leaderboard: {str(e)}")
+            print(f"Error getting challenge leaderboard: {str(e)}")
             return []
 
     def get_user_stats(self, user_id: str) -> Dict:

@@ -1,5 +1,4 @@
 import { showError, escapeHtml } from './utils.js';
-import { LeaderboardManager } from './leaderboard.js';
 
 class GameManager {
     constructor() {
@@ -67,12 +66,6 @@ class GameManager {
         // Modals
         this.categoryCompleteModal = new bootstrap.Modal(document.getElementById('categoryCompleteModal'));
         this.gameCompleteModal = new bootstrap.Modal(document.getElementById('gameCompleteModal'));
-
-        // Initialize leaderboard if game ID exists
-        if (this.gameId) {
-            this.leaderboard = new LeaderboardManager('game-leaderboard', this.gameId);
-            this.leaderboard.start();
-        }
 
         // Share-related elements
         this.shareUrlInput = document.getElementById('shareUrl');

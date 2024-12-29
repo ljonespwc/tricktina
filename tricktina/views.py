@@ -259,7 +259,7 @@ def play_game(game_id):
                          correct_categories=len(completed_categories),
                          can_advance=can_advance,
                          next_difficulty=next_difficulty,
-                         leaderboard=game_manager.get_leaderboard(game_id))
+                         challenge_leaderboard=game_manager.get_challenge_leaderboard(challenge.id))
 
 @bp.route('/game/attempt', methods=['POST'])
 @login_required
