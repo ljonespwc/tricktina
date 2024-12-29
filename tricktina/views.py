@@ -129,12 +129,19 @@ def view_challenge_summary(progress_id):
         # Get all game sessions for this challenge progress
         sessions = []
         if progress.easy_session_id:
-            sessions.append(GameSession.query.get(progress.easy_session_id))
+            easy_session = GameSession.query.get(progress.easy_session_id)
+            if easy_session:
+                sessions.append(easy_session)
         if progress.medium_session_id:
-            sessions.append(GameSession.query.get(progress.medium_session_id))
+            medium_session = GameSession.query.get(progress.medium_session_id)
+            if medium_session:
+                sessions.append(medium_session)
         if progress.hard_session_id:
-            sessions.append(GameSession.query.get(progress.hard_session_id))
+            hard_session = GameSession.query.get(progress.hard_session_id)
+            if hard_session:
+                sessions.append(hard_session)
         
+        # Render the template directly (not JSON)
         return render_template('challenge_summary.html',
                              progress=progress,
                              sessions=sessions)

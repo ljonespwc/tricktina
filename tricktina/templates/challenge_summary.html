@@ -33,11 +33,11 @@
                             <h4 class="h5 mb-0">
                                 <span class="badge bg-success me-2">Easy</span>
                                 {% if progress.easy_session %}
-                                {{ progress.easy_correct }}/5 Correct
+                                {{ progress.easy_session.attempts|selectattr('is_correct')|list|length }}/5 Correct
                                 {% endif %}
                             </h4>
                             {% if progress.easy_session %}
-                            <span class="badge bg-purple">{{ progress.easy_score }} points</span>
+                            <span class="badge bg-purple">{{ progress.easy_session.total_points }} points</span>
                             {% endif %}
                         </div>
                         {% if progress.easy_session %}
@@ -56,11 +56,11 @@
                             <h4 class="h5 mb-0">
                                 <span class="badge bg-warning me-2">Medium</span>
                                 {% if progress.medium_session %}
-                                {{ progress.medium_correct }}/5 Correct
+                                {{ progress.medium_session.attempts|selectattr('is_correct')|list|length }}/5 Correct
                                 {% endif %}
                             </h4>
                             {% if progress.medium_session %}
-                            <span class="badge bg-purple">{{ progress.medium_score }} points</span>
+                            <span class="badge bg-purple">{{ progress.medium_session.total_points }} points</span>
                             {% endif %}
                         </div>
                         {% if progress.medium_session %}
@@ -85,11 +85,11 @@
                             <h4 class="h5 mb-0">
                                 <span class="badge bg-danger me-2">Hard</span>
                                 {% if progress.hard_session %}
-                                {{ progress.hard_correct }}/5 Correct
+                                {{ progress.hard_session.attempts|selectattr('is_correct')|list|length }}/5 Correct
                                 {% endif %}
                             </h4>
                             {% if progress.hard_session %}
-                            <span class="badge bg-purple">{{ progress.hard_score }} points</span>
+                            <span class="badge bg-purple">{{ progress.hard_session.total_points }} points</span>
                             {% endif %}
                         </div>
                         {% if progress.hard_session %}
@@ -156,18 +156,16 @@
 {% block scripts %}
 <script>
     function shareOnFacebook() {
-        const text = `I scored ${{{ progress.total_score }
-    }} points in ${ { { progress.challenge.subject.name } } } on Tricky Tina's Trivia Challenge!`;
-    const url = window.location.href;
-    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`, '_blank');
-}
+        const text = "I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }} on Tricky Tina's Trivia Challenge!";
+        const url = window.location.href;
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`, '_blank');
+    }
 
     function shareOnTwitter() {
-        const text = `I scored ${{{ progress.total_score }
-    }} points in ${ { { progress.challenge.subject.name } } } on Tricky Tina's Trivia Challenge!`;
-    const url = window.location.href;
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
-}
+        const text = "I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }} on Tricky Tina's Trivia Challenge!";
+        const url = window.location.href;
+        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+    }
 </script>
 {% endblock %}
 {% endblock %}
