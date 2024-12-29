@@ -185,7 +185,6 @@ class GameManager:
         ).first()
         
         if existing_session:
-            # If there's an existing incomplete session, return it
             return existing_session
         
         # Check if there are any completed sessions for this game
@@ -196,13 +195,28 @@ class GameManager:
         ).first()
         
         if completed_session_exists:
-            # Don't create a new session if the game was already completed
             raise ValueError("This game has already been completed")
 
-        # If no existing session, create a new one
+        # Get the game to get difficulty
+        game = Game.query.get(game_id)
+        
+        # Get challenge context if it exists
+        challenge_game = ChallengeGame.query.filter_by(game_id=game_id).first()
+        challenge_progress_id = None
+        if challenge_game:
+            progress = ChallengeProgress.query.filter_by(
+                challenge_id=challenge_game.challenge_id,
+                user_id=user_id
+            ).first()
+            if progress:
+                challenge_progress_id = progress.id
+
+        # Create new session with additional fields
         session = GameSession(
             game_id=game_id,
             user_id=user_id,
+            challenge_progress_id=challenge_progress_id,
+            difficulty=game.difficulty,
             started_at=datetime.utcnow(),
             total_points=0,
             completed=False

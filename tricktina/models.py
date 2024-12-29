@@ -106,6 +106,8 @@ class GameSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     game_id = db.Column(db.Integer, db.ForeignKey('games.id'), nullable=False)
     user_id = db.Column(db.String(255), db.ForeignKey('users.id'), nullable=False)
+    challenge_progress_id = db.Column(db.Integer, db.ForeignKey('challenge_progress.id'))
+    difficulty = db.Column(db.String(10))
     total_points = db.Column(db.Integer, default=0)
     completed = db.Column(db.Boolean, default=False, index=True)
     started_at = db.Column(DateTime, default=datetime.datetime.utcnow)

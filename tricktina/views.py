@@ -153,7 +153,6 @@ def view_challenge_summary(progress_id):
 @bp.route('/game/<int:game_id>')
 @login_required
 def play_game(game_id):
-    
     game_manager.cleanup_abandoned_sessions(current_user.id)
     game = Game.query.get_or_404(game_id)
     
@@ -163,12 +162,6 @@ def play_game(game_id):
     
     # Get or create challenge progress
     challenge_progress = game_manager.get_challenge_progress(challenge.id, current_user.id)
-    print(f"Debug - Progress ID: {challenge_progress.id}")  # Debug print
-    
-    # Verify current difficulty matches progress
-    if game.difficulty != challenge_progress.current_difficulty:
-        flash('Please complete the current difficulty level first', 'error')
-        return redirect(url_for('main.home'))
     
     session = GameSession.query.filter_by(
         game_id=game_id,
@@ -482,13 +475,15 @@ def complete_game(game_id):
             user_id=current_user.id
         ).order_by(GameSession.started_at.desc()).first_or_404()
         
-        if not session.completed:  # Only update if not already completed
+        if not session.completed:
             session.completed = True
             session.completed_at = datetime.utcnow()
             db.session.commit()
         
         return jsonify({
             'success': True,
+            'progressId': session.challenge_progress_id,
+            'difficulty': session.difficulty,
             'message': 'Game completed successfully!'
         })
         

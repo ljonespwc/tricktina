@@ -1,11 +1,10 @@
 import { showError, escapeHtml } from './utils.js';
 import { LeaderboardManager } from './leaderboard.js';
-
+// LANCE LAST CHANGES - REMOVE STORAFE REFERENCES
 class GameManager {
     constructor() {
         console.log('GameManager constructor starting...');
         this.initializeElements();
-        console.log('After initialization - Progress ID:', this.progressId);
         this.bindEvents();
         this.currentCategory = null;
         this.answerChoices = null;
@@ -18,27 +17,12 @@ class GameManager {
             'medium': 20,
             'hard': 30
         };
-
-        this.challengeId = null;
-        this.progressId = null;
-        this.currentDifficulty = null;
-        this.correctCategories = 0;
-
-        // Get current difficulty from DOM if not set during initialization
-        if (!this.currentDifficulty) {
-            const container = document.querySelector('.container[data-game-id]');
-            this.currentDifficulty = container?.dataset.difficulty || 'easy';
-            console.log('Current difficulty set from DOM:', this.currentDifficulty);
-        }
-
-        // Check for stored advancement state after initialization
-        this.checkStoredAdvancement();
     }
 
     initializeElements() {
         console.log('Initializing elements...');
         
-        // Get container with game data - update selector to match actual HTML
+        // Get container with game data
         const container = document.querySelector('.container[data-game-id]');
         console.log('Found container:', container);
         
@@ -50,24 +34,12 @@ class GameManager {
             this.currentDifficulty = container.dataset.difficulty;
             this.correctCategories = parseInt(container.dataset.correctCategories) || 0;
             
-            // Store in session storage as backup
-            sessionStorage.setItem('gameProgressId', this.progressId);
-            sessionStorage.setItem('gameDifficulty', this.currentDifficulty);
-            
             console.log('Initialized game data:', {
                 gameId: this.gameId,
                 challengeId: this.challengeId,
                 progressId: this.progressId,
                 difficulty: this.currentDifficulty,
                 correctCategories: this.correctCategories
-            });
-        } else {
-            // Try to recover from session storage
-            this.progressId = sessionStorage.getItem('gameProgressId');
-            this.currentDifficulty = sessionStorage.getItem('gameDifficulty');
-            console.error('Game container not found, recovered data:', {
-                progressId: this.progressId,
-                difficulty: this.currentDifficulty
             });
         }
 
@@ -77,8 +49,6 @@ class GameManager {
         const categoriesGrid = document.querySelector('.categories-grid');
         if (categoriesGrid) {
             categoriesGrid.after(this.advancementContainer);
-        } else {
-            console.error('Categories grid not found!');
         }
         
         // Core elements
@@ -87,17 +57,12 @@ class GameManager {
         this.activeCategoryName = document.getElementById('activeCategoryName');
         this.updateTotalProgress();
         
-        // Buttons and inputs
-        this.copyLinkButton = document.getElementById('copyLink');
-        
         // Modals
         this.categoryCompleteModal = new bootstrap.Modal(document.getElementById('categoryCompleteModal'));
         this.gameCompleteModal = new bootstrap.Modal(document.getElementById('gameCompleteModal'));
 
-        // Get game ID and initialize leaderboard
-        const gameIdElement = document.querySelector('[data-game-id]');
-        if (gameIdElement) {
-            this.gameId = gameIdElement.dataset.gameId;
+        // Initialize leaderboard if game ID exists
+        if (this.gameId) {
             this.leaderboard = new LeaderboardManager('game-leaderboard', this.gameId);
             this.leaderboard.start();
         }
@@ -112,62 +77,9 @@ class GameManager {
         this.initializeTooltips();
     }
 
-    checkStoredAdvancement() {
-        console.log('Checking stored advancement...');
-        
-        // Only proceed if we have a progress ID
-        if (!this.progressId) {
-            console.log('No progress ID available');
-            return;
-        }
-
-        const storageKey = `challenge_${this.progressId}`;
-        const canAdvance = localStorage.getItem(`${storageKey}_can_advance`);
-        const nextDifficulty = localStorage.getItem(`${storageKey}_next_difficulty`);
-        const completedCategories = localStorage.getItem(`${storageKey}_completed_categories`);
-
-        console.log('Stored advancement state:', {
-            canAdvance,
-            nextDifficulty,
-            completedCategories,
-            currentDifficulty: this.currentDifficulty
-        });
-
-        // If we have stored state
-        if (canAdvance === 'true' && nextDifficulty && completedCategories) {
-            this.correctCategories = parseInt(completedCategories);
-            
-            // Determine if we should show advancement button
-            const validProgression = 
-                (this.currentDifficulty === 'easy' && nextDifficulty === 'medium') ||
-                (this.currentDifficulty === 'medium' && nextDifficulty === 'hard');
-
-            if (validProgression) {
-                console.log('Showing advancement button for:', nextDifficulty);
-                this.showAdvancementButton(nextDifficulty);
-            } else {
-                console.log('Invalid progression path');
-            }
-        }
-    }
-
-    clearStoredAdvancement() {
-        if (this.progressId) {
-            const storageKey = `challenge_${this.progressId}`;
-            localStorage.removeItem(`${storageKey}_can_advance`);
-            localStorage.removeItem(`${storageKey}_next_difficulty`);
-            localStorage.removeItem(`${storageKey}_completed_categories`);
-        }
-    }
-
-    showAdvancementButton(nextDifficultyParam = null) {
-        // Determine next difficulty based on current if not provided
-        const nextDifficulty = nextDifficultyParam || 
-            (this.currentDifficulty === 'easy' ? 'medium' : 
-            this.currentDifficulty === 'medium' ? 'hard' : null);
-        
+    showAdvancementButton(nextDifficulty) {
         if (!nextDifficulty) {
-            console.error('Could not determine next difficulty level');
+            console.error('Next difficulty level required');
             return;
         }
 
@@ -184,14 +96,6 @@ class GameManager {
         const advancementButton = this.advancementContainer.querySelector('.advancement-button');
         if (advancementButton) {
             advancementButton.addEventListener('click', () => this.handleAdvancement(nextDifficulty));
-        }
-
-        // Store advancement state
-        if (this.progressId) {
-            const storageKey = `challenge_${this.progressId}`;
-            localStorage.setItem(`${storageKey}_can_advance`, 'true');
-            localStorage.setItem(`${storageKey}_next_difficulty`, nextDifficulty);
-            localStorage.setItem(`${storageKey}_completed_categories`, this.correctCategories.toString());
         }
     }
 
@@ -810,7 +714,7 @@ class GameManager {
 
     async handleGameCompletion(data) {
         try {
-            // First mark the game session as complete
+            // First mark the game session as complete and get server data
             const gameCompleteResponse = await fetch(`/game/${this.gameId}/complete`, {
                 method: 'POST',
                 headers: {
@@ -823,6 +727,16 @@ class GameManager {
                 throw new Error('Failed to complete game session');
             }
 
+            const gameCompleteData = await gameCompleteResponse.json();
+            
+            // Use server-provided values
+            const progressId = gameCompleteData.progressId;
+            const difficulty = gameCompleteData.difficulty;
+
+            if (!progressId || !difficulty) {
+                throw new Error('Missing required game completion data from server');
+            }
+
             // Get accurate count of completed categories
             const completedCategories = document.querySelectorAll('.category-card.complete').length;
             this.correctCategories = completedCategories;
@@ -832,7 +746,7 @@ class GameManager {
             
             // Different completion messages based on performance
             let modalTitle, modalMessage;
-            if (this.currentDifficulty === 'hard') {
+            if (difficulty === 'hard') {
                 modalTitle = 'Challenge Complete!';
                 modalMessage = `Congratulations! You've completed the hardest difficulty with ${completedCategories}/5 correct!`;
             } else {
@@ -845,12 +759,13 @@ class GameManager {
             document.getElementById('gameCompleteMessage').textContent = modalMessage;
             document.getElementById('finalScore').textContent = data.total_points;
 
-            // Mark current difficulty as completed
-            await this.completeCurrentDifficulty(data.total_points, completedCategories);
+            // Mark current difficulty as completed using server-provided values
+            await this.completeCurrentDifficulty(data.total_points, completedCategories, progressId, difficulty);
 
             // Show advancement button if eligible
-            if (canAdvance && this.currentDifficulty !== 'hard') {
-                this.showAdvancementButton();
+            if (canAdvance && difficulty !== 'hard') {
+                const nextDifficulty = difficulty === 'easy' ? 'medium' : 'hard';
+                this.showAdvancementButton(nextDifficulty);
             }
 
             // Show completion modal
@@ -866,48 +781,39 @@ class GameManager {
         } catch (error) {
             console.error('Error in handleGameCompletion:', error);
             showError('Failed to complete game');
+            throw error; // Re-throw to handle in calling function if needed
         }
     }
 
-    async completeCurrentDifficulty(points, correctCount) {
+    async completeCurrentDifficulty(points, correctCount, progressId, difficulty) {
         console.log('Starting completeCurrentDifficulty:', {
-            progressId: this.progressId,
-            currentDifficulty: this.currentDifficulty,
-            points: points,
-            correctCount: correctCount
+            progressId,
+            difficulty,
+            points,
+            correctCount
         });
 
-        if (!this.progressId) {
-            this.progressId = sessionStorage.getItem('gameProgressId');
-            console.log('Recovered progress ID from session storage:', this.progressId);
-        }
-
-        if (!this.currentDifficulty) {
-            this.currentDifficulty = document.querySelector('.container[data-game-id]')?.dataset.difficulty;
-            console.log('Recovered difficulty from DOM:', this.currentDifficulty);
-        }
-
         // Validate all required data is present
-        if (!this.progressId || !this.currentDifficulty || points === undefined || correctCount === undefined) {
+        if (!progressId || !difficulty || points === undefined || correctCount === undefined) {
             console.error('Missing required data:', {
-                progressId: this.progressId,
-                difficulty: this.currentDifficulty,
-                points: points,
-                correctCount: correctCount
+                progressId,
+                difficulty,
+                points,
+                correctCount
             });
             throw new Error('Missing required data');
         }
 
         try {
-            const response = await fetch(`/challenge/progress/${this.progressId}/complete`, {
+            const response = await fetch(`/challenge/progress/${progressId}/complete`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest'
                 },
                 body: JSON.stringify({
-                    difficulty: this.currentDifficulty,
-                    points: points,
+                    difficulty,
+                    points,
                     correct_count: correctCount
                 })
             });
@@ -932,52 +838,14 @@ class GameManager {
         }
     }
 
-    showAdvancementButton() {
-        // Determine next difficulty based on current
-        const nextDifficulty = this.currentDifficulty === 'easy' ? 'medium' : 'hard';
-        
-        console.log('Showing advancement button:', {
-            currentDifficulty: this.currentDifficulty,
-            nextDifficulty: nextDifficulty
-        });
-        
-        const buttonHtml = `
-            <button class="btn btn-lg btn-purple advancement-button">
-                <i class="fas fa-arrow-right me-2"></i>
-                Continue to ${nextDifficulty.charAt(0).toUpperCase() + nextDifficulty.slice(1)} Difficulty
-            </button>
-        `;
-        
-        this.advancementContainer.innerHTML = buttonHtml;
-        
-        // Add click handler
-        const advancementButton = this.advancementContainer.querySelector('.advancement-button');
-        if (advancementButton) {
-            advancementButton.addEventListener('click', () => this.handleAdvancement(nextDifficulty));
-        }
-
-        // Store advancement state
-        if (this.progressId) {
-            const storageKey = `challenge_${this.progressId}`;
-            localStorage.setItem(`${storageKey}_can_advance`, 'true');
-            localStorage.setItem(`${storageKey}_next_difficulty`, nextDifficulty);
-            localStorage.setItem(`${storageKey}_completed_categories`, this.correctCategories.toString());
-        }
-    }
-
     async handleAdvancement(nextDifficulty) {
-        if (!this.progressId) {
-            console.error('No progress ID available');
-            showError('Failed to advance: No progress ID');
+        if (!this.progressId || !nextDifficulty) {
+            console.error('Missing required advancement data');
+            showError('Failed to advance: Missing required data');
             return;
         }
 
         try {
-            console.log('Advancing difficulty:', {
-                progressId: this.progressId,
-                nextDifficulty: nextDifficulty
-            });
-
             const response = await fetch(`/challenge/progress/${this.progressId}/advance`, {
                 method: 'POST',
                 headers: {
@@ -993,9 +861,6 @@ class GameManager {
             if (!response.ok) {
                 throw new Error(data.error || 'Failed to advance to next difficulty');
             }
-
-            // Clear stored advancement state before redirect
-            this.clearStoredAdvancement();
 
             // Redirect to next difficulty
             if (data.redirect) {
