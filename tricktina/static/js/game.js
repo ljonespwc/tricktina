@@ -690,7 +690,6 @@ class GameManager {
     }
 
     handleMaxAttemptsReached(data) {
-        
         // Update category card first
         const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
         if (categoryCard) {
@@ -720,24 +719,22 @@ class GameManager {
         modal.show();
         
         // Check if game is complete (5 total between victories and defeats)
-        const totalProgress = document.querySelectorAll('.category-card.complete, .category-card.defeated').length;
+        const completedCount = document.querySelectorAll('.category-card.complete').length;
+        const defeatedCount = document.querySelectorAll('.category-card.defeated').length;
+        const totalProgress = completedCount + defeatedCount;
+        
         if (totalProgress === 5) {
-            // Automatically complete the game
-            fetch(`/game/${this.gameId}/complete`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            }).then(response => {
-                if (!response.ok) {
-                    console.error('Error completing game');
-                }
-                // Refresh leaderboard if it exists
-                if (this.leaderboard && typeof this.leaderboard.fetchAndUpdate === 'function') {
-                    this.leaderboard.fetchAndUpdate();
-                }
-            }).catch(error => {
-                console.error('Error completing game:', error);
+            // Handle game completion
+            const gameData = {
+                total_points: parseInt(document.querySelector('.badge.bg-light.text-dark').textContent.match(/\d+/)[0]),
+                game_completed: true
+            };
+            
+            this.handleGameCompletion({
+                ...gameData,
+                category_id: data.category_id,
+                attempts: this.attemptCount,
+                points: 0  // No points for defeated category
             });
         }
     }
