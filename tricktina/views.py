@@ -271,8 +271,10 @@ def play_game(game_id):
     # Calculate total progress
     total_progress = len(completed_categories) + len(defeated_categories)
     
-    # Get stats for completed categories
+    # Get stats for completed and defeated categories
     category_stats = {}
+    
+    # Stats for completed categories
     for category_id in completed_categories:
         attempts = CategoryAttempt.query.filter_by(
             session_id=session.id,
@@ -283,6 +285,19 @@ def play_game(game_id):
         
         category_stats[category_id] = {
             'points': correct_attempt.points_earned,
+            'attempts': len(attempts),
+            'avg_attempt': sum(a.attempt_number for a in attempts) / len(attempts)
+        }
+    
+    # Stats for defeated categories
+    for category_id in defeated_categories:
+        attempts = CategoryAttempt.query.filter_by(
+            session_id=session.id,
+            category_id=category_id
+        ).all()
+        
+        category_stats[category_id] = {
+            'points': 0,
             'attempts': len(attempts),
             'avg_attempt': sum(a.attempt_number for a in attempts) / len(attempts)
         }

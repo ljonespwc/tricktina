@@ -268,7 +268,6 @@ class GameManager {
         }
     }
 
-    // Add new method for read-only display
     displayReadOnlyCategory(category) {
         if (!this.answerChoicesContainer) return;
         if (!this.attemptsContainer) return;
@@ -291,21 +290,58 @@ class GameManager {
         `;
         this.answerChoicesContainer.innerHTML = correctAnswerHtml;
 
+        // Calculate total attempts and points for stats
+        const totalAttempts = category.attempts ? category.attempts.length : 0;
+        const correctAttempt = category.attempts?.find(a => a.is_correct);
+        const points = correctAttempt ? correctAttempt.points_earned : 0;
+
+        // Add stats to category card
+        const categoryCard = document.querySelector(`[data-category-id="${category.id}"]`);
+        if (categoryCard) {
+            const cardBody = categoryCard.querySelector('.card-body');
+            if (cardBody) {
+                // Check if stats div already exists
+                let statsDiv = cardBody.querySelector('.small.text-muted');
+                if (!statsDiv) {
+                    const statsHtml = `
+                        <div class="mt-2 small text-muted">
+                            <div>Points: ${points}</div>
+                            <div>Attempts: ${totalAttempts}</div>
+                        </div>
+                    `;
+                    cardBody.insertAdjacentHTML('beforeend', statsHtml);
+                }
+            }
+        }
+
         // Show attempts for this category only
         if (category.attempts && category.attempts.length > 0) {
-            // Sort attempts by attempt number
+            // Rest of your existing attempts display code...
             const sortedAttempts = [...category.attempts].sort((a, b) => a.attempt_number - b.attempt_number);
+            
+            const difficultyConfig = {
+                'easy': { deduction: 10, multiplier: 0.8 },
+                'medium': { deduction: 20, multiplier: 1.0 },
+                'hard': { deduction: 30, multiplier: 1.5 }
+            };
             
             sortedAttempts.forEach(attempt => {
                 const attemptElement = document.createElement('div');
                 attemptElement.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : 'wrong'}`;
                 
+                const remainingPoints = Math.max(100 - (attempt.attempt_number * category.point_deduction), 0);
+                const potentialPoints = Math.floor(remainingPoints * difficultyConfig[this.currentDifficulty].multiplier);
+                
                 const pointsDisplay = attempt.is_correct ? 
                     `<div class="text-success">
-                        <i class="fas fa-check-circle me-1"></i>+${attempt.points_earned} points
+                        <i class="fas fa-check-circle me-1"></i>
+                        +${attempt.points_earned} points
                     </div>` :
-                    `<div class="text-danger">
-                        <i class="fas fa-times-circle me-1"></i>-${attempt.point_deduction} points
+                    `<div class="text-${remainingPoints > 0 ? 'warning' : 'danger'}">
+                        <i class="fas fa-hourglass-half me-1"></i>
+                        ${remainingPoints > 0 ? 
+                            `${potentialPoints} points remaining` : 
+                            'No points remaining'}
                     </div>`;
 
                 attemptElement.innerHTML = `
@@ -513,15 +549,24 @@ class GameManager {
         const attemptElement = document.createElement('div');
         attemptElement.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : 'wrong'}`;
         
+        // Calculate remaining points
+        const difficultyConfig = {
+            'easy': { deduction: 10, multiplier: 0.8 },
+            'medium': { deduction: 20, multiplier: 1.0 },
+            'hard': { deduction: 30, multiplier: 1.5 }
+        };
+        
+        const remainingPoints = Math.max(100 - (attempt.attempt_number * this.getPointDeduction()), 0);
+        const potentialPoints = Math.floor(remainingPoints * difficultyConfig[this.currentDifficulty].multiplier);
+        
         const pointsDisplay = attempt.is_correct ? 
             `<div class="text-success">
                 <i class="fas fa-check-circle me-1"></i>
                 +${attempt.points} points
-                <small class="text-muted">(${attempt.multiplier}x multiplier)</small>
             </div>` :
-            `<div class="text-danger">
-                <i class="fas fa-times-circle me-1"></i>
-                -${this.getPointDeduction()} points
+            `<div class="text-warning">
+                <i class="fas fa-hourglass-half me-1"></i>
+                ${potentialPoints} points remaining
             </div>`;
 
         attemptElement.innerHTML = `
@@ -606,6 +651,15 @@ class GameManager {
                 </span>
             `;
             categoryCard.querySelector('.card-body > div').insertAdjacentHTML('beforeend', badgeHtml);
+            
+            // Add category stats for defeated category
+            const statsHtml = `
+                <div class="mt-2 small text-muted">
+                    <div>Points: 0</div>
+                    <div>Attempts: ${this.attemptCount}</div>
+                </div>
+            `;
+            categoryCard.querySelector('.card-body').insertAdjacentHTML('beforeend', statsHtml);
         }
 
         // Hide the game form section
@@ -916,15 +970,26 @@ class GameManager {
         const div = document.createElement('div');
         div.className = `attempt-card mb-2 ${attempt.is_correct ? 'bg-success-subtle' : 'wrong'}`;
 
+        // Calculate remaining points
+        const difficultyConfig = {
+            'easy': { deduction: 10, multiplier: 0.8 },
+            'medium': { deduction: 20, multiplier: 1.0 },
+            'hard': { deduction: 30, multiplier: 1.5 }
+        };
+        
+        // Calculate base points remaining for NEXT attempt
+        const basePoints = 100 - (attempt.attempt_number * attempt.point_deduction);
+        const potentialPoints = Math.floor(basePoints * difficultyConfig[this.currentDifficulty].multiplier);
+
         const pointsDisplay = attempt.is_correct ? 
             `<div class="text-success">
                 <i class="fas fa-check-circle me-1"></i>
-                +${attempt.points} points
+                +${attempt.points_earned} points
             </div>` :
-            `<div class="text-danger">
-                <i class="fas fa-times-circle me-1"></i>
-                -${attempt.point_deduction} points
-            </div>`;  // Use point_deduction from attempt data
+            `<div class="text-warning">
+                <i class="fas fa-hourglass-half me-1"></i>
+                ${potentialPoints} points remaining
+            </div>`;
         
         const timeDisplay = attempt.formatted_time || 'just now';
         
@@ -936,15 +1001,15 @@ class GameManager {
                         <span class="badge bg-secondary me-2">
                             Attempt ${attempt.attempt_number}/3
                         </span>
-                        ${attempt.formatted_time || 'just now'}
+                        ${timeDisplay}
                     </p>
                 </div>
                 ${pointsDisplay}
             </div>
         `;
 
-            return div;
-        }
+        return div;
+    }
 
     displayPreviousAttempts(attempts) {
         if (!this.attemptsContainer) return;

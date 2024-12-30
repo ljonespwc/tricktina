@@ -86,9 +86,9 @@
                             </span>
                             {% endif %}
                         </div>
-                        {% if category.id in completed_categories and category_stats %}
+                        {% if (category.id in completed_categories or category.id in defeated_categories) and category_stats %}
                         <div class="mt-2 small text-muted">
-                            <div>Points: {{ category_stats[category.id].points }}</div>
+                            <div>Points: {{ category_stats[category.id].points if category.id in completed_categories else 0 }}</div>
                             <div>Attempts: {{ category_stats[category.id].attempts }}</div>
                         </div>
                         {% endif %}
