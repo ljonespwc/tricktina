@@ -189,7 +189,8 @@ class ChallengeGame(db.Model):
     game = db.relationship('Game', backref='challenge_game', lazy=True)
 
     __table_args__ = (
-        db.UniqueConstraint('challenge_id', 'difficulty', name='unique_challenge_difficulty'),
+        # Update unique constraint to include game's creator_id
+        db.UniqueConstraint('challenge_id', 'difficulty', 'game_id', name='unique_challenge_game_difficulty'),
         db.CheckConstraint(
             difficulty.in_(['easy', 'medium', 'hard']), 
             name='valid_challenge_difficulty'

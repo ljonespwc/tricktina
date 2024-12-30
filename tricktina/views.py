@@ -53,11 +53,7 @@ def home():
 def start_challenge(challenge_id):
     try:
         challenge = Challenge.query.get_or_404(challenge_id)
-        
-        # Check if challenge is published and available today
-        if challenge.status != 'published' or challenge.publish_date != date.today():
-            flash('This challenge is not available', 'error')
-            return redirect(url_for('main.home'))
+        print(f"[CHALLENGE START] User {current_user.id} starting challenge {challenge_id}")
         
         # Check if user already has this challenge in progress
         existing_progress = ChallengeProgress.query.filter_by(
@@ -66,6 +62,7 @@ def start_challenge(challenge_id):
         ).first()
         
         if existing_progress:
+            print(f"[EXISTING PROGRESS] Found Progress ID: {existing_progress.id}")
             return redirect(url_for('main.continue_challenge', 
                                   progress_id=existing_progress.id))
         
@@ -73,16 +70,44 @@ def start_challenge(challenge_id):
         progress = ChallengeProgress(
             challenge_id=challenge_id,
             user_id=current_user.id,
-            current_difficulty='easy'  # Always start with easy
+            current_difficulty='easy'
         )
         db.session.add(progress)
+        
+        # Get template game from challenge
+        template_challenge_game = ChallengeGame.query.filter_by(
+            challenge_id=challenge_id,
+            difficulty='easy'
+        ).first_or_404()
+        
+        # Create unique game instance for this user
+        new_game = game_manager.create_game(
+            subject_id=template_challenge_game.game.subject_id,
+            creator_id=current_user.id,
+            difficulty='easy',
+            original_game_id=template_challenge_game.game_id
+        )
+
+        # Create a new ChallengeGame entry for this user's instance
+        new_challenge_game = ChallengeGame(
+            challenge_id=challenge_id,
+            game_id=new_game.id,
+            difficulty='easy'
+        )
+        db.session.add(new_challenge_game)
+        
         db.session.commit()
         
-        # Redirect to continue_challenge which will handle the game creation
+        print(f"[NEW PROGRESS] Created Progress ID: {progress.id}")
+        print(f"[NEW GAME] Created Game ID: {new_game.id} for Progress ID: {progress.id}")
+        print(f"[NEW CHALLENGE GAME] Created for game_id {new_game.id}")
+        
         return redirect(url_for('main.continue_challenge', 
                               progress_id=progress.id))
         
     except Exception as e:
+        db.session.rollback()
+        print(f"[ERROR] Challenge start failed: {str(e)}")
         flash(f'Error starting challenge: {str(e)}', 'error')
         return redirect(url_for('main.home'))
 
@@ -90,28 +115,30 @@ def start_challenge(challenge_id):
 @login_required
 def continue_challenge(progress_id):
     try:
-        progress = ChallengeProgress.query.get_or_404(progress_id)
+        progress = ChallengeProgress.query.filter_by(
+            id=progress_id,
+            user_id=current_user.id
+        ).first_or_404()
         
-        # Verify ownership
-        if progress.user_id != current_user.id:
-            flash('Unauthorized access', 'error')
-            return redirect(url_for('main.home'))
-        
-        # Get the appropriate game for current difficulty
+        # Get the challenge game to find the original game
         challenge_game = ChallengeGame.query.filter_by(
             challenge_id=progress.challenge_id,
             difficulty=progress.current_difficulty
         ).first_or_404()
         
-        if not challenge_game.game_id:
-            flash('Game not properly linked to challenge', 'error')
-            return redirect(url_for('main.home'))
+        # Find user's specific game instance
+        user_game = Game.query.filter_by(
+            creator_id=current_user.id,
+            original_game_id=challenge_game.game_id
+        ).first_or_404()
         
-        # Redirect to the game page
+        print(f"[CONTINUE] Directing user {current_user.id} to their game instance {user_game.id}")
+        
         return redirect(url_for('main.play_game', 
-                              game_id=challenge_game.game_id))
+                              game_id=user_game.id))
         
     except Exception as e:
+        print(f"[ERROR] Continue challenge failed: {str(e)}")
         flash(f'Error continuing challenge: {str(e)}', 'error')
         return redirect(url_for('main.home'))
 
@@ -175,23 +202,52 @@ def view_challenge_summary(progress_id):
 @bp.route('/game/<int:game_id>')
 @login_required
 def play_game(game_id):
-    game_manager.cleanup_abandoned_sessions(current_user.id)
-    game = Game.query.get_or_404(game_id)
+    print(f"\n[PLAY GAME] User {current_user.id} accessing game {game_id}")
     
-    # Get challenge context
-    challenge_game = ChallengeGame.query.filter_by(game_id=game_id).first_or_404()
+    # First, verify this game is being accessed through a valid challenge
+    game = Game.query.get_or_404(game_id)
+    challenge_game = ChallengeGame.query.filter_by(game_id=game_id).first()
+    
+    if not challenge_game:
+        print(f"[ACCESS DENIED] Game {game_id} is not part of a challenge")
+        flash('Invalid access. Please start from the challenge page.', 'error')
+        return redirect(url_for('main.home'))
+    
     challenge = challenge_game.challenge
     
-    # Get or create challenge progress
-    challenge_progress = game_manager.get_challenge_progress(challenge.id, current_user.id)
-    
-    session = GameSession.query.filter_by(
-        game_id=game_id,
+    # Verify user has a valid challenge progress
+    challenge_progress = ChallengeProgress.query.filter_by(
+        challenge_id=challenge.id,
         user_id=current_user.id
-    ).order_by(GameSession.started_at.desc()).first()
+    ).first()
     
-    if not session:
-        session = game_manager.start_session(game_id, current_user.id)
+    if not challenge_progress:
+        print(f"[ACCESS DENIED] User {current_user.id} has no progress for challenge {challenge.id}")
+        flash('Please start this challenge from the home page.', 'error')
+        return redirect(url_for('main.home'))
+    
+    print(f"[ACCESS VALIDATED] Progress ID: {challenge_progress.id}")
+    
+    # Clean up abandoned sessions
+    game_manager.cleanup_abandoned_sessions(current_user.id)
+    
+    # Get or create session
+    try:
+        session = GameSession.query.filter_by(
+            game_id=game_id,
+            user_id=current_user.id
+        ).order_by(GameSession.started_at.desc()).first()
+        
+        if not session:
+            session = game_manager.start_session(game_id, current_user.id)
+            print(f"[SESSION CREATED] New session ID: {session.id}")
+        else:
+            print(f"[SESSION FOUND] Existing session ID: {session.id}")
+    
+    except ValueError as e:
+        print(f"[SESSION ERROR] {str(e)}")
+        flash(str(e), 'error')
+        return redirect(url_for('main.home'))
     
     # Get completed categories
     completed_categories = [
@@ -199,6 +255,7 @@ def play_game(game_id):
         for attempt in session.attempts 
         if attempt.is_correct
     ]
+    print(f"[PROGRESS] Completed categories: {len(completed_categories)}/5")
     
     # Get defeated categories
     defeated_categories = [
@@ -209,6 +266,7 @@ def play_game(game_id):
             category_id=category.id
         ).count() >= 3 and category.id not in completed_categories
     ]
+    print(f"[PROGRESS] Defeated categories: {len(defeated_categories)}/5")
     
     # Calculate total progress
     total_progress = len(completed_categories) + len(defeated_categories)
@@ -228,7 +286,7 @@ def play_game(game_id):
             'attempts': len(attempts),
             'avg_attempt': sum(a.attempt_number for a in attempts) / len(attempts)
         }
-        
+    
     # Calculate if user can advance
     can_advance = False
     next_difficulty = None
@@ -240,12 +298,7 @@ def play_game(game_id):
             can_advance = True
             next_difficulty = 'hard'
     
-    print(f"Debug - Game completion state:")
-    print(f"Session completed: {session.completed}")
-    print(f"Completed categories: {len(completed_categories)}")
-    print(f"Current difficulty: {game.difficulty}")
-    print(f"Can advance: {can_advance}")
-    print(f"Next difficulty: {next_difficulty}")
+    print(f"[GAME STATE] Can advance: {can_advance}, Next difficulty: {next_difficulty}")
 
     return render_template('game.html',
                          game=game,
@@ -828,6 +881,8 @@ def advance_difficulty(progress_id):
         data = request.get_json()
         next_difficulty = data.get('next_difficulty')
         
+        print(f"[ADVANCE] User {current_user.id} advancing to {next_difficulty} from progress {progress_id}")
+        
         if not next_difficulty:
             return jsonify({'success': False, 'error': 'Missing next difficulty'}), 400
             
@@ -837,23 +892,42 @@ def advance_difficulty(progress_id):
         if progress.user_id != current_user.id:
             return jsonify({'success': False, 'error': 'Unauthorized'}), 403
             
-        # Get next game
-        next_game = ChallengeGame.query.filter_by(
+        # Get template game for next difficulty
+        template_challenge_game = ChallengeGame.query.filter_by(
             challenge_id=progress.challenge_id,
             difficulty=next_difficulty
         ).first_or_404()
+        
+        # Create new game instance for this user at the next difficulty
+        new_game = game_manager.create_game(
+            subject_id=template_challenge_game.game.subject_id,
+            creator_id=current_user.id,
+            difficulty=next_difficulty,
+            original_game_id=template_challenge_game.game_id
+        )
+        
+        # Create new challenge game entry for this user's instance
+        new_challenge_game = ChallengeGame(
+            challenge_id=progress.challenge_id,
+            game_id=new_game.id,
+            difficulty=next_difficulty
+        )
+        db.session.add(new_challenge_game)
         
         # Update progress
         progress.current_difficulty = next_difficulty
         db.session.commit()
         
+        print(f"[ADVANCE] Created new game {new_game.id} for {next_difficulty} difficulty")
+        
         return jsonify({
             'success': True,
-            'redirect': url_for('main.play_game', game_id=next_game.game_id)
+            'redirect': url_for('main.play_game', game_id=new_game.id)
         })
         
     except Exception as e:
         db.session.rollback()
+        print(f"[ERROR] Advance difficulty failed: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/challenge/progress/<int:progress_id>/complete', methods=['POST'])
@@ -865,6 +939,8 @@ def complete_difficulty(progress_id):
         points = data.get('points')
         correct_count = data.get('correct_count')
         
+        print(f"[COMPLETE] Starting completion - Progress: {progress_id}, Difficulty: {difficulty}, Points: {points}")
+        
         if not all([difficulty, points is not None, correct_count is not None]):
             return jsonify({'success': False, 'error': 'Missing required data'}), 400
             
@@ -874,16 +950,27 @@ def complete_difficulty(progress_id):
         if progress.user_id != current_user.id:
             return jsonify({'success': False, 'error': 'Unauthorized'}), 403
 
-        # Get the current game session
-        challenge_game = ChallengeGame.query.filter_by(
+        # First find the template challenge game to get the original game
+        template_challenge_game = ChallengeGame.query.filter_by(
             challenge_id=progress.challenge_id,
             difficulty=difficulty
         ).first_or_404()
         
+        # Then find the user's specific game instance
+        user_game = Game.query.filter_by(
+            creator_id=current_user.id,
+            original_game_id=template_challenge_game.game_id
+        ).first_or_404()
+        
+        print(f"[COMPLETE] Found user game: {user_game.id}")
+        
+        # Get the user's game session
         session = GameSession.query.filter_by(
-            game_id=challenge_game.game_id,
+            game_id=user_game.id,
             user_id=current_user.id
         ).order_by(GameSession.started_at.desc()).first_or_404()
+        
+        print(f"[COMPLETE] Found session: {session.id}")
 
         # Mark session as completed
         session.completed = True
@@ -894,7 +981,6 @@ def complete_difficulty(progress_id):
             progress.easy_session_id = session.id
             progress.easy_score = points
             progress.easy_correct = correct_count
-            # Mark as complete if didn't get enough correct
             if correct_count < 4:
                 progress.completed = True
                 progress.completed_at = datetime.utcnow()
@@ -902,7 +988,6 @@ def complete_difficulty(progress_id):
             progress.medium_session_id = session.id
             progress.medium_score = points
             progress.medium_correct = correct_count
-            # Mark as complete if didn't get enough correct
             if correct_count < 4:
                 progress.completed = True
                 progress.completed_at = datetime.utcnow()
@@ -910,11 +995,11 @@ def complete_difficulty(progress_id):
             progress.hard_session_id = session.id
             progress.hard_score = points
             progress.hard_correct = correct_count
-            # Hard is always marked complete
             progress.completed = True
             progress.completed_at = datetime.utcnow()
             
         db.session.commit()
+        print(f"[COMPLETE] Successfully completed {difficulty} difficulty")
         
         return jsonify({
             'success': True,
@@ -925,4 +1010,5 @@ def complete_difficulty(progress_id):
         
     except Exception as e:
         db.session.rollback()
+        print(f"[ERROR] Complete difficulty failed: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
