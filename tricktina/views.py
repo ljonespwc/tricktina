@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
+from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, session
 from flask_login import login_required, current_user
 from datetime import datetime, timedelta, date
 from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress
@@ -49,8 +49,11 @@ def home():
     return render_template('home.html')
 
 @bp.route('/challenge/<int:challenge_id>/start')
-@login_required
 def start_challenge(challenge_id):
+    if not current_user.is_authenticated:
+        # Store the full URL in session
+        session['next'] = request.url
+        return redirect(url_for('auth.login'))
     try:
         challenge = Challenge.query.get_or_404(challenge_id)
         print(f"[CHALLENGE START] User {current_user.id} starting challenge {challenge_id}")

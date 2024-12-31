@@ -71,6 +71,11 @@ def login():
 
 @bp.route('/login/google')
 def login_google():
+    # Store next URL from query params if it exists
+    next_url = request.args.get('next')
+    if next_url:
+        session['next'] = next_url
+    
     redirect_uri = url_for('auth.authorize', _external=True)
     return google.authorize_redirect(redirect_uri)
 
@@ -120,7 +125,7 @@ def authorize():
             return redirect(next_page)
             
         return redirect(url_for('main.home'))
-
+        
     except Exception as e:
         print(f"Error in authorize: {str(e)}")
         flash('Failed to authenticate with Google', 'error')
