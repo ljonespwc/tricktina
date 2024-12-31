@@ -750,6 +750,9 @@ def create_challenge():
         db.session.add(challenge)
         db.session.flush()
         
+        # Track questions across all difficulties
+        previous_questions = set()
+        
         # Create games for each difficulty
         difficulties = ['easy', 'medium', 'hard']
         for difficulty in difficulties:
@@ -766,7 +769,8 @@ def create_challenge():
             categories = generate_categories(
                 subject=challenge.subject.name,
                 difficulty=difficulty,
-                count=5
+                count=5,
+                previous_questions=previous_questions  # Pass the set
             )
             
             for i, cat_data in enumerate(categories, 1):
@@ -840,12 +844,21 @@ def regenerate_challenge_game(challenge_id):
             challenge_id=challenge_id,
             difficulty=difficulty
         ).first_or_404()
+
+        # Collect existing questions from other difficulties
+        previous_questions = set()
+        for other_game in ChallengeGame.query.filter_by(challenge_id=challenge_id).all():
+            if other_game.difficulty != difficulty:  # Skip the difficulty we're regenerating
+                for category in other_game.game.categories:
+                    question_key = f"{category.question.lower()} | {category.answer.lower()}"
+                    previous_questions.add(question_key)
         
         # Generate new categories
         new_categories = generate_categories(
             subject=challenge.subject.name,
             difficulty=difficulty,
-            count=5
+            count=5,
+            previous_questions=previous_questions  # Pass existing questions
         )
         
         # Delete existing categories

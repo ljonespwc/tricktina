@@ -38,10 +38,14 @@ def get_system_prompt() -> str:
     
     Remember: Your goal is to challenge players while keeping the game fun and engaging through your unique personality."""
 
-def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5) -> list[dict]:
+def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5, previous_questions=None) -> list[dict]:
     """
     Modified to ensure consistent difficulty progression and appropriate challenge levels
+    with prevention of duplicate questions across difficulty levels
     """
+    if previous_questions is None:
+        previous_questions = set()
+        
     try:
         # Add difficulty-specific guidelines to the system prompt
         difficulty_guidelines = {
@@ -74,10 +78,23 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
             """
         }
 
+        # Add uniqueness instruction
+        uniqueness_instruction = """
+        IMPORTANT: These questions must be completely unique and not similar to these previously used questions/answers:
+        {}
+        
+        Do not create questions that:
+        1. Ask about the same fact/concept in a different way
+        2. Use the same answer as any previous question
+        3. Cover the same specific event/person/item
+        """.format("\n".join(f"- {q}" for q in previous_questions) if previous_questions else "None yet")
+
         # Add to the existing prompt
         prompt = f"""Generate {count} unique {difficulty.upper()} difficulty categories for "{subject}".
 
         {difficulty_guidelines[difficulty]}
+
+        {uniqueness_instruction}
 
         Special Requirements for {difficulty.upper()} difficulty:
         1. Ensure consistent difficulty level across all questions
@@ -136,6 +153,9 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
         # Validate categories
         valid_categories = []
         for idx, cat in enumerate(categories, 1):
+            # Create a simplified version of question for comparison
+            question_key = f"{cat.get('question', '').lower()} | {cat.get('answer', '').lower()}"
+            
             validation_checks = {
                 'has_name': bool(cat.get('name')),
                 'has_question': bool(cat.get('question')),
@@ -145,14 +165,17 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
                 'name_length': len(cat.get('name', '')) <= 500,
                 'question_length': len(cat.get('question', '')) <= 500,
                 'answer_length': len(cat.get('answer', '')) <= 500,
-                'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6
+                'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6,
+                'is_unique': question_key not in previous_questions
             }
             
             if all(validation_checks.values()):
                 valid_categories.append(cat)
+                # Add to previous questions set
+                previous_questions.add(question_key)
 
         if len(valid_categories) < count:
-            return generate_categories(subject, difficulty, count)  # Recursively try again
+            return generate_categories(subject, difficulty, count, previous_questions)  # Recursively try again
 
         return valid_categories[:count]
 
