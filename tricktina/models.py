@@ -96,6 +96,7 @@ class Category(db.Model):
     answer_choices = db.Column(db.JSON, nullable=False)
     order = db.Column(db.Integer, nullable=False)
     attempts = db.relationship('CategoryAttempt', backref='category', lazy=True)
+    hint = db.Column(db.String(500), nullable=True)
     
     __table_args__ = (
         db.UniqueConstraint('game_id', 'order', name='unique_category_order'),
@@ -206,6 +207,12 @@ class ChallengeProgress(db.Model):
     completed = db.Column(db.Boolean, default=False)
     started_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     completed_at = db.Column(DateTime, nullable=True)
+    hints_remaining = db.Column(db.Integer, default=3)
+    hints_used = db.Column(db.JSON, default=lambda: {
+        'easy': False,
+        'medium': False,
+        'hard': False
+    })
     
     # Track scores and progress through existing GameSessions
     easy_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id'), nullable=True)

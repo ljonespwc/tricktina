@@ -60,15 +60,44 @@
         }
 
         /* Challenge Summary Styles */
-    .difficulty-section [data-bs-toggle="collapse"] {
-        cursor: pointer;
-    }
-    .difficulty-section [data-bs-toggle="collapse"] .fa-chevron-down {
-        transition: transform 0.2s;
-    }
-    .difficulty-section [data-bs-toggle="collapse"][aria-expanded="true"] .fa-chevron-down {
-        transform: rotate(180deg);
-    }
+        .difficulty-section [data-bs-toggle="collapse"] {
+            cursor: pointer;
+        }
+        .difficulty-section [data-bs-toggle="collapse"] .fa-chevron-down {
+            transition: transform 0.2s;
+        }
+        .difficulty-section [data-bs-toggle="collapse"][aria-expanded="true"] .fa-chevron-down {
+            transform: rotate(180deg);
+        }
+
+        /* Hint Panel Styles */
+        .hint-panel {
+            position: fixed;
+            bottom: -200px;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 3px solid #17a2b8;
+            padding: 20px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease-in-out;
+            z-index: 1050;
+        }
+
+        .hint-panel.show {
+            transform: translateY(-200px);
+        }
+
+        .hint-content {
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .hint-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
 
         /* Avatar Styles */
         .tina-header-avatar {

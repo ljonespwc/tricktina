@@ -55,9 +55,10 @@ class GameManager:
                     category = Category(
                         game_id=game.id,
                         name=cat.name,
-                        question=cat.question,  # Add this line
+                        question=cat.question,
                         answer=cat.answer,
                         answer_choices=cat.answer_choices,
+                        hint=cat.hint,
                         order=cat.order
                     )
                     db.session.add(category)
@@ -90,9 +91,10 @@ class GameManager:
                         category = Category(
                             game_id=game.id,
                             name=cat['name'],
-                            question=cat['question'],  # Add this line
+                            question=cat['question'],
                             answer=cat['answer'],
                             answer_choices=cat['answer_choices'],
+                            hint=cat['hint'],
                             order=i
                         )
                         db.session.add(category)

@@ -47,7 +47,7 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
         previous_questions = set()
         
     try:
-        # Add difficulty-specific guidelines to the system prompt
+        # In the difficulty_guidelines dictionary, add hint-specific guidance for each level:
         difficulty_guidelines = {
             'easy': """
             Difficulty Level: EASY
@@ -57,6 +57,12 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
             - Focus on fundamental concepts
             - Avoid technical terminology
             Example complexity: "Which planet is closest to the Sun?" (Mercury)
+            
+            Hint Guidelines:
+            - Use simple, straightforward language
+            - Point to basic facts or common knowledge
+            - Help narrow down the options without giving away the answer
+            Example hint: "This planet's surface is extremely hot due to its proximity to the Sun!"
             """,
             'medium': """
             Difficulty Level: MEDIUM
@@ -66,6 +72,12 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
             - Include some specific details
             - Moderate use of technical terms
             Example complexity: "Which NASA mission first landed humans on the Moon?" (Apollo 11)
+            
+            Hint Guidelines:
+            - Can use more specific terminology
+            - Reference related events or facts
+            - Guide thinking process without direct answers
+            Example hint: "This historic mission took place in the same year as Woodstock!"
             """,
             'hard': """
             Difficulty Level: HARD
@@ -75,6 +87,12 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
             - Include specific details and dates
             - Technical terminology is acceptable
             Example complexity: "What was the orbital inclination of the Apollo 11 mission?" (32.5°)
+            
+            Hint Guidelines:
+            - Can use technical concepts
+            - Reference specific details or relationships
+            - Provide context clues that require subject knowledge
+            Example hint: "This measurement relates to the angle between the spacecraft's orbit and Earth's equatorial plane."
             """
         }
 
@@ -127,7 +145,8 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
                         "Earth",
                         "Jupiter",
                         "Saturn"
-                    ]
+                    ],
+                    "hint": "This planet's surface temperature is extremely hot due to its proximity to the Sun!"
                 }}
             ]
         }}"""
@@ -165,6 +184,8 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
                 'name_length': len(cat.get('name', '')) <= 500,
                 'question_length': len(cat.get('question', '')) <= 500,
                 'answer_length': len(cat.get('answer', '')) <= 500,
+                'has_hint': bool(cat.get('hint')),
+                'hint_length': len(cat.get('hint', '')) <= 500,
                 'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6,
                 'is_unique': question_key not in previous_questions
             }

@@ -16,6 +16,7 @@ class GameManager {
             'medium': 20,
             'hard': 30
         };
+        this.initializeHintSystem();
     }
 
     initializeElements() {
@@ -98,15 +99,24 @@ class GameManager {
     }
 
     bindEvents() {
-        // Category selection
-        document.querySelectorAll('.category-card').forEach(card => {
-            card.addEventListener('click', () => this.handleCategorySelect(card));
+        // Category selection - bind to the card-body instead of the whole card
+        document.querySelectorAll('.category-card .card-body').forEach(cardBody => {
+            cardBody.addEventListener('click', (e) => {
+                // Get the parent category card
+                const card = cardBody.closest('.category-card');
+                if (card) {
+                    this.handleCategorySelect(card);
+                }
+            });
         });
 
         // Bind share-related events
         if (this.copyShareButton) {
             this.copyShareButton.addEventListener('click', () => this.handleCopyShare());
         }
+
+        // Add hint system events
+        this.initializeHintSystem();
     }
 
     initializeTooltips() {
@@ -121,6 +131,108 @@ class GameManager {
     isGameComplete() {
         const totalProgress = document.querySelectorAll('.category-card.complete, .category-card.defeated').length;
         return totalProgress === 5;
+    }
+
+    // Add these new methods to the GameManager class
+    initializeHintSystem() {
+        // Initialize hint button listeners
+        document.querySelectorAll('.hint-button').forEach(button => {
+            button.addEventListener('click', (e) => this.handleHintRequest(e));
+        });
+
+        // Initialize hint panel
+        this.hintPanel = document.getElementById('hintPanel');
+        this.hintText = document.getElementById('hintText');
+        this.hintsRemainingElement = document.getElementById('hintsRemaining');
+
+        // Add dismiss button listener
+        const dismissButton = document.querySelector('.dismiss-hint-btn');
+        if (dismissButton) {
+            dismissButton.addEventListener('click', () => this.dismissHint());
+        }
+    }
+
+    async handleHintRequest(e) {
+        const button = e.currentTarget;
+        const categoryId = button.dataset.categoryId;
+
+        try {
+            // Disable button immediately to prevent double-clicks
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Getting Hint...';
+
+            const response = await fetch(`/game/hint/${categoryId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                // Update hints remaining counter
+                if (this.hintsRemainingElement) {
+                    this.hintsRemainingElement.textContent = `${data.hints_remaining}/3`;
+                }
+
+                // Show the hint
+                this.showHint(data.hint);
+
+                // Update the container's data attribute with new hints_used state
+                const container = document.querySelector('.container[data-game-id]');
+                if (container) {
+                    const difficulty = container.dataset.difficulty;
+                    let hintsUsed = {};
+                    try {
+                        hintsUsed = JSON.parse(container.dataset.hintsUsed);
+                    } catch (e) {
+                        console.error('Error parsing hints_used data:', e);
+                    }
+                    hintsUsed[difficulty] = true;
+                    container.dataset.hintsUsed = JSON.stringify(hintsUsed);
+                }
+
+                // Disable all hint buttons for this difficulty level
+                document.querySelectorAll('.hint-button').forEach(btn => {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-lightbulb me-1"></i>Hint Used';
+                });
+
+            } else {
+                // Reset button state
+                button.disabled = false;
+                button.innerHTML = '<i class="fas fa-lightbulb me-1"></i>Use Hint';
+                throw new Error(data.error);
+            }
+
+        } catch (error) {
+            console.error('Error getting hint:', error);
+            showError('Failed to get hint');
+            
+            // Reset button state
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-lightbulb me-1"></i>Use Hint';
+        }
+    }
+
+    showHint(hintText) {
+        if (!this.hintPanel || !this.hintText) return;
+
+        // Set hint text
+        this.hintText.textContent = hintText;
+
+        // Show panel with slide-up animation
+        this.hintPanel.classList.add('show');
+
+        // Add subtle highlight effect
+        this.hintText.style.animation = 'highlight 2s ease-in-out';
+    }
+
+    dismissHint() {
+        if (!this.hintPanel) return;
+        this.hintPanel.classList.remove('show');
     }
 
     async handleCopyShare() {
@@ -169,13 +281,49 @@ class GameManager {
         const isCompleted = card.classList.contains('complete');
         const isDefeated = card.classList.contains('defeated');
 
-        // Add this section to manage active state
-        document.querySelectorAll('.category-card').forEach(c => 
-            c.classList.remove('active')
-        );
+        // Remove active class and hint buttons from all cards
+        document.querySelectorAll('.category-card').forEach(c => {
+            c.classList.remove('active');
+            const existingHintBtn = c.querySelector('.hint-button');
+            if (existingHintBtn) {
+                existingHintBtn.remove();
+            }
+        });
         card.classList.add('active');
 
         this.currentCategory = card.dataset.categoryId;
+        
+        // Add hint button to the active card if not completed/defeated
+        if (!isCompleted && !isDefeated) {
+            const cardBody = card.querySelector('.card-body');
+            const hintButton = document.createElement('button');
+            hintButton.className = 'btn btn-sm btn-outline-info hint-button mt-2 w-100';
+            hintButton.dataset.categoryId = this.currentCategory;
+            
+            // Get container data
+            const container = document.querySelector('.container[data-game-id]');
+            const difficulty = container.dataset.difficulty;
+            const hintsUsed = JSON.parse(container.dataset.hintsUsed || '{}');
+            const hintsRemaining = parseInt(container.dataset.hintsRemaining);
+            
+            // Button should be disabled if:
+            // 1. No hints remaining, or
+            // 2. Hint already used for this difficulty
+            const isDisabled = hintsRemaining <= 0 || hintsUsed[difficulty];
+            
+            hintButton.disabled = isDisabled;
+            hintButton.innerHTML = isDisabled ? 
+                '<i class="fas fa-lightbulb me-1"></i>Hint Used' : 
+                '<i class="fas fa-lightbulb me-1"></i>Use Hint';
+            
+            // Stop propagation of click event on hint button
+            hintButton.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.handleHintRequest(e);
+            });
+            
+            cardBody.appendChild(hintButton);
+        }
         
         // Show game form section
         const gameFormSection = document.querySelector('.game-form-section');
@@ -206,7 +354,12 @@ class GameManager {
                     if (data.category.attempts && data.category.attempts.length > 0) {
                         this.attemptCount = Math.max(...data.category.attempts.map(a => a.attempt_number));
                         this.remainingPoints = Math.max(100 - (this.attemptCount * 20), 0);
-                        this.updateAttemptsRemaining();  // Update display again with actual attempts
+                        this.updateAttemptsRemaining();
+                    }
+
+                    // Clear answer choices container explicitly
+                    if (this.answerChoicesContainer) {
+                        this.answerChoicesContainer.innerHTML = '';
                     }
 
                     this.displayAnswerChoices(data.category);
@@ -333,7 +486,6 @@ class GameManager {
             category.answer,
             ...category.answer_choices
         ];
-        this.shuffleArray(allChoices);
 
         // Get point deduction based on difficulty
         const pointDeduction = this.getPointDeduction();
@@ -565,15 +717,6 @@ class GameManager {
         
         // Call handleCorrectGuess to handle completion if needed
         this.handleCorrectGuess(data);
-    }
-
-    // Utility method to shuffle array
-    shuffleArray(array) {
-        for (let i = array.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [array[i], array[j]] = [array[j], array[i]];
-        }
-        return array;
     }
 
     updateTotalProgress() {

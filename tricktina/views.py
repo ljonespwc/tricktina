@@ -330,7 +330,8 @@ def play_game(game_id):
                          correct_categories=len(completed_categories),
                          can_advance=can_advance,
                          next_difficulty=next_difficulty,
-                         challenge_leaderboard=game_manager.get_challenge_leaderboard(challenge.id))
+                         challenge_leaderboard=game_manager.get_challenge_leaderboard(challenge.id),
+                         active_category_id=None)  # This will be set by JavaScript when category is selected
 
 @bp.route('/game/attempt', methods=['POST'])
 @login_required
@@ -770,7 +771,7 @@ def create_challenge():
                 subject=challenge.subject.name,
                 difficulty=difficulty,
                 count=5,
-                previous_questions=previous_questions  # Pass the set
+                previous_questions=previous_questions
             )
             
             for i, cat_data in enumerate(categories, 1):
@@ -780,6 +781,7 @@ def create_challenge():
                     question=cat_data['question'],
                     answer=cat_data['answer'],
                     answer_choices=cat_data['answer_choices'],
+                    hint=cat_data['hint'],
                     order=i
                 )
                 db.session.add(category)
@@ -1043,3 +1045,65 @@ def complete_difficulty(progress_id):
         db.session.rollback()
         print(f"[ERROR] Complete difficulty failed: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+@bp.route('/game/hint/<int:category_id>', methods=['POST'])
+@login_required
+def get_category_hint(category_id):
+    try:
+        # Get the category and verify it exists
+        category = Category.query.get_or_404(category_id)
+        
+        # Get the current game session
+        session = GameSession.query.filter_by(
+            game_id=category.game_id,
+            user_id=current_user.id,
+            completed=False
+        ).first()
+        
+        if not session:
+            return jsonify({
+                'success': False,
+                'error': 'No active game session found'
+            }), 404
+
+        # Get challenge progress
+        progress = ChallengeProgress.query.get(session.challenge_progress_id)
+        if not progress:
+            return jsonify({
+                'success': False,
+                'error': 'No challenge progress found'
+            }), 404
+
+        # Check if hints are available
+        if progress.hints_remaining <= 0:
+            return jsonify({
+                'success': False,
+                'error': 'No hints remaining'
+            }), 400
+
+        # Check if hint was already used for this difficulty
+        current_difficulty = category.game.difficulty
+        if progress.hints_used.get(current_difficulty):
+            return jsonify({
+                'success': False,
+                'error': f'Hint already used for {current_difficulty} difficulty'
+            }), 400
+
+        # Update hint usage
+        progress.hints_remaining -= 1
+        progress.hints_used[current_difficulty] = True
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'hint': category.hint,
+            'hints_remaining': progress.hints_remaining
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error getting hint: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500

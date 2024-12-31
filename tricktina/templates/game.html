@@ -11,8 +11,11 @@
                         {% if game.difficulty == 'easy' %}bg-success
                         {% elif game.difficulty == 'medium' %}bg-warning
                         {% else %}bg-danger{% endif %}">
-                        {{ game.difficulty|upper }} ({{ {'easy': '1/3', 'medium': '2/3', 'hard': '3/3'}[game.difficulty]
-                        }})
+                        {{ game.difficulty|upper }}
+                    </span>
+                    <span class="text-white-50">•</span>
+                    <span class="badge bg-info">
+                        <i class="fas fa-lightbulb me-1"></i>Hints: <span id="hintsRemaining">{{ challenge_progress.hints_remaining}}/3</span>
                     </span>
                     <span class="text-white-50">•</span>
                     <span class="badge bg-light text-dark">
@@ -56,7 +59,8 @@
 <div class="container" data-game-id="{{ game.id }}" data-challenge-id="{{ challenge.id }}"
     data-progress-id="{{ challenge_progress.id }}" data-difficulty="{{ game.difficulty }}"
     data-correct-categories="{{ correct_categories }}" data-can-advance="{{ 'True' if can_advance else 'False' }}"
-    data-next-difficulty="{{ next_difficulty or '' }}">
+    data-next-difficulty="{{ next_difficulty or '' }}" data-hints-used='{{ challenge_progress.hints_used|tojson|safe }}'
+    data-hints-remaining="{{ challenge_progress.hints_remaining }}">
     <div class="row g-4">
         <!-- Main Game Area -->
         <div class="col-lg-8">
@@ -185,6 +189,16 @@
                 </div>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Hint Panel -->
+<div id="hintPanel" class="hint-panel">
+    <div class="hint-content">
+        <p id="hintText" class="mb-3"></p>
+        <button class="btn btn-sm btn-outline-secondary dismiss-hint-btn">
+            Dismiss
+        </button>
     </div>
 </div>
 
