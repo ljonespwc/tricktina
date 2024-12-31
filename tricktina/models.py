@@ -2,6 +2,7 @@ from . import db, login_manager
 from flask_login import UserMixin
 from sqlalchemy import DateTime
 import datetime
+import secrets
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -16,6 +17,7 @@ class User(UserMixin, db.Model):
     last_login = db.Column(DateTime, default=datetime.datetime.utcnow)
     role = db.Column(db.String(50), default='user')
     auth_type = db.Column(db.String(20), nullable=False, default='google')
+    referral_code = db.Column(db.String(8), unique=True, nullable=True)
     created_games = db.relationship('Game', backref='creator', lazy=True, foreign_keys='Game.creator_id')
     game_sessions = db.relationship('GameSession', backref='player', lazy=True)
     
@@ -26,6 +28,50 @@ class User(UserMixin, db.Model):
             user_id=self.id,
             completed=True
         ).count()
+
+    def generate_referral_code(self):
+        """Generate a unique referral code for the user"""
+        while True:
+            code = secrets.token_urlsafe(6)[:8].upper()
+            if not User.query.filter_by(referral_code=code).first():
+                return code
+
+    def get_team_network(self):
+        """Get all connected players (both directions)"""
+        connected_users = set()
+        
+        # Get users this player has referred
+        referred = TriviaTeam.query.filter_by(referrer_id=self.id).all()
+        for connection in referred:
+            connected_users.add(connection.referred_id)
+            
+        # Get users who have referred this player
+        referred_by = TriviaTeam.query.filter_by(referred_id=self.id).all()
+        for connection in referred_by:
+            connected_users.add(connection.referrer_id)
+            
+        return list(connected_users)
+    
+    def __init__(self, **kwargs):
+        super(User, self).__init__(**kwargs)
+        if self.referral_code is None:
+            self.referral_code = self.generate_referral_code()
+    
+class TriviaTeam(db.Model):
+    __tablename__ = 'trivia_teams'
+    id = db.Column(db.Integer, primary_key=True)
+    referrer_id = db.Column(db.String(255), db.ForeignKey('users.id'), nullable=False)
+    referred_id = db.Column(db.String(255), db.ForeignKey('users.id'), nullable=False)
+    created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
+    status = db.Column(db.String(20), default='active')  # active, blocked, etc.
+    
+    # Relationships
+    referrer = db.relationship('User', foreign_keys=[referrer_id], backref='referrals_made')
+    referred = db.relationship('User', foreign_keys=[referred_id], backref='referrals_received')
+    
+    __table_args__ = (
+        db.UniqueConstraint('referrer_id', 'referred_id', name='unique_team_connection'),
+    )
     
 class MagicLink(db.Model):
     __tablename__ = 'magic_links'
