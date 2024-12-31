@@ -43,14 +43,9 @@
                             data-bs-title="Copy to clipboard">
                             <i class="fas fa-copy"></i>
                         </button>
-                        <a href="https://www.facebook.com/sharer/sharer.php?u={{ url_for('main.start_challenge', challenge_id=challenge.id, _external=True, _scheme='https')|urlencode }}&quote=Try%20this%20Tricky%20Tina%20challenge%20in%20{{ game.subject.name|urlencode }}!"
-                            target="_blank" class="btn btn-sm btn-facebook ms-1" data-bs-toggle="tooltip"
-                            data-bs-title="Share on Facebook">
-                            <i class="fab fa-facebook-f"></i>
-                        </a>
                     </div>
                     <div class="share-tooltip text-center mt-1">
-                        <small class="text-muted">Share this challenge with friends!</small>
+                        <small class="text-muted">Share this link to challenge your friends!</small>
                     </div>
                 </div>
             </div>

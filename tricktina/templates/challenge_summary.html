@@ -155,15 +155,33 @@
             </div>
 
             <!-- Share Card -->
-            <div class="card mb-4"> <!-- Added mb-4 class here -->
-                <div class="card-body text-center">
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <!-- Share Achievement -->
                     <h3 class="h5 mb-3">Share Your Achievement</h3>
-                    <button class="btn btn-facebook w-100 mb-2" onclick="shareOnFacebook()">
-                        <i class="fab fa-facebook-f me-2"></i>Share on Facebook
-                    </button>
-                    <button class="btn btn-twitter w-100" onclick="shareOnTwitter()">
-                        <i class="fab fa-twitter me-2"></i>Share on Twitter
-                    </button>
+                    <div class="d-grid gap-2 mb-4">
+                        <button class="btn btn-facebook" onclick="shareOnFacebook()">
+                            <i class="fab fa-facebook-f me-2"></i>Share on Facebook
+                        </button>
+                        <button class="btn btn-dark" onclick="shareOnTwitter()">
+                            <i class="fab fa-twitter me-2"></i>Share on Twitter
+                        </button>
+                    </div>
+
+                    <!-- Challenge Friends -->
+                    <h3 class="h5 mb-3">Challenge Friends</h3>
+                    <div class="input-group">
+                        <input type="text" class="form-control bg-light" id="shareUrl"
+                            value="{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, _external=True) }}"
+                            readonly>
+                        <button class="btn btn-purple" id="copyShareLink" data-bs-toggle="tooltip"
+                            data-bs-title="Copy to clipboard">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                    <div class="text-center mt-2">
+                        <small class="text-muted">Copy this link to challenge your friends!</small>
+                    </div>
                 </div>
             </div>
 
@@ -195,18 +213,64 @@
 
 <!-- Create a new partial template: includes/_session_summary.html -->
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
 <script>
     function shareOnFacebook() {
         const text = "I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }} on Tricky Tina's Trivia Challenge. Can you beat that?";
-        const url = window.location.href;
+        const url = "{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, _external=True) }}";
         window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`, '_blank');
     }
 
     function shareOnTwitter() {
         const text = "I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }} on Tricky Tina's Trivia Challenge. Can you beat that?";
-        const url = window.location.href;
+        const url = "{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, _external=True) }}";
         window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
     }
+
+    // Add clipboard functionality
+    document.addEventListener('DOMContentLoaded', () => {
+        const copyButton = document.getElementById('copyShareLink');
+        const shareUrl = document.getElementById('shareUrl');
+
+        if (copyButton && shareUrl) {
+            copyButton.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(shareUrl.value);
+
+                    // Visual feedback
+                    const originalContent = copyButton.innerHTML;
+                    copyButton.classList.add('btn-copy-success');
+                    copyButton.innerHTML = '<i class="fas fa-check"></i>';
+
+                    // Small confetti
+                    confetti({
+                        particleCount: 30,
+                        spread: 40,
+                        origin: { y: 0.5 },
+                        zIndex: 2000
+                    });
+
+                    // Reset button after 2 seconds
+                    setTimeout(() => {
+                        copyButton.classList.remove('btn-copy-success');
+                        copyButton.innerHTML = originalContent;
+                    }, 2000);
+
+                    // Update tooltip
+                    const tooltip = bootstrap.Tooltip.getInstance(copyButton);
+                    if (tooltip) {
+                        tooltip.setContent({ '.tooltip-inner': 'Copied!' });
+                        setTimeout(() => {
+                            tooltip.setContent({ '.tooltip-inner': 'Copy to clipboard' });
+                        }, 2000);
+                    }
+
+                } catch (err) {
+                    console.error('Failed to copy:', err);
+                }
+            });
+        }
+    });
 </script>
 {% endblock %}
 {% endblock %}

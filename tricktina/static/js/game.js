@@ -70,8 +70,6 @@ class GameManager {
         // Share-related elements
         this.shareUrlInput = document.getElementById('shareUrl');
         this.copyShareButton = document.getElementById('copyShareLink');
-        this.publishGloballyBtn = document.getElementById('publishGloballyBtn');
-        this.shareCount = document.getElementById('shareCount');
 
         // Initialize tooltips
         this.initializeTooltips();
@@ -108,10 +106,6 @@ class GameManager {
         // Bind share-related events
         if (this.copyShareButton) {
             this.copyShareButton.addEventListener('click', () => this.handleCopyShare());
-        }
-        
-        if (this.publishGloballyBtn) {
-            this.publishGloballyBtn.addEventListener('click', () => this.handlePublishGlobally());
         }
     }
 
@@ -170,47 +164,6 @@ class GameManager {
                 showError('Failed to copy share link');
             }
         }
-
-    async handlePublishGlobally() {
-        try {
-            const response = await fetch(`/game/${this.gameId}/publish`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
-
-            const data = await response.json();
-
-            if (data.success) {
-                // Hide modal
-                const publishModal = bootstrap.Modal.getInstance(document.getElementById('publishModal'));
-                publishModal.hide();
-
-                // Show success message
-                showError('Game published globally!', {
-                    type: 'success',
-                    duration: 3000
-                });
-
-                // Refresh page to show new status
-                setTimeout(() => location.reload(), 1500);
-            } else {
-                throw new Error(data.error || 'Failed to publish game');
-            }
-
-        } catch (err) {
-            console.error('Failed to publish:', err);
-            showError(err.message || 'Failed to publish game globally');
-        }
-    }
-
-    // Add method to update share count
-    updateShareCount(count) {
-        if (this.shareCount) {
-            this.shareCount.textContent = count;
-        }
-    }
 
     async handleCategorySelect(card) {
         const isCompleted = card.classList.contains('complete');
