@@ -474,6 +474,7 @@ class GameManager {
             category.answer,
             ...category.answer_choices
         ];
+        this.shuffleArray(allChoices);
 
         // Get point deduction based on difficulty
         const pointDeduction = this.getPointDeduction();
@@ -705,6 +706,15 @@ class GameManager {
         
         // Call handleCorrectGuess to handle completion if needed
         this.handleCorrectGuess(data);
+    }
+
+    // Utility method to shuffle array
+    shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
     }
 
     updateTotalProgress() {
