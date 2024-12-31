@@ -70,14 +70,40 @@
             transform: rotate(180deg);
         }
 
-        /* Hint Panel Styles */
+        /* Hint System Styles */
+        .hint-button {
+            padding: 0.25rem 0.5rem;
+            margin-left: 0.5rem;
+            min-width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            color: #fbbf24;  /* Yellow color for available hints */
+            border-color: #fbbf24;
+        }
+
+        .hint-button:hover:not(:disabled) {
+            background-color: #fbbf24;
+            color: white;
+        }
+
+        .hint-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #e5e7eb;
+            border-color: #d1d5db;
+            color: #9ca3af;  /* Grey color for disabled state */
+        }
+
         .hint-panel {
             position: fixed;
             bottom: -200px;
             left: 0;
             right: 0;
-            background: white;
-            border-top: 3px solid #17a2b8;
+            background: rgba(124, 58, 237, 0.05);  /* Light purple background */
+            border-top: 3px solid var(--purple-primary);
             padding: 20px;
             box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
             transition: transform 0.3s ease-in-out;
@@ -92,11 +118,12 @@
             max-width: 800px;
             margin: 0 auto;
             text-align: center;
+            color: var(--gray-text-dark);
         }
 
-        .hint-button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
+        .hint-content p {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
         }
 
         /* Avatar Styles */

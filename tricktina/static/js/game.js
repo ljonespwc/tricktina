@@ -157,9 +157,8 @@ class GameManager {
         const categoryId = button.dataset.categoryId;
 
         try {
-            // Disable button immediately to prevent double-clicks
             button.disabled = true;
-            button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Getting Hint...';
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
 
             const response = await fetch(`/game/hint/${categoryId}`, {
                 method: 'POST',
@@ -180,30 +179,22 @@ class GameManager {
                 // Show the hint
                 this.showHint(data.hint);
 
-                // Update the container's data attribute with new hints_used state
+                // Update the container's hints_used data
                 const container = document.querySelector('.container[data-game-id]');
-                if (container) {
-                    const difficulty = container.dataset.difficulty;
-                    let hintsUsed = {};
-                    try {
-                        hintsUsed = JSON.parse(container.dataset.hintsUsed);
-                    } catch (e) {
-                        console.error('Error parsing hints_used data:', e);
-                    }
-                    hintsUsed[difficulty] = true;
-                    container.dataset.hintsUsed = JSON.stringify(hintsUsed);
-                }
+                const difficulty = container.dataset.difficulty;
+                let hintsUsed = JSON.parse(container.dataset.hintsUsed || '{}');
+                hintsUsed[difficulty] = true;
+                container.dataset.hintsUsed = JSON.stringify(hintsUsed);
 
-                // Disable all hint buttons for this difficulty level
+                // Remove all hint buttons for this difficulty
                 document.querySelectorAll('.hint-button').forEach(btn => {
-                    btn.disabled = true;
-                    btn.innerHTML = '<i class="fas fa-lightbulb me-1"></i>Hint Used';
+                    btn.remove();
                 });
 
             } else {
                 // Reset button state
                 button.disabled = false;
-                button.innerHTML = '<i class="fas fa-lightbulb me-1"></i>Use Hint';
+                button.innerHTML = '<i class="fas fa-lightbulb"></i>';
                 throw new Error(data.error);
             }
 
@@ -213,7 +204,7 @@ class GameManager {
             
             // Reset button state
             button.disabled = false;
-            button.innerHTML = '<i class="fas fa-lightbulb me-1"></i>Use Hint';
+            button.innerHTML = '<i class="fas fa-lightbulb"></i>';
         }
     }
 
@@ -293,12 +284,10 @@ class GameManager {
 
         this.currentCategory = card.dataset.categoryId;
         
-        // Add hint button to the active card if not completed/defeated
+        // Only add hint button if category is not completed/defeated
         if (!isCompleted && !isDefeated) {
             const cardBody = card.querySelector('.card-body');
-            const hintButton = document.createElement('button');
-            hintButton.className = 'btn btn-sm btn-outline-info hint-button mt-2 w-100';
-            hintButton.dataset.categoryId = this.currentCategory;
+            const headerDiv = cardBody.querySelector('.d-flex');
             
             // Get container data
             const container = document.querySelector('.container[data-game-id]');
@@ -306,23 +295,31 @@ class GameManager {
             const hintsUsed = JSON.parse(container.dataset.hintsUsed || '{}');
             const hintsRemaining = parseInt(container.dataset.hintsRemaining);
             
-            // Button should be disabled if:
-            // 1. No hints remaining, or
-            // 2. Hint already used for this difficulty
-            const isDisabled = hintsRemaining <= 0 || hintsUsed[difficulty];
-            
-            hintButton.disabled = isDisabled;
-            hintButton.innerHTML = isDisabled ? 
-                '<i class="fas fa-lightbulb me-1"></i>Hint Used' : 
-                '<i class="fas fa-lightbulb me-1"></i>Use Hint';
-            
-            // Stop propagation of click event on hint button
-            hintButton.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.handleHintRequest(e);
-            });
-            
-            cardBody.appendChild(hintButton);
+            // Only show hint button if hints haven't been used for this difficulty
+            if (!hintsUsed[difficulty]) {
+                const hintButton = document.createElement('button');
+                hintButton.className = 'btn btn-sm btn-outline-secondary hint-button';
+                hintButton.dataset.categoryId = this.currentCategory;
+                
+                // Button should be disabled if no hints remaining
+                const isDisabled = hintsRemaining <= 0;
+                hintButton.disabled = isDisabled;
+                hintButton.innerHTML = '<i class="fas fa-lightbulb"></i>';
+                
+                if (isDisabled) {
+                    hintButton.setAttribute('title', 'No hints remaining');
+                } else {
+                    hintButton.setAttribute('title', 'Use hint');
+                }
+                
+                // Stop propagation of click event on hint button
+                hintButton.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.handleHintRequest(e);
+                });
+                
+                headerDiv.appendChild(hintButton);
+            }
         }
         
         // Show game form section
