@@ -1092,12 +1092,18 @@ def get_category_hint(category_id):
         # Update hint usage
         progress.hints_remaining -= 1
         progress.hints_used[current_difficulty] = True
+        
+        # Flag the JSON field as modified
+        from sqlalchemy.orm.attributes import flag_modified
+        flag_modified(progress, 'hints_used')
+        
         db.session.commit()
 
         return jsonify({
             'success': True,
             'hint': category.hint,
-            'hints_remaining': progress.hints_remaining
+            'hints_remaining': progress.hints_remaining,
+            'hints_used': progress.hints_used  # Add this to update frontend state
         })
 
     except Exception as e:

@@ -179,12 +179,9 @@ class GameManager {
                 // Show the hint
                 this.showHint(data.hint);
 
-                // Update the container's hints_used data
+                // Update the container's hints_used data with server response
                 const container = document.querySelector('.container[data-game-id]');
-                const difficulty = container.dataset.difficulty;
-                let hintsUsed = JSON.parse(container.dataset.hintsUsed || '{}');
-                hintsUsed[difficulty] = true;
-                container.dataset.hintsUsed = JSON.stringify(hintsUsed);
+                container.dataset.hintsUsed = JSON.stringify(data.hints_used);
 
                 // Remove all hint buttons for this difficulty
                 document.querySelectorAll('.hint-button').forEach(btn => {
@@ -287,7 +284,7 @@ class GameManager {
         // Only add hint button if category is not completed/defeated
         if (!isCompleted && !isDefeated) {
             const cardBody = card.querySelector('.card-body');
-            const headerDiv = cardBody.querySelector('.d-flex');
+            const headerDiv = cardBody.querySelector('.d-flex .d-flex');  // Note the nested d-flex
             
             // Get container data
             const container = document.querySelector('.container[data-game-id]');
@@ -295,22 +292,16 @@ class GameManager {
             const hintsUsed = JSON.parse(container.dataset.hintsUsed || '{}');
             const hintsRemaining = parseInt(container.dataset.hintsRemaining);
             
-            // Only show hint button if hints haven't been used for this difficulty
-            if (!hintsUsed[difficulty]) {
+            // Check if hints are still available for this difficulty
+            const hintsAvailable = !hintsUsed[difficulty] && hintsRemaining > 0;
+            
+            // Only show hint button if hints are still available
+            if (hintsAvailable) {
                 const hintButton = document.createElement('button');
                 hintButton.className = 'btn btn-sm btn-outline-secondary hint-button';
                 hintButton.dataset.categoryId = this.currentCategory;
-                
-                // Button should be disabled if no hints remaining
-                const isDisabled = hintsRemaining <= 0;
-                hintButton.disabled = isDisabled;
                 hintButton.innerHTML = '<i class="fas fa-lightbulb"></i>';
-                
-                if (isDisabled) {
-                    hintButton.setAttribute('title', 'No hints remaining');
-                } else {
-                    hintButton.setAttribute('title', 'Use hint');
-                }
+                hintButton.setAttribute('title', 'Use hint');
                 
                 // Stop propagation of click event on hint button
                 hintButton.addEventListener('click', (e) => {
