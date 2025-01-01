@@ -509,11 +509,11 @@ class GameManager {
             if (wasIncorrectlySelected) {
                 answerButton.classList.add('incorrect');
                 answerButton.disabled = true;
-                const pointsIndicator = answerButton.querySelector('.points-indicator');
-                if (pointsIndicator) {
-                    pointsIndicator.textContent = `-${pointDeduction} points`;
-                    pointsIndicator.classList.add('negative');
-                }
+                // const pointsIndicator = answerButton.querySelector('.points-indicator');
+                // if (pointsIndicator) {
+                //     pointsIndicator.textContent = `-${pointDeduction} points`;
+                //     pointsIndicator.classList.add('negative');
+                // }
             }
 
             // If not already marked incorrect, add click handler
@@ -607,8 +607,8 @@ class GameManager {
                     pointsIndicator.textContent = `+${data.points} points`;
                     pointsIndicator.classList.add('positive');
                 } else {
-                    pointsIndicator.textContent = `-${data.point_deduction} points`;
-                    pointsIndicator.classList.add('negative');
+                    // pointsIndicator.textContent = `-${data.point_deduction} points`;
+                    // pointsIndicator.classList.add('negative');
                 }
             }
         }

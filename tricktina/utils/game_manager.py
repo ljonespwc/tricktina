@@ -179,12 +179,10 @@ class GameManager:
 
     def start_session(self, game_id: int, user_id: str) -> GameSession:
         """Start or resume a game session"""
-        print(f"[SESSION START] Attempting to start session - Game ID: {game_id}, User ID: {user_id}")
         
         # Verify challenge progress exists
         challenge_game = ChallengeGame.query.filter_by(game_id=game_id).first()
         if not challenge_game:
-            print(f"[SESSION DENIED] Game {game_id} is not part of a challenge")
             raise ValueError("Invalid game access - no challenge context")
             
         progress = ChallengeProgress.query.filter_by(
@@ -193,10 +191,7 @@ class GameManager:
         ).first()
         
         if not progress:
-            print(f"[SESSION DENIED] No challenge progress found for User {user_id} in game {game_id}")
             raise ValueError("No valid challenge progress found")
-        
-        print(f"[PROGRESS VERIFIED] Progress ID: {progress.id}")
         
         # Check for existing incomplete session
         existing_session = GameSession.query.filter_by(
@@ -206,7 +201,6 @@ class GameManager:
         ).first()
         
         if existing_session:
-            print(f"[SESSION RESUMED] Session ID: {existing_session.id}")
             return existing_session
         
         # Check for completed sessions
@@ -217,7 +211,6 @@ class GameManager:
         ).first()
         
         if completed_session_exists:
-            print(f"[SESSION DENIED] User {user_id} already completed game {game_id}")
             raise ValueError("This game has already been completed")
 
         # Get the game to get difficulty
@@ -236,7 +229,6 @@ class GameManager:
         db.session.add(session)
         db.session.commit()
         
-        print(f"[NEW SESSION] Created Session ID: {session.id}")
         return session
 
     def submit_attempt(self, category_id: int, selected_answer: str, attempt_number: int) -> Dict:
