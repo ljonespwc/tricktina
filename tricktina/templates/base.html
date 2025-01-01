@@ -36,6 +36,38 @@
             --category-defeated: var(--danger);
         }
 
+        /* Navbar Styles */
+        .navbar {
+            background-color: var(--purple-dark);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-weight: 500;
+        }
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.9) !important;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover {
+            color: white !important;
+            transform: translateY(-1px);
+        }
+
+        .nav-link.active {
+            color: white !important;
+            font-weight: 500;
+        }
+
+        /* For the admin badge if present */
+        .navbar .badge {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
         /* Base Styles */
         body {
             background-color: var(--gray-light);

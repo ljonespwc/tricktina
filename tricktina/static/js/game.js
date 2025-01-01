@@ -342,6 +342,18 @@ class GameManager {
                     // For completed/defeated categories, show read-only view
                     this.displayReadOnlyCategory(data.category);
                 } else {
+                    // Calculate and display max points
+                    const difficultyConfig = {
+                        'easy': 0.8,
+                        'medium': 1.0,
+                        'hard': 1.5
+                    };
+                    const maxPoints = Math.floor(100 * difficultyConfig[this.currentDifficulty]);
+                    const maxPointsElement = document.getElementById('maxPoints');
+                    if (maxPointsElement) {
+                        maxPointsElement.textContent = `${maxPoints}`;
+                    }
+
                     // Initialize attempt count and remaining attempts display
                     this.attemptCount = 0;
                     this.updateAttemptsRemaining();
