@@ -432,9 +432,15 @@ def admin_dashboard():
         Challenge.publish_date >= date.today()
     ).order_by(Challenge.publish_date).all()
     
+    # Get private challenges
+    private_challenges = Challenge.query.filter_by(
+        status='private'
+    ).order_by(Challenge.publish_date.desc()).all()
+    
     return render_template('admin.html',
                          subjects=subjects,
-                         upcoming_challenges=upcoming_challenges)
+                         upcoming_challenges=upcoming_challenges,
+                         private_challenges=private_challenges)
 
 @bp.route('/admin/subject', methods=['POST'])
 @login_required
