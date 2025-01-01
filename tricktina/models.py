@@ -219,7 +219,7 @@ class Challenge(db.Model):
 
     __table_args__ = (
         db.CheckConstraint(
-            status.in_(['draft', 'published']), 
+            "status IN ('draft', 'published', 'private')", 
             name='valid_challenge_status'
         ),
     )

@@ -79,8 +79,10 @@
                                         {{ challenge.publish_date.strftime('%Y-%m-%d') }}
                                     </p>
                                 </div>
-                                <span
-                                    class="badge {% if challenge.status == 'published' %}bg-success{% else %}bg-warning{% endif %}">
+                                <span class="badge 
+                                    {% if challenge.status == 'published' %}bg-success
+                                    {% elif challenge.status == 'private' %}bg-secondary
+                                    {% else %}bg-warning{% endif %}">
                                     {{ challenge.status|title }}
                                 </span>
                             </div>
@@ -134,10 +136,15 @@
                             <!-- Action Buttons -->
                             {% if challenge.status == 'draft' %}
                             <div class="mt-3">
-                                <form action="{{ url_for('main.publish_challenge', challenge_id=challenge.id) }}"
-                                    method="POST" class="d-inline">
+                                <form action="{{ url_for('main.publish_challenge', challenge_id=challenge.id) }}" method="POST" class="d-inline">
                                     <button type="submit" class="btn btn-sm btn-success">
                                         <i class="fas fa-check me-1"></i>Publish
+                                    </button>
+                                </form>
+                                <form action="{{ url_for('main.publish_challenge_privately', challenge_id=challenge.id) }}" method="POST"
+                                    class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-lock me-1"></i>Publish Privately
                                     </button>
                                 </form>
                             </div>

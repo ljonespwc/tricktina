@@ -23,10 +23,10 @@ def home():
     subjects = Subject.query.all()
     
     if current_user.is_authenticated:
-        # Get today's published challenges
+        # Get today's published challenges (exclude private)
         todays_challenges = Challenge.query.filter(
             Challenge.publish_date == date.today(),
-            Challenge.status == 'published'
+            Challenge.status == 'published'  # Only show fully published challenges
         ).all()
         
         # Get user's active challenges (not completed, ordered by most recent)
@@ -912,6 +912,26 @@ def publish_challenge(challenge_id):
         db.session.commit()
         
         flash('Challenge published successfully!', 'success')
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error publishing challenge: {str(e)}', 'error')
+    
+    return redirect(url_for('main.admin_dashboard'))
+
+@bp.route('/admin/challenge/<int:challenge_id>/publish-private', methods=['POST'])
+@login_required
+def publish_challenge_privately(challenge_id):
+    if current_user.role != 'admin':
+        flash('Unauthorized access', 'error')
+        return redirect(url_for('main.admin_dashboard'))
+        
+    try:
+        challenge = Challenge.query.get_or_404(challenge_id)
+        challenge.status = 'private'
+        db.session.commit()
+        
+        flash('Challenge published privately!', 'success')
         
     except Exception as e:
         db.session.rollback()
