@@ -408,10 +408,10 @@ class GameManager:
             if not Game.query.filter_by(share_code=code).first():
                 return code
 
-    def get_challenge_leaderboard(self, challenge_id: int, limit: int = 10) -> List[tuple]:
-        """Get challenge-wide leaderboard"""
+    def get_challenge_leaderboard(self, challenge_id: int, filter_type: str = 'global', user_id: str = None, limit: int = 10) -> List[tuple]:
+        """Get challenge-wide leaderboard with optional team filtering"""
         try:
-            return db.session.query(
+            base_query = db.session.query(
                 User,
                 db.func.sum(GameSession.total_points).label('total_points')
             ).join(
@@ -426,11 +426,22 @@ class GameManager:
                 )
             ).filter(
                 ChallengeProgress.challenge_id == challenge_id
-            ).group_by(
+            )
+
+            # Add team filtering if requested
+            if filter_type == 'team' and user_id:
+                user = User.query.get(user_id)
+                if user:
+                    team_members = user.get_team_network()
+                    team_members.append(user_id)
+                    base_query = base_query.filter(User.id.in_(team_members))
+
+            return base_query.group_by(
                 User.id
             ).order_by(
                 db.desc('total_points')
             ).limit(limit).all()
+
         except Exception as e:
             print(f"Error getting challenge leaderboard: {str(e)}")
             return []

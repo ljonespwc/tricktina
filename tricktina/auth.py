@@ -21,7 +21,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 # Local imports
 from . import oauth
-from .models import User, MagicLink, db
+from .models import User, MagicLink, TriviaTeam, db
 from .extensions import mail
 
 # Blueprint configuration
@@ -103,6 +103,8 @@ def authorize():
 
         # Check if user exists
         user = User.query.filter_by(email=user_info['email']).first()
+        is_new_user = user is None
+        
         if not user:
             user = User(
                 id=str(uuid.uuid4()),
@@ -114,14 +116,30 @@ def authorize():
             db.session.add(user)
         
         user.last_login = datetime.utcnow()
-        db.session.commit()
         
+        # Handle referral if this is a new user
+        if is_new_user:
+            referral_code = request.args.get('ref')
+            if referral_code:
+                referrer = User.query.filter_by(referral_code=referral_code).first()
+                if referrer and referrer.id != user.id:
+                    team_connection = TriviaTeam(
+                        referrer_id=referrer.id,
+                        referred_id=user.id,
+                        status='active'
+                    )
+                    db.session.add(team_connection)
+        
+        db.session.commit()
         login_user(user)
         
         # Check for stored next URL in session
         next_page = session.get('next')
         if next_page:
-            session.pop('next', None)  # Remove it from session
+            # Add referral code to next_page if it's a challenge URL
+            if 'challenge' in next_page and '?' not in next_page:
+                next_page = f"{next_page}?ref={referral_code}" if referral_code else next_page
+            session.pop('next', None)
             return redirect(next_page)
             
         return redirect(url_for('main.home'))
@@ -130,6 +148,7 @@ def authorize():
         print(f"Error in authorize: {str(e)}")
         flash('Failed to authenticate with Google', 'error')
         return redirect(url_for('main.home'))
+
 
 @bp.route('/logout')
 def logout():

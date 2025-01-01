@@ -186,10 +186,18 @@
         <div class="col-lg-4">
             <div class="card">
                 <div class="card-body">
-                    <h2 class="d-flex align-items-center gap-2 mb-4">
-                        <i class="fas fa-trophy text-warning"></i>
-                        <span class="h3 mb-0">Top Players</span>
-                    </h2>
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2 class="d-flex align-items-center gap-2 mb-0">
+                            <i class="fas fa-trophy text-warning"></i>
+                            <span class="h3 mb-0">Top Players</span>
+                        </h2>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-purple {% if request.args.get('filter', 'global') == 'global' %}active{% endif %}"
+                                data-filter="global">Global</button>
+                            <button class="btn btn-outline-purple {% if request.args.get('filter') == 'team' %}active{% endif %}"
+                                data-filter="team">Friends</button>
+                        </div>
+                    </div>
 
                     <div id="global-leaderboard" class="leaderboard-list">
                         <!-- Leaderboard content will be dynamically inserted -->

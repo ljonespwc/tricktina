@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, session
 from flask_login import login_required, current_user
 from datetime import datetime, timedelta, date
-from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress
+from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress, TriviaTeam
 from .utils.game_manager import GameManager
 from .utils.openai_helper import generate_categories
 from .utils.filters import timeago
@@ -50,13 +50,22 @@ def home():
 
 @bp.route('/challenge/<int:challenge_id>/start')
 def start_challenge(challenge_id):
+    # Store referral code if present
+    referral_code = request.args.get('ref')
+    if referral_code:
+        session['pending_referral'] = referral_code
+        
     if not current_user.is_authenticated:
-        # Store the full URL in session
+        # Store the full URL in session, including the referral code
         session['next'] = request.url
         return redirect(url_for('auth.login'))
+    
     try:
+        # Process referral if pending
+        if 'pending_referral' in session:
+            process_referral(current_user.id, session.pop('pending_referral'))
+            
         challenge = Challenge.query.get_or_404(challenge_id)
-        print(f"[CHALLENGE START] User {current_user.id} starting challenge {challenge_id}")
         
         # Check if user already has this challenge in progress
         existing_progress = ChallengeProgress.query.filter_by(
@@ -65,7 +74,6 @@ def start_challenge(challenge_id):
         ).first()
         
         if existing_progress:
-            print(f"[EXISTING PROGRESS] Found Progress ID: {existing_progress.id}")
             return redirect(url_for('main.continue_challenge', 
                                   progress_id=existing_progress.id))
         
@@ -101,16 +109,11 @@ def start_challenge(challenge_id):
         
         db.session.commit()
         
-        print(f"[NEW PROGRESS] Created Progress ID: {progress.id}")
-        print(f"[NEW GAME] Created Game ID: {new_game.id} for Progress ID: {progress.id}")
-        print(f"[NEW CHALLENGE GAME] Created for game_id {new_game.id}")
-        
         return redirect(url_for('main.continue_challenge', 
                               progress_id=progress.id))
         
     except Exception as e:
         db.session.rollback()
-        print(f"[ERROR] Challenge start failed: {str(e)}")
         flash(f'Error starting challenge: {str(e)}', 'error')
         return redirect(url_for('main.home'))
 
@@ -135,13 +138,10 @@ def continue_challenge(progress_id):
             original_game_id=challenge_game.game_id
         ).first_or_404()
         
-        print(f"[CONTINUE] Directing user {current_user.id} to their game instance {user_game.id}")
-        
         return redirect(url_for('main.play_game', 
                               game_id=user_game.id))
         
     except Exception as e:
-        print(f"[ERROR] Continue challenge failed: {str(e)}")
         flash(f'Error continuing challenge: {str(e)}', 'error')
         return redirect(url_for('main.home'))
 
@@ -193,10 +193,16 @@ def view_challenge_summary(progress_id):
             db.desc('total_points')
         ).limit(10).all()
         
+        filter_type = request.args.get('filter', 'global')
+        challenge_leaderboard = game_manager.get_challenge_leaderboard(
+            progress.challenge_id,
+            filter_type=filter_type
+        )
+        
         return render_template('challenge_summary.html',
-                             progress=progress,
-                             sessions=sessions,
-                             challenge_leaderboard=challenge_leaderboard)
+                            progress=progress,
+                            sessions=sessions,
+                            challenge_leaderboard=challenge_leaderboard)
         
     except Exception as e:
         flash(f'Error viewing challenge summary: {str(e)}', 'error')
@@ -205,14 +211,12 @@ def view_challenge_summary(progress_id):
 @bp.route('/game/<int:game_id>')
 @login_required
 def play_game(game_id):
-    print(f"\n[PLAY GAME] User {current_user.id} accessing game {game_id}")
     
     # First, verify this game is being accessed through a valid challenge
     game = Game.query.get_or_404(game_id)
     challenge_game = ChallengeGame.query.filter_by(game_id=game_id).first()
     
     if not challenge_game:
-        print(f"[ACCESS DENIED] Game {game_id} is not part of a challenge")
         flash('Invalid access. Please start from the challenge page.', 'error')
         return redirect(url_for('main.home'))
     
@@ -225,11 +229,8 @@ def play_game(game_id):
     ).first()
     
     if not challenge_progress:
-        print(f"[ACCESS DENIED] User {current_user.id} has no progress for challenge {challenge.id}")
         flash('Please start this challenge from the home page.', 'error')
         return redirect(url_for('main.home'))
-    
-    print(f"[ACCESS VALIDATED] Progress ID: {challenge_progress.id}")
     
     # Clean up abandoned sessions
     game_manager.cleanup_abandoned_sessions(current_user.id)
@@ -243,9 +244,6 @@ def play_game(game_id):
         
         if not session:
             session = game_manager.start_session(game_id, current_user.id)
-            print(f"[SESSION CREATED] New session ID: {session.id}")
-        else:
-            print(f"[SESSION FOUND] Existing session ID: {session.id}")
     
     except ValueError as e:
         print(f"[SESSION ERROR] {str(e)}")
@@ -258,7 +256,6 @@ def play_game(game_id):
         for attempt in session.attempts 
         if attempt.is_correct
     ]
-    print(f"[PROGRESS] Completed categories: {len(completed_categories)}/5")
     
     # Get defeated categories
     defeated_categories = [
@@ -269,7 +266,6 @@ def play_game(game_id):
             category_id=category.id
         ).count() >= 3 and category.id not in completed_categories
     ]
-    print(f"[PROGRESS] Defeated categories: {len(defeated_categories)}/5")
     
     # Calculate total progress
     total_progress = len(completed_categories) + len(defeated_categories)
@@ -316,7 +312,11 @@ def play_game(game_id):
             can_advance = True
             next_difficulty = 'hard'
     
-    print(f"[GAME STATE] Can advance: {can_advance}, Next difficulty: {next_difficulty}")
+    filter_type = request.args.get('filter', 'global')
+    challenge_leaderboard = game_manager.get_challenge_leaderboard(
+        challenge.id,
+        filter_type=filter_type
+    )
 
     return render_template('game.html',
                          game=game,
@@ -330,7 +330,7 @@ def play_game(game_id):
                          correct_categories=len(completed_categories),
                          can_advance=can_advance,
                          next_difficulty=next_difficulty,
-                         challenge_leaderboard=game_manager.get_challenge_leaderboard(challenge.id),
+                         challenge_leaderboard=challenge_leaderboard,
                          active_category_id=None)  # This will be set by JavaScript when category is selected
 
 @bp.route('/game/attempt', methods=['POST'])
@@ -373,12 +373,21 @@ def make_attempt():
             'success': False,
             'error': str(e)
         }), 500
-# LANCE LEADERBOARD CHANGE
+
 @bp.route('/game/<int:game_id>/leaderboard')
 def game_leaderboard(game_id):
+    filter_type = request.args.get('filter', 'global')
+    
     try:
         game = Game.query.get_or_404(game_id)
-        leaderboard = game_manager.get_leaderboard(game_id)
+        
+        # Get base leaderboard with optional team filter
+        if filter_type == 'team' and current_user.is_authenticated:
+            team_members = current_user.get_team_network()
+            team_members.append(current_user.id)
+            leaderboard = game_manager.get_leaderboard(game_id, user_ids=team_members)
+        else:
+            leaderboard = game_manager.get_leaderboard(game_id)
         
         # Ensure current user's completed session is included
         if current_user.is_authenticated:
@@ -688,13 +697,6 @@ def track_shared_game_played(game_id):
         db.session.add(play)
         db.session.commit()
 
-        # # Notify game creator (implement notification system)
-        # notify_creator(
-        #     game.creator_id,
-        #     f"{current_user.name} played your shared game!",
-        #     url_for('main.play_game', game_id=game_id)
-        # )
-
         return jsonify({'success': True})
 
     except Exception as e:
@@ -706,13 +708,23 @@ def track_shared_game_played(game_id):
 
 @bp.route('/leaderboard')
 def global_leaderboard():
-    """Get global leaderboard"""
-    leaderboard = db.session.query(
+    """Get global or team leaderboard"""
+    filter_type = request.args.get('filter', 'global')
+    
+    base_query = db.session.query(
         User,
         db.func.sum(GameSession.total_points).label('points')
     ).join(
         GameSession
-    ).group_by(
+    )
+
+    # Add team filtering if requested
+    if filter_type == 'team' and current_user.is_authenticated:
+        team_members = current_user.get_team_network()
+        team_members.append(current_user.id)
+        base_query = base_query.filter(User.id.in_(team_members))
+
+    leaderboard = base_query.group_by(
         User.id
     ).order_by(
         db.func.sum(GameSession.total_points).desc()
@@ -914,8 +926,6 @@ def advance_difficulty(progress_id):
         data = request.get_json()
         next_difficulty = data.get('next_difficulty')
         
-        print(f"[ADVANCE] User {current_user.id} advancing to {next_difficulty} from progress {progress_id}")
-        
         if not next_difficulty:
             return jsonify({'success': False, 'error': 'Missing next difficulty'}), 400
             
@@ -951,8 +961,6 @@ def advance_difficulty(progress_id):
         progress.current_difficulty = next_difficulty
         db.session.commit()
         
-        print(f"[ADVANCE] Created new game {new_game.id} for {next_difficulty} difficulty")
-        
         return jsonify({
             'success': True,
             'redirect': url_for('main.play_game', game_id=new_game.id)
@@ -960,7 +968,6 @@ def advance_difficulty(progress_id):
         
     except Exception as e:
         db.session.rollback()
-        print(f"[ERROR] Advance difficulty failed: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/challenge/progress/<int:progress_id>/complete', methods=['POST'])
@@ -971,8 +978,6 @@ def complete_difficulty(progress_id):
         difficulty = data.get('difficulty')
         points = data.get('points')
         correct_count = data.get('correct_count')
-        
-        print(f"[COMPLETE] Starting completion - Progress: {progress_id}, Difficulty: {difficulty}, Points: {points}")
         
         if not all([difficulty, points is not None, correct_count is not None]):
             return jsonify({'success': False, 'error': 'Missing required data'}), 400
@@ -995,15 +1000,11 @@ def complete_difficulty(progress_id):
             original_game_id=template_challenge_game.game_id
         ).first_or_404()
         
-        print(f"[COMPLETE] Found user game: {user_game.id}")
-        
         # Get the user's game session
         session = GameSession.query.filter_by(
             game_id=user_game.id,
             user_id=current_user.id
         ).order_by(GameSession.started_at.desc()).first_or_404()
-        
-        print(f"[COMPLETE] Found session: {session.id}")
 
         # Mark session as completed
         session.completed = True
@@ -1032,7 +1033,6 @@ def complete_difficulty(progress_id):
             progress.completed_at = datetime.utcnow()
             
         db.session.commit()
-        print(f"[COMPLETE] Successfully completed {difficulty} difficulty")
         
         return jsonify({
             'success': True,
@@ -1043,7 +1043,6 @@ def complete_difficulty(progress_id):
         
     except Exception as e:
         db.session.rollback()
-        print(f"[ERROR] Complete difficulty failed: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/game/hint/<int:category_id>', methods=['POST'])
@@ -1113,3 +1112,36 @@ def get_category_hint(category_id):
             'success': False,
             'error': str(e)
         }), 500
+
+@bp.before_request
+def check_referral():
+    """Check for referral code in session and process it after login"""
+    if current_user.is_authenticated and 'pending_referral' in session:
+        referral_code = session.pop('pending_referral')
+        process_referral(current_user.id, referral_code)
+
+def process_referral(user_id, referral_code):
+    """Process a referral connection"""
+    try:
+        referrer = User.query.filter_by(referral_code=referral_code).first()
+        if referrer and referrer.id != user_id:
+            # Check if connection already exists
+            existing = TriviaTeam.query.filter(
+                db.or_(
+                    db.and_(TriviaTeam.referrer_id == referrer.id, TriviaTeam.referred_id == user_id),
+                    db.and_(TriviaTeam.referrer_id == user_id, TriviaTeam.referred_id == referrer.id)
+                )
+            ).first()
+            
+            if not existing:
+                connection = TriviaTeam(
+                    referrer_id=referrer.id,
+                    referred_id=user_id,
+                    status='active'
+                )
+                db.session.add(connection)
+                db.session.commit()
+                flash(f'You\'ve been connected with {referrer.name}!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        print(f"[ERROR] Error processing referral: {str(e)}")

@@ -1,10 +1,27 @@
 export class LeaderboardManager {
     constructor(containerId, gameId = null, pollInterval = 60000) {
         this.container = document.getElementById(containerId);
-        this.gameId = gameId;  // Optional game ID for game-specific leaderboards
+        this.gameId = gameId;
         this.pollInterval = pollInterval;
         this.currentData = null;
         this.intervalId = null;
+        this.currentFilter = 'global';
+        this.initializeFilters();
+    }
+
+    initializeFilters() {
+        const filterButtons = this.container.closest('.card').querySelectorAll('[data-filter]');
+        filterButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                // Update active state
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                
+                // Update filter and refresh data
+                this.currentFilter = button.dataset.filter;
+                this.fetchAndUpdate();
+            });
+        });
     }
 
     start() {
@@ -27,14 +44,16 @@ export class LeaderboardManager {
     async fetchAndUpdate() {
         try {
             // Use game-specific endpoint if gameId is provided
-            const endpoint = this.gameId 
+            let endpoint = this.gameId 
                 ? `/game/${this.gameId}/leaderboard`
                 : '/leaderboard';
+                
+            // Add filter parameter
+            endpoint += `?filter=${this.currentFilter}`;
                 
             const response = await fetch(endpoint);
             const newData = await response.json();
             
-            // Only update if data has changed
             if (this.hasDataChanged(newData)) {
                 this.currentData = newData;
                 this.updateDOM();

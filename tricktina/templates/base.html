@@ -70,6 +70,21 @@
             transform: rotate(180deg);
         }
 
+        /* Leaderboard Filter Styles */
+        .btn-group .btn-outline-purple {
+            border-color: var(--purple-primary);
+            color: var(--purple-primary);
+        }
+
+        .btn-group .btn-outline-purple.active {
+            background-color: var(--purple-primary);
+            color: white;
+        }
+
+        .btn-group .btn-outline-purple:hover:not(.active) {
+            background-color: rgba(124, 58, 237, 0.1);
+        }
+
         /* Hint System Styles */
         .hint-button {
             padding: 0.25rem 0.5rem;

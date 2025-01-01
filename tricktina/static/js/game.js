@@ -224,46 +224,54 @@ class GameManager {
     }
 
     async handleCopyShare() {
-            if (!this.shareUrlInput) return;
+        if (!this.shareUrlInput) return;
 
-            try {
-                const shareUrl = this.shareUrlInput.value;
-                await navigator.clipboard.writeText(shareUrl);
-                
-                // Visual feedback
-                const button = this.copyShareButton;
-                const originalContent = button.innerHTML;
-                button.classList.add('btn-copy-success');
-                button.innerHTML = '<i class="fas fa-check"></i>';
-                
-                // Small confetti
-                confetti({
-                    particleCount: 30,
-                    spread: 40,
-                    origin: { y: 0.5 },
-                    zIndex: 2000
-                });
-
-                // Reset button after 2 seconds
-                setTimeout(() => {
-                    button.classList.remove('btn-copy-success');
-                    button.innerHTML = originalContent;
-                }, 2000);
-
-                // Update tooltip
-                const tooltip = bootstrap.Tooltip.getInstance(button);
-                if (tooltip) {
-                    tooltip.setContent({ '.tooltip-inner': 'Copied!' });
-                    setTimeout(() => {
-                        tooltip.setContent({ '.tooltip-inner': 'Copy to clipboard' });
-                    }, 2000);
+        try {
+            // Get the base share URL
+            const shareUrl = new URL(this.shareUrlInput.value);
+            
+            // Only add referral code if it's not already present
+            if (!shareUrl.searchParams.has('ref')) {
+                const container = document.querySelector('.container[data-game-id]');
+                if (container && container.dataset.referralCode) {
+                    shareUrl.searchParams.append('ref', container.dataset.referralCode);
                 }
-
-            } catch (err) {
-                console.error('Failed to copy:', err);
-                showError('Failed to copy share link');
             }
+            
+            await navigator.clipboard.writeText(shareUrl.toString());
+            
+            // Rest of your existing visual feedback code...
+            const button = this.copyShareButton;
+            const originalContent = button.innerHTML;
+            button.classList.add('btn-copy-success');
+            button.innerHTML = '<i class="fas fa-check"></i>';
+            
+            confetti({
+                particleCount: 30,
+                spread: 40,
+                origin: { y: 0.5 },
+                zIndex: 2000
+            });
+
+            setTimeout(() => {
+                button.classList.remove('btn-copy-success');
+                button.innerHTML = originalContent;
+            }, 2000);
+
+            // Update tooltip
+            const tooltip = bootstrap.Tooltip.getInstance(button);
+            if (tooltip) {
+                tooltip.setContent({ '.tooltip-inner': 'Copied!' });
+                setTimeout(() => {
+                    tooltip.setContent({ '.tooltip-inner': 'Copy to clipboard' });
+                }, 2000);
+            }
+
+        } catch (err) {
+            console.error('Failed to copy:', err);
+            showError('Failed to copy share link');
         }
+    }
 
     async handleCategorySelect(card) {
         const isCompleted = card.classList.contains('complete');
@@ -1145,10 +1153,18 @@ document.addEventListener('DOMContentLoaded', () => {
             button.classList.remove('d-none');
             button.addEventListener('click', async () => {
                 try {
+                    const shareUrl = new URL(document.getElementById('shareUrl').value);
+                    
+                    // Add referral code if available
+                    const container = document.querySelector('.container[data-game-id]');
+                    if (container && container.dataset.referralCode) {
+                        shareUrl.searchParams.append('ref', container.dataset.referralCode);
+                    }
+
                     await navigator.share({
                         title: 'Play my Tricky Tina game!',
                         text: 'Can you beat my score?',
-                        url: document.getElementById('shareUrl').value
+                        url: shareUrl.toString()
                     });
                 } catch (err) {
                     console.error('Share failed:', err);
