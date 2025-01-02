@@ -174,7 +174,13 @@
             bottom: -200px;
             left: 0;
             right: 0;
-            background: rgba(124, 58, 237, 0.05);  /* Light purple background */
+            background: rgba(124, 58, 237, 0.1);  /* Slightly more purple */
+            background: linear-gradient(
+                to bottom,
+                rgba(124, 58, 237, 0.1),
+                rgba(255, 255, 255, 0.95)
+            );  /* Gradient background */
+            backdrop-filter: blur(8px);  /* Adds frosted glass effect */
             border-top: 3px solid var(--purple-primary);
             padding: 20px;
             box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
@@ -541,7 +547,7 @@
                         <!-- Game Objective -->
                         <section class="mb-4">
                             <h4 class="h5 text-purple mb-3">
-                                <i class="fas fa-star me-2"></i>Game Objective
+                                Game Objective
                             </h4>
                             <p>Challenge yourself with fun daily trivia across three difficulty levels: Easy, Medium, and Hard.
                                 Each level has 5 categories to master. Score points, climb the leaderboard, and compete with
@@ -551,7 +557,7 @@
                         <!-- How to Play -->
                         <section class="mb-4">
                             <h4 class="h5 text-purple mb-3">
-                                <i class="fas fa-gamepad me-2"></i>How to Play
+                                How to Play
                             </h4>
                             <ul class="list-unstyled">
                                 <li class="mb-2">
@@ -572,7 +578,7 @@
                         <!-- Scoring & Attempts -->
                         <section class="mb-4">
                             <h4 class="h5 text-purple mb-3">
-                                <i class="fas fa-calculator me-2"></i>Scoring & Attempts
+                                Scoring & Attempts
                             </h4>
                             <ul class="list-unstyled">
                                 <li class="mb-2">
@@ -593,7 +599,7 @@
                         <!-- Hints System -->
                         <section class="mb-4">
                             <h4 class="h5 text-purple mb-3">
-                                <i class="fas fa-lightbulb me-2"></i>Hint System
+                                Hint System
                             </h4>
                             <ul class="list-unstyled">
                                 <li class="mb-2">
@@ -610,7 +616,7 @@
                         <!-- Social Features -->
                         <section class="mb-4">
                             <h4 class="h5 text-purple mb-3">
-                                <i class="fas fa-users me-2"></i>Social Features
+                                Social Features
                             </h4>
                             <ul class="list-unstyled">
                                 <li class="mb-2">
@@ -627,7 +633,7 @@
                         <!-- Coming Soon -->
                         <section class="bg-light p-3 rounded">
                             <h4 class="h5 text-purple mb-3">
-                                <i class="fas fa-rocket me-2"></i>Coming Soon!
+                                Coming Soon!
                             </h4>
                             <ul class="list-unstyled mb-0">
                                 <li class="mb-2">
