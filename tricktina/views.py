@@ -1171,3 +1171,64 @@ def process_referral(user_id, referral_code):
     except Exception as e:
         db.session.rollback()
         print(f"[ERROR] Error processing referral: {str(e)}")
+
+@bp.route('/challenge/progress/<int:challenge_id>/player/<player_id>')
+@login_required
+def get_player_progress(challenge_id, player_id):
+    try:
+        # Get both players' progress
+        their_progress = ChallengeProgress.query.filter_by(
+            challenge_id=challenge_id,
+            user_id=player_id
+        ).first_or_404()
+        
+        your_progress = ChallengeProgress.query.filter_by(
+            challenge_id=challenge_id,
+            user_id=current_user.id
+        ).first_or_404()
+
+        def get_session_details(session):
+            if not session:
+                return None
+                
+            # Group attempts by category
+            categories = {}
+            for attempt in session.attempts:
+                if attempt.category_id not in categories:
+                    categories[attempt.category_id] = {
+                        'name': attempt.category.name,
+                        'attempts': 0,
+                        'points': 0,
+                        'is_correct': False
+                    }
+                
+                cat_data = categories[attempt.category_id]
+                cat_data['attempts'] += 1
+                if attempt.is_correct:
+                    cat_data['points'] = attempt.points_earned
+                    cat_data['is_correct'] = True
+
+            return {
+                'total_points': session.total_points,
+                'correct_count': len([c for c in categories.values() if c['is_correct']]),
+                'categories': list(categories.values())
+            }
+
+        return jsonify({
+            'success': True,
+            'their_progress': {
+                'easy_session': get_session_details(their_progress.easy_session),
+                'medium_session': get_session_details(their_progress.medium_session),
+                'hard_session': get_session_details(their_progress.hard_session)
+            },
+            'your_progress': {
+                'easy_session': get_session_details(your_progress.easy_session),
+                'medium_session': get_session_details(your_progress.medium_session),
+                'hard_session': get_session_details(your_progress.hard_session)
+            }
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 404

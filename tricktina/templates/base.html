@@ -87,6 +87,44 @@
             color: white;
         }
 
+        /* Head-to-Head Comparison Styles */
+        .categories-comparison {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .category-row {
+            transition: background-color 0.2s;
+        }
+
+        .category-row:hover {
+            background-color: rgba(124, 58, 237, 0.05);
+        }
+
+        .comparison-winner {
+            position: relative;
+        }
+
+        .comparison-winner::after {
+            content: '👑';
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            font-size: 1.2em;
+        }
+
+        /* Add subtle animations for the comparison icons */
+        .fa-arrow-up,
+        .fa-arrow-down,
+        .fa-equals {
+            transition: transform 0.2s;
+        }
+
+        .fa-arrow-up:hover,
+        .fa-arrow-down:hover {
+            transform: scale(1.2);
+        }
+
         /* Funstructions Modal Styles */
         #funstructionsModal .modal-body {
             padding: 2rem;

@@ -35,7 +35,7 @@
     </div>
 </header>
 
-<div class="container">
+<div class="container" data-challenge-id="{{ progress.challenge_id }}">
     <div class="row g-4">
         <!-- Progress Summary -->
         <div class="col-lg-8">
@@ -224,11 +224,58 @@
                                 {% else %}
                                 <i class="fas fa-user-circle text-muted"></i>
                                 {% endif %}
-                                <span>{{ player.name }}</span>
+                                {% if player.id == current_user.id %}
+                                <span>{{ player.name }} <span class="badge bg-purple ms-1">You</span></span>
+                                {% else %}
+                                <a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#compareModal"
+                                    data-player-id="{{ player.id }}" data-player-name="{{ player.name }}">
+                                    <span>{{ player.name }}</span>
+                                </a>
+                                {% endif %}
                             </div>
                             <span class="badge bg-purple">{{ points }} points</span>
                         </div>
+                        </div>
                         {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add the comparison modal -->
+<div class="modal fade" id="compareModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Challenge Comparison</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="row g-0">
+                    <!-- Your Progress -->
+                    <div class="col-md-6 border-end">
+                        <div class="p-4">
+                            <h6 class="mb-3">Your Progress</h6>
+                            <div id="yourProgress">
+                                <!-- Current content -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Their Progress -->
+                    <div class="col-md-6">
+                        <div class="p-4">
+                            <h6 class="mb-3" id="theirProgressTitle">Loading...</h6>
+                            <div id="theirProgress">
+                                <div class="text-center py-4">
+                                    <div class="spinner-border text-purple" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -261,6 +308,7 @@
         });
     });
 </script>
+<script src="{{ url_for('static', filename='js/challenge-comparison.js') }}" type="module"></script>
 <script>
     function shareOnFacebook() {
         const text = "I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }} on Tricky Tina's Trivia Challenge. Can you beat that?";
