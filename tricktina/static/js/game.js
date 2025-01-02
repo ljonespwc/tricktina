@@ -707,6 +707,7 @@ class GameManager {
         if (categoryCard) {
             categoryCard.classList.add('complete');
             categoryCard.classList.remove('active');
+            categoryCard.querySelector('.hint-button')?.remove();
         }
 
         // Update total points in header
@@ -758,6 +759,7 @@ class GameManager {
         if (categoryCard) {
             categoryCard.classList.remove('active');
             categoryCard.classList.add('defeated');
+            categoryCard.querySelector('.hint-button')?.remove();
                 
             const badgeHtml = `
                 <span class="badge bg-danger">
