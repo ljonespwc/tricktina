@@ -18,6 +18,42 @@
         <!-- Main Content Area -->
         <div class="col-lg-8">
             {% if current_user.is_authenticated %}
+
+            <!-- Early Access Signup -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h3 class="h4 mb-3">Get Early Access to Tricky Tina!</h3>
+                    <p class="text-muted mb-4">
+                        Join our exclusive early access list to receive:
+                    <div class="d-flex flex-column gap-2 mb-4">
+                        <span><i class="fas fa-infinity text-purple me-2"></i>Lifetime Free Access</span>
+                        <span><i class="fas fa-crown text-warning me-2"></i>Early Ranking Advantage</span>
+                        <span><i class="fas fa-star text-success me-2"></i>Special Beta Tester Badge</span>
+                    </div>
+                    </p>
+
+                    <form id="my-form" action="https://formspree.io/f/mzzpoeyl" method="POST" class="mb-3">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="input-group">
+                                    <input type="email" name="email" class="form-control prompt-input"
+                                        placeholder="Enter your email address" required>
+                                    <button id="my-form-button" class="btn btn-purple" type="submit">
+                                        <i class="fas fa-paper-plane me-2"></i>Get Early Access
+                                    </button>
+                                </div>
+                                <div id="my-form-status" class="mt-2"></div>
+                            </div>
+                        </div>
+                    </form>
+
+                    <small class="text-muted">
+                        <i class="fas fa-lock me-1"></i>
+                        Your email is safe.
+                    </small>
+                </div>
+            </div>
+
             <!-- Today's Challenges -->
             <div class="card mb-4">
                 <div class="card-body">
@@ -51,8 +87,7 @@
                         <div class="col-12">
                             <div class="text-center text-muted p-4">
                                 <i class="fas fa-calendar-day mb-2 fs-3"></i>
-                                <p class="mb-0">No public challenges available today</p>
-                                <p class="small mb-0">Check back tomorrow for new challenges!</p>
+                                <p class="mb-0">No public challenges until we launch</p>
                             </div>
                         </div>
                         {% endfor %}
@@ -94,45 +129,45 @@
             </div>
             {% endif %}
 
-<!-- Completed Challenges -->
-{% if completed_challenges %}
-<div class="card mb-4">
-    <div class="card-body">
-        <h3 class="h4 mb-1">Your Completed Challenges</h3>
-        <p class="text-muted small mb-4">
-            <i class="fas fa-share-alt me-1"></i>Click any challenge to your friends' (vs. your) results, and get a shareable link
-        </p>
-        <div class="completed-challenges-list">
-            {% for progress in completed_challenges %}
-            <a href="{{ url_for('main.view_challenge_summary', progress_id=progress.id) }}"
-                class="text-decoration-none">
-                <div class="completed-game-card mb-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h5 class="mb-1 text-dark">{{ progress.challenge.subject.name }}</h5>
-                            <p class="text-muted mb-0 small">
-                                Completed {{ progress.completed_at|timeago }} •
-                                Reached <span class="badge 
-                                        {% if progress.current_difficulty == 'hard' %}bg-danger
-                                        {% elif progress.current_difficulty == 'medium' %}bg-warning
-                                        {% else %}bg-success{% endif %}">
-                                    {{ progress.current_difficulty|title }}
-                                </span>
-                            </p>
-                        </div>
-                        <div>
-                            <span class="badge bg-success">
-                                {{ progress.total_score }} points
-                            </span>
-                        </div>
+            <!-- Completed Challenges -->
+            {% if completed_challenges %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="h4 mb-1">Your Completed Challenges</h3>
+                    <p class="text-muted small mb-4">
+                        <i class="fas fa-share-alt me-1"></i>Click any challenge to your friends' (vs. your) results, and get a shareable link
+                    </p>
+                    <div class="completed-challenges-list">
+                        {% for progress in completed_challenges %}
+                        <a href="{{ url_for('main.view_challenge_summary', progress_id=progress.id) }}"
+                            class="text-decoration-none">
+                            <div class="completed-game-card mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5 class="mb-1 text-dark">{{ progress.challenge.subject.name }}</h5>
+                                        <p class="text-muted mb-0 small">
+                                            Completed {{ progress.completed_at|timeago }} •
+                                            Reached <span class="badge 
+                                                    {% if progress.current_difficulty == 'hard' %}bg-danger
+                                                    {% elif progress.current_difficulty == 'medium' %}bg-warning
+                                                    {% else %}bg-success{% endif %}">
+                                                {{ progress.current_difficulty|title }}
+                                            </span>
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <span class="badge bg-success">
+                                            {{ progress.total_score }} points
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
                     </div>
                 </div>
-            </a>
-            {% endfor %}
-        </div>
-    </div>
-</div>
-{% endif %}
+            </div>
+            {% endif %}
 
             {% else %}
                 <!-- Login Card -->
