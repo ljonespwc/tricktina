@@ -504,7 +504,7 @@ class GameManager {
             const button = document.createElement('div');
             button.className = 'col-md-6';
             button.innerHTML = `
-                <button class="answer-choice w-100 text-start" data-answer="${choice}">
+                <button class="answer-choice w-100 text-start" data-answer="${CSS.escape(choice)}">
                     <span class="choice-letter me-2">${String.fromCharCode(65 + index)}.</span>
                     ${choice}
                     <span class="points-indicator"></span>
@@ -606,7 +606,7 @@ class GameManager {
 
         // Update UI for selected answer
         const answerButton = this.answerChoicesContainer
-            .querySelector(`[data-answer="${selectedAnswer}"]`);
+            .querySelector(`.answer-choice[data-answer="${CSS.escape(selectedAnswer)}"]`);
         
         if (answerButton) {
             answerButton.classList.add(data.is_correct ? 'correct' : 'incorrect');
