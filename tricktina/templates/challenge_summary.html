@@ -1,5 +1,22 @@
 {% extends "base.html" %}
 
+{% block meta %}
+<meta property="og:title" content="{{ progress.challenge.subject.name }} - Tricky Tina's Trivia">
+<meta property="og:description"
+    content="I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }}! {% if progress.completed %}Completed on {{ progress.current_difficulty|upper }}{% else %}Currently on {{ progress.current_difficulty|upper }}{% endif %}. Think you can do better?">
+<meta property="og:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
+<meta property="og:url"
+    content="{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, _external=True) }}">
+<meta property="og:site_name" content="Tricky Tina">
+<meta property="og:type" content="website">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ progress.challenge.subject.name }} - Tricky Tina's Trivia">
+<meta name="twitter:description"
+    content="I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }}! {% if progress.completed %}Completed on {{ progress.current_difficulty|upper }}{% else %}Currently on {{ progress.current_difficulty|upper }}{% endif %}. Think you can do better?">
+<meta name="twitter:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
+{% endblock %}
+
 {% block content %}
 <header class="header-gradient text-white mb-5">
     <div class="container">

@@ -8,7 +8,7 @@
                 <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}" alt="Tina AI">
             </div>
             <h1 class="display-4 fw-bold mb-4">Tricky Tina's Trivia Challenge</h1>
-            <p class="lead mb-4">Get your daily dose of trivia from the AI Trivia Queen!</p>
+            <p class="lead mb-4">Get your daily dose of trivia from the Trivia Queen!</p>
         </div>
     </div>
 </header>
@@ -157,8 +157,8 @@
                         <!-- Magic Link Form -->
                         <form action="{{ url_for('auth.request_magic_link') }}" method="POST" class="text-start">
                             <div class="mb-3">
-                                <label class="form-label small text-muted">First Name</label>
-                                <input type="text" name="name" class="form-control prompt-input" placeholder="Enter your first name"
+                                <label class="form-label small text-muted">Full Name (or desired handle)</label>
+                                <input type="text" name="name" class="form-control prompt-input" placeholder="Enter your name or handle"
                                     required>
                             </div>
                             <div class="mb-4">

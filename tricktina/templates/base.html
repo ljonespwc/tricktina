@@ -4,6 +4,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    {% block meta %}
+    <!-- Default meta tags will be overridden by specific pages -->
+    <meta property="og:title" content="Tricky Tina's Trivia Challenge">
+    <meta property="og:description" content="Test your knowledge with AI-powered trivia challenges!">
+    <meta property="og:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
+    <meta property="og:url" content="{{ request.url }}">
+    <meta property="og:site_name" content="Tricky Tina">
+    <meta property="og:type" content="website">
+    
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Tricky Tina's Trivia Challenge">
+    <meta name="twitter:description" content="Test your knowledge with AI-powered trivia challenges!">
+    <meta name="twitter:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
+    {% endblock %}
+
+    <!-- For iOS/Safari -->
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/tina-avatar-2.png') }}">
+
     <title>Tricky Tina's Trivia{% block title %}{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
