@@ -139,6 +139,7 @@ def start_challenge(challenge_id):
 def continue_challenge(progress_id):
     print(f"\n[DEBUG] Continuing challenge for progress_id: {progress_id}")
     try:
+        # Find progress
         progress = ChallengeProgress.query.filter_by(
             id=progress_id,
             user_id=current_user.id
@@ -147,28 +148,27 @@ def continue_challenge(progress_id):
         print(f"[DEBUG] Challenge ID: {progress.challenge_id}")
         print(f"[DEBUG] Current difficulty: {progress.current_difficulty}")
         
-        # Get the FIRST challenge game for this difficulty (which should be the template)
+        # Get the challenge game
         challenge_game = ChallengeGame.query.filter_by(
             challenge_id=progress.challenge_id,
             difficulty=progress.current_difficulty
-        ).order_by(ChallengeGame.id).first_or_404()
-        
+        ).first_or_404()
         print(f"[DEBUG] Found challenge game: {challenge_game.id}")
         print(f"[DEBUG] Template game ID: {challenge_game.game_id}")
         
-        # For the creator, use the template game directly
-        game = Game.query.get(challenge_game.game_id)
-        if game.creator_id == current_user.id:
-            user_game = game
-        else:
-            # For other players, find their copy
-            user_game = Game.query.filter_by(
-                creator_id=current_user.id,
-                original_game_id=challenge_game.game_id
-            ).first_or_404()
-        
+        # Find user's game instance
+        user_game = Game.query.filter_by(
+            creator_id=current_user.id,
+            original_game_id=challenge_game.game_id
+        ).first_or_404()
         print(f"[DEBUG] Found user's game instance: {user_game.id}")
         
+        # Before redirect, let's verify the game exists
+        game_exists = Game.query.get(user_game.id)
+        if not game_exists:
+            print(f"[DEBUG] WARNING: Game {user_game.id} not found in database!")
+            raise ValueError(f"Game {user_game.id} not found")
+            
         return redirect(url_for('main.play_game', 
                               game_id=user_game.id))
         
