@@ -965,6 +965,62 @@ def publish_challenge_privately(challenge_id):
     
     return redirect(url_for('main.admin_dashboard'))
 
+@bp.route('/admin/subject/<int:subject_id>', methods=['DELETE'])
+@login_required
+def delete_subject(subject_id):
+    if current_user.role != 'admin':
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+    
+    try:
+        subject = Subject.query.get_or_404(subject_id)
+        
+        # Check for active games first
+        active_sessions = db.session.query(GameSession)\
+            .join(Game)\
+            .filter(Game.subject_id == subject_id, GameSession.completed == False)\
+            .count()
+            
+        if active_sessions > 0:
+            return jsonify({
+                'success': False, 
+                'error': f'Cannot delete: {active_sessions} active games in progress'
+            }), 400
+
+        # Get all games for this subject
+        games = Game.query.filter_by(subject_id=subject_id).all()
+        
+        for game in games:
+            # Delete category attempts for this game
+            CategoryAttempt.query.filter(
+                CategoryAttempt.category_id.in_([c.id for c in game.categories])
+            ).delete()
+            
+            # Delete game sessions
+            GameSession.query.filter_by(game_id=game.id).delete()
+            
+            # Delete categories
+            Category.query.filter_by(game_id=game.id).delete()
+            
+            # Delete challenge games
+            ChallengeGame.query.filter_by(game_id=game.id).delete()
+        
+        # Delete all games
+        Game.query.filter_by(subject_id=subject_id).delete()
+        
+        # Delete challenges
+        Challenge.query.filter_by(subject_id=subject_id).delete()
+        
+        # Finally delete the subject
+        db.session.delete(subject)
+        db.session.commit()
+        
+        return jsonify({'success': True})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting subject: {str(e)}")  # Add logging
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @bp.route('/challenge/progress/<int:progress_id>/advance', methods=['POST'])
 @login_required
 def advance_difficulty(progress_id):

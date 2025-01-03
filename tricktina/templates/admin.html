@@ -207,8 +207,8 @@
                             <thead class="table-light">
                                 <tr>
                                     <th class="border-0">Subject</th>
-                                    <th class="border-0">Description</th>
                                     <th class="border-0">Challenges</th>
+                                    <th class="border-0">Total Plays</th>
                                     <th class="border-0">Actions</th>
                                 </tr>
                             </thead>
@@ -216,10 +216,11 @@
                                 {% for subject in subjects %}
                                 <tr>
                                     <td>{{ subject.name }}</td>
-                                    <td>{{ subject.description or '-' }}</td>
                                     <td>{{ subject.challenges|length }}</td>
+                                    <td>{{ subject.total_plays }}</td>
                                     <td>
-                                        <button class="btn btn-sm btn-outline-danger delete-subject" data-subject-id="{{ subject.id }}">
+                                        <button class="btn btn-sm btn-outline-danger delete-subject" data-subject-id="{{ subject.id }}"
+                                            data-subject-name="{{ subject.name }}">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </td>

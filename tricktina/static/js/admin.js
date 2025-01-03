@@ -154,8 +154,11 @@ class AdminManager {
     async handleDeleteSubject(e) {
         const button = e.currentTarget;
         const subjectId = button.dataset.subjectId;
+        const subjectName = button.dataset.subjectName;
 
-        if (!confirm('Are you sure you want to delete this subject? This cannot be undone.')) {
+        console.log(`Attempting to delete subject: ${subjectName} (ID: ${subjectId})`);
+        
+        if (!confirm(`Are you sure you want to delete the subject "${subjectName}"?\n\nThis will permanently delete:\n- All challenges using this subject\n- All games and categories\n- All game sessions and attempts\n\nThis action cannot be undone.`)) {
             return;
         }
 
@@ -164,22 +167,49 @@ class AdminManager {
             this.setLoading(button, true);
 
             const response = await fetch(`/admin/subject/${subjectId}`, {
-                method: 'DELETE'
+                method: 'DELETE',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
             });
 
+            const data = await response.json();
+            
             if (!response.ok) {
-                const data = await response.json();
                 throw new Error(data.error || 'Failed to delete subject');
             }
 
-            // Remove the table row
-            button.closest('tr').remove();
+            // Remove the table row with animation
+            const row = button.closest('tr');
+            row.style.transition = 'opacity 0.5s';
+            row.style.opacity = '0';
+            setTimeout(() => row.remove(), 500);
+
+            // Show success message
+            this.showSuccess(`Subject "${subjectName}" deleted successfully`);
 
         } catch (error) {
             console.error('Error deleting subject:', error);
             this.showError(error.message || 'Failed to delete subject');
             this.setLoading(button, false);
         }
+    }
+
+    showSuccess(message) {
+        const successDiv = document.createElement('div');
+        successDiv.className = 'alert alert-success alert-dismissible fade show';
+        successDiv.innerHTML = `
+            ${this.escapeHtml(message)}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+
+        const container = document.querySelector('.container');
+        container.insertBefore(successDiv, container.firstChild);
+
+        // Auto-dismiss after 5 seconds
+        setTimeout(() => {
+            successDiv.remove();
+        }, 5000);
     }
 
     setLoading(element, isLoading) {

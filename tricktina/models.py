@@ -92,6 +92,14 @@ class Subject(db.Model):
     games = db.relationship('Game', backref='subject', lazy=True)
     challenges = db.relationship('Challenge', backref='subject', lazy=True)
 
+    @property
+    def total_plays(self):
+        """Get count of all game sessions for this subject's games"""
+        return db.session.query(GameSession)\
+            .join(Game)\
+            .filter(Game.subject_id == self.id)\
+            .count()
+
 class Game(db.Model):
     __tablename__ = 'games'
     id = db.Column(db.Integer, primary_key=True)
