@@ -182,7 +182,7 @@
                         </div>
                     </div>
                     <div class="leaderboard-list">
-                        {% for player, points in challenge_leaderboard %}
+                        {% for player, points, is_current_user in challenge_leaderboard %}
                         <div class="leaderboard-item d-flex justify-content-between align-items-center mb-2">
                             <div class="d-flex align-items-center gap-2">
                                 <span class="fw-bold text-muted">#{{ loop.index }}</span>
@@ -192,7 +192,12 @@
                                     {% else %}
                                     <i class="fas fa-user-circle text-muted"></i>
                                     {% endif %}
-                                    <span class="fw-medium">{{ player.name }}</span>
+                                    <span class="fw-medium">
+                                        {{ player.name }}
+                                        {% if is_current_user %}
+                                        <span class="badge bg-purple ms-1">You</span>
+                                        {% endif %}
+                                    </span>
                                 </div>
                             </div>
                             <span class="badge bg-purple">{{ points }} points</span>

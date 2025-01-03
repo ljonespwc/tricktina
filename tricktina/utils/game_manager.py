@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Optional, List, Dict
 from flask import current_app
+from flask_login import current_user
 from .openai_helper import generate_categories
 from ..models import User, Game, GameSession, Category, CategoryAttempt, Subject, Challenge, ChallengeGame, ChallengeProgress, db
 from ..utils.filters import timeago
@@ -400,6 +401,44 @@ class GameManager:
             if not Game.query.filter_by(share_code=code).first():
                 return code
 
+    # def get_challenge_leaderboard(self, challenge_id: int, filter_type: str = 'global', user_id: str = None, limit: int = 10) -> List[tuple]:
+    #     """Get challenge-wide leaderboard with optional team filtering"""
+    #     try:
+    #         base_query = db.session.query(
+    #             User,
+    #             db.func.sum(GameSession.total_points).label('total_points')
+    #         ).join(
+    #             ChallengeProgress,
+    #             ChallengeProgress.user_id == User.id
+    #         ).join(
+    #             GameSession,
+    #             db.or_(
+    #                 GameSession.id == ChallengeProgress.easy_session_id,
+    #                 GameSession.id == ChallengeProgress.medium_session_id,
+    #                 GameSession.id == ChallengeProgress.hard_session_id
+    #             )
+    #         ).filter(
+    #             ChallengeProgress.challenge_id == challenge_id
+    #         )
+
+    #         # Add team filtering if requested
+    #         if filter_type == 'team' and user_id:
+    #             user = User.query.get(user_id)
+    #             if user:
+    #                 team_members = user.get_team_network()
+    #                 team_members.append(user_id)
+    #                 base_query = base_query.filter(User.id.in_(team_members))
+
+    #         return base_query.group_by(
+    #             User.id
+    #         ).order_by(
+    #             db.desc('total_points')
+    #         ).limit(limit).all()
+
+    #     except Exception as e:
+    #         print(f"Error getting challenge leaderboard: {str(e)}")
+    #         return []
+
     def get_challenge_leaderboard(self, challenge_id: int, filter_type: str = 'global', user_id: str = None, limit: int = 10) -> List[tuple]:
         """Get challenge-wide leaderboard with optional team filtering"""
         try:
@@ -420,7 +459,6 @@ class GameManager:
                 ChallengeProgress.challenge_id == challenge_id
             )
 
-            # Add team filtering if requested
             if filter_type == 'team' and user_id:
                 user = User.query.get(user_id)
                 if user:
@@ -428,11 +466,15 @@ class GameManager:
                     team_members.append(user_id)
                     base_query = base_query.filter(User.id.in_(team_members))
 
-            return base_query.group_by(
+            results = base_query.group_by(
                 User.id
             ).order_by(
                 db.desc('total_points')
             ).limit(limit).all()
+
+            # Add is_current_user flag to results
+            return [(player, points, current_user.is_authenticated and player.id == current_user.id) 
+                for player, points in results]
 
         except Exception as e:
             print(f"Error getting challenge leaderboard: {str(e)}")

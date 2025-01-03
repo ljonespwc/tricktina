@@ -83,7 +83,7 @@ export class LeaderboardManager {
         }
 
         const leaderboardHTML = this.currentData.map(player => `
-            <div class="leaderboard-item d-flex justify-content-between align-items-start py-2">
+            <div class="leaderboard-item d-flex justify-content-between align-items-start py-2 ${player.rank > 20 ? 'mt-3 border-top pt-3' : ''}">
                 <div class="d-flex align-items-center gap-3">
                     <span class="fw-bold text-muted">#${player.rank}</span>
                     <div>
@@ -92,7 +92,10 @@ export class LeaderboardManager {
                                 `<img src="${player.profile_pic}" class="rounded-circle" width="24" height="24" alt="">` :
                                 `<i class="fas fa-user-circle text-muted"></i>`
                             }
-                            <span class="fw-medium">${player.name}</span>
+                            <span class="fw-medium">
+                                ${player.name}
+                                ${player.is_current_user ? '<span class="badge bg-purple ms-1">You</span>' : ''}
+                            </span>
                         </div>
                         ${player.completed_at ? `
                             <div class="text-muted small mt-1">

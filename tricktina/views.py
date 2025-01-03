@@ -782,6 +782,39 @@ def track_shared_game_played(game_id):
             'error': str(e)
         }), 500
 
+# @bp.route('/leaderboard')
+# def global_leaderboard():
+#     """Get global or team leaderboard"""
+#     filter_type = request.args.get('filter', 'global')
+    
+#     base_query = db.session.query(
+#         User,
+#         db.func.sum(GameSession.total_points).label('points')
+#     ).join(
+#         GameSession
+#     )
+
+#     # Add team filtering if requested
+#     if filter_type == 'team' and current_user.is_authenticated:
+#         team_members = current_user.get_team_network()
+#         team_members.append(current_user.id)
+#         base_query = base_query.filter(User.id.in_(team_members))
+
+#     leaderboard = base_query.group_by(
+#         User.id
+#     ).order_by(
+#         db.func.sum(GameSession.total_points).desc()
+#     ).limit(20).all()
+    
+#     leaderboard_data = [{
+#         'name': player.name,
+#         'profile_pic': player.profile_pic,
+#         'points': int(points or 0),  # Convert Decimal to int
+#         'rank': idx + 1
+#     } for idx, (player, points) in enumerate(leaderboard)]
+    
+#     return jsonify(leaderboard_data)
+
 @bp.route('/leaderboard')
 def global_leaderboard():
     """Get global or team leaderboard"""
@@ -809,9 +842,23 @@ def global_leaderboard():
     leaderboard_data = [{
         'name': player.name,
         'profile_pic': player.profile_pic,
-        'points': int(points or 0),  # Convert Decimal to int
-        'rank': idx + 1
+        'points': int(points or 0),
+        'rank': idx + 1,
+        'is_current_user': current_user.is_authenticated and player.id == current_user.id
     } for idx, (player, points) in enumerate(leaderboard)]
+
+    # If authenticated user isn't in top 20, get their rank
+    if current_user.is_authenticated and not any(d['is_current_user'] for d in leaderboard_data):
+        user_rank = base_query.having(User.id == current_user.id).first()
+        if user_rank:
+            rank_query = base_query.having(db.func.sum(GameSession.total_points) > user_rank[1]).count() + 1
+            leaderboard_data.append({
+                'name': current_user.name,
+                'profile_pic': current_user.profile_pic,
+                'points': int(user_rank[1] or 0),
+                'rank': rank_query,
+                'is_current_user': True
+            })
     
     return jsonify(leaderboard_data)
 
