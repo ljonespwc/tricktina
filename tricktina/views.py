@@ -331,7 +331,7 @@ def play_game(game_id):
                          can_advance=can_advance,
                          next_difficulty=next_difficulty,
                          challenge_leaderboard=challenge_leaderboard,
-                         active_category_id=None)  # This will be set by JavaScript when category is selected
+                         active_category_id=None)
 
 @bp.route('/game/attempt', methods=['POST'])
 @login_required
@@ -417,30 +417,6 @@ def game_leaderboard(game_id):
         return jsonify(leaderboard_data)
     except Exception as e:
         return jsonify([]), 200
-
-# @bp.route('/admin')
-# @login_required
-# def admin_dashboard():
-#     if current_user.role != 'admin':
-#         flash('Unauthorized access', 'error')
-#         return redirect(url_for('main.home'))
-    
-#     subjects = Subject.query.all()
-    
-#     # Get upcoming and published challenges
-#     upcoming_challenges = Challenge.query.filter(
-#         Challenge.publish_date >= date.today()
-#     ).order_by(Challenge.publish_date).all()
-    
-#     # Get private challenges
-#     private_challenges = Challenge.query.filter_by(
-#         status='private'
-#     ).order_by(Challenge.publish_date.desc()).all()
-    
-#     return render_template('admin.html',
-#                          subjects=subjects,
-#                          upcoming_challenges=upcoming_challenges,
-#                          private_challenges=private_challenges)
 
 @bp.route('/admin')
 @login_required
