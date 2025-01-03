@@ -190,10 +190,13 @@
                                         {{ challenge.publish_date.strftime('%Y-%m-%d') }}
                                     </p>
                                 </div>
-                                <div>
+                                <div class="d-flex align-items-center gap-2">
                                     <input type="text" class="form-control form-control-sm"
-                                        value="{{ url_for('main.start_challenge', challenge_id=challenge.id, _external=True) }}"
-                                        readonly>
+                                        value="{{ url_for('main.start_challenge', challenge_id=challenge.id, _external=True) }}" readonly>
+                                    <button class="btn btn-sm btn-outline-danger delete-private-challenge"
+                                        data-challenge-id="{{ challenge.id }}" data-challenge-name="{{ challenge.subject.name }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>

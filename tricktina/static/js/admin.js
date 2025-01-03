@@ -41,6 +41,11 @@ class AdminManager {
         document.querySelectorAll('.delete-challenge').forEach(button => {
             button.addEventListener('click', (e) => this.handleChallengeDelete(e));
         });
+    
+        // Private Challenge deletion
+        document.querySelectorAll('.delete-private-challenge').forEach(button => {
+            button.addEventListener('click', (e) => this.handlePrivateChallengeDelete(e));
+        });
 
         // Publish buttons
         document.querySelectorAll('form[data-publish-form]').forEach(form => {
@@ -240,6 +245,50 @@ class AdminManager {
         } catch (error) {
             console.error('Error deleting challenge:', error);
             this.showError(error.message || 'Failed to delete challenge');
+            this.setLoading(button, false);
+        }
+    }
+
+    async handlePrivateChallengeDelete(e) {
+        const button = e.currentTarget;
+        const challengeId = button.dataset.challengeId;
+        const challengeName = button.dataset.challengeName;
+
+        console.log(`Attempting to delete private challenge: ${challengeName} (ID: ${challengeId})`);
+        
+        if (!confirm(`Are you sure you want to delete this private challenge for "${challengeName}"?\n\nThis will permanently delete:\n- All games and progress\n- All player attempts and sessions\n\nThis action cannot be undone.`)) {
+            return;
+        }
+
+        try {
+            // Show loading state
+            this.setLoading(button, true);
+
+            const response = await fetch(`/admin/private-challenge/${challengeId}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to delete private challenge');
+            }
+
+            // Remove the challenge card with animation
+            const challengeCard = button.closest('.challenge-card');
+            challengeCard.style.transition = 'opacity 0.5s';
+            challengeCard.style.opacity = '0';
+            setTimeout(() => challengeCard.remove(), 500);
+
+            // Show success message
+            this.showSuccess(`Private challenge "${challengeName}" deleted successfully`);
+
+        } catch (error) {
+            console.error('Error deleting private challenge:', error);
+            this.showError(error.message || 'Failed to delete private challenge');
             this.setLoading(button, false);
         }
     }

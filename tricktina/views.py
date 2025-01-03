@@ -191,7 +191,7 @@ def view_challenge_summary(progress_id):
             User.id
         ).order_by(
             db.desc('total_points')
-        ).limit(10).all()
+        ).limit(20).all()
         
         filter_type = request.args.get('filter', 'global')
         challenge_leaderboard = game_manager.get_challenge_leaderboard(
@@ -735,7 +735,7 @@ def global_leaderboard():
         User.id
     ).order_by(
         db.func.sum(GameSession.total_points).desc()
-    ).limit(10).all()
+    ).limit(20).all()
     
     leaderboard_data = [{
         'name': player.name,
@@ -1091,6 +1091,49 @@ def delete_challenge(challenge_id):
     except Exception as e:
         db.session.rollback()
         print(f"Error deleting challenge: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@bp.route('/admin/private-challenge/<int:challenge_id>', methods=['DELETE'])
+@login_required
+def delete_private_challenge(challenge_id):
+    if current_user.role != 'admin':
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+    
+    try:
+        challenge = Challenge.query.get_or_404(challenge_id)
+        
+        # Get all challenge games
+        challenge_games = ChallengeGame.query.filter_by(challenge_id=challenge_id).all()
+        
+        for challenge_game in challenge_games:
+            game = challenge_game.game
+            
+            # Delete categories and their attempts
+            for category in game.categories:
+                CategoryAttempt.query.filter_by(category_id=category.id).delete()
+            Category.query.filter_by(game_id=game.id).delete()
+            
+            # Delete game sessions (but preserve the user records)
+            GameSession.query.filter_by(game_id=game.id).delete()
+            
+            # Delete the game
+            db.session.delete(game)
+            
+            # Delete the challenge game
+            db.session.delete(challenge_game)
+        
+        # Delete challenge progress (but preserve user records)
+        ChallengeProgress.query.filter_by(challenge_id=challenge_id).delete()
+        
+        # Finally delete the challenge
+        db.session.delete(challenge)
+        db.session.commit()
+        
+        return jsonify({'success': True})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting private challenge: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/challenge/progress/<int:progress_id>/advance', methods=['POST'])
