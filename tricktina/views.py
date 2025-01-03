@@ -467,9 +467,13 @@ def admin_dashboard():
             )\
             .all()
     
+    # Get private challenges
+    private_challenges = Challenge.query.filter_by(status='private').all()
+    
     return render_template('admin.html',
                          subjects=subjects,
-                         upcoming_challenges=upcoming_challenges)
+                         upcoming_challenges=upcoming_challenges,
+                         private_challenges=private_challenges)
 
 @bp.route('/admin/subject', methods=['POST'])
 @login_required
