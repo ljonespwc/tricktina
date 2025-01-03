@@ -152,7 +152,8 @@ def continue_challenge(progress_id):
         challenge_game = ChallengeGame.query.filter_by(
             challenge_id=progress.challenge_id,
             difficulty=progress.current_difficulty
-        ).first_or_404()
+        ).order_by(ChallengeGame.id).first_or_404()  # Get the earliest one
+        
         print(f"[DEBUG] Found challenge game: {challenge_game.id}")
         print(f"[DEBUG] Template game ID: {challenge_game.game_id}")
         
@@ -166,10 +167,20 @@ def continue_challenge(progress_id):
             original_game_id=challenge_game.game_id
         ).first()
         
-        # If no copy found and user is template creator, use template game
-        if not user_game and current_user.id == template_game.creator_id:
-            print("[DEBUG] No copy found, using template game as creator")
-            user_game = template_game
+        if not user_game:
+            print("[DEBUG] No copy found, looking for original template")
+            # Look for the original template game created by the current user
+            original_template = Game.query.filter_by(
+                creator_id=current_user.id,
+                difficulty=progress.current_difficulty,
+                original_game_id=None
+            ).join(ChallengeGame).filter(
+                ChallengeGame.challenge_id == progress.challenge_id
+            ).first()
+            
+            if original_template:
+                print(f"[DEBUG] Found original template game: {original_template.id}")
+                user_game = original_template
         
         if not user_game:
             print("[DEBUG] No game found for user")
