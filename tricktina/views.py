@@ -418,6 +418,30 @@ def game_leaderboard(game_id):
     except Exception as e:
         return jsonify([]), 200
 
+# @bp.route('/admin')
+# @login_required
+# def admin_dashboard():
+#     if current_user.role != 'admin':
+#         flash('Unauthorized access', 'error')
+#         return redirect(url_for('main.home'))
+    
+#     subjects = Subject.query.all()
+    
+#     # Get upcoming and published challenges
+#     upcoming_challenges = Challenge.query.filter(
+#         Challenge.publish_date >= date.today()
+#     ).order_by(Challenge.publish_date).all()
+    
+#     # Get private challenges
+#     private_challenges = Challenge.query.filter_by(
+#         status='private'
+#     ).order_by(Challenge.publish_date.desc()).all()
+    
+#     return render_template('admin.html',
+#                          subjects=subjects,
+#                          upcoming_challenges=upcoming_challenges,
+#                          private_challenges=private_challenges)
+
 @bp.route('/admin')
 @login_required
 def admin_dashboard():
@@ -427,20 +451,25 @@ def admin_dashboard():
     
     subjects = Subject.query.all()
     
-    # Get upcoming and published challenges
-    upcoming_challenges = Challenge.query.filter(
-        Challenge.publish_date >= date.today()
-    ).order_by(Challenge.publish_date).all()
-    
-    # Get private challenges
-    private_challenges = Challenge.query.filter_by(
-        status='private'
-    ).order_by(Challenge.publish_date.desc()).all()
+    # Get upcoming challenges with their original template games only
+    upcoming_challenges = db.session.query(Challenge)\
+        .filter(Challenge.publish_date >= date.today())\
+        .all()
+
+    # For each challenge, get only the original template games
+    for challenge in upcoming_challenges:
+        challenge.template_games = db.session.query(ChallengeGame)\
+            .join(Game)\
+            .filter(
+                ChallengeGame.challenge_id == challenge.id,
+                Game.creator_id == current_user.id,  # Admin-created template games
+                Game.original_game_id.is_(None)  # Only original games, not player copies
+            )\
+            .all()
     
     return render_template('admin.html',
                          subjects=subjects,
-                         upcoming_challenges=upcoming_challenges,
-                         private_challenges=private_challenges)
+                         upcoming_challenges=upcoming_challenges)
 
 @bp.route('/admin/subject', methods=['POST'])
 @login_required

@@ -110,13 +110,13 @@
 
                             <!-- Tab Content -->
                             <div class="tab-content">
-                                {% for challenge_game in challenge.games %}
+                                {% for challenge_game in challenge.template_games %}
                                 <div class="tab-pane fade {% if challenge_game.difficulty == 'easy' %}show active{% endif %}"
                                     id="{{ challenge_game.difficulty }}-{{ challenge.id }}">
 
                                     <!-- Categories Preview -->
                                     <div class="categories-preview">
-                                        {% for category in challenge_game.game.categories %}
+                                        {% for category in challenge_game.game.categories|sort(attribute='order') %}
                                         <div class="category-item mb-2">
                                             <strong>{{ category.name }}</strong>
                                             <p class="mb-1 small">Q: {{ category.question }}</p>
