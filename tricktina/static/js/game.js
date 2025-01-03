@@ -486,7 +486,6 @@ class GameManager {
     displayAnswerChoices(category) {
         if (!this.answerChoicesContainer) return;
 
-        // Clear existing choices
         this.answerChoicesContainer.innerHTML = '';
 
         // Combine and shuffle answers
@@ -496,40 +495,37 @@ class GameManager {
         ];
         this.shuffleArray(allChoices);
 
-        // Get point deduction based on difficulty
-        const pointDeduction = this.getPointDeduction();
-
         // Create buttons for each choice
         allChoices.forEach((choice, index) => {
             const button = document.createElement('div');
             button.className = 'col-md-6';
-            button.innerHTML = `
-                <button class="answer-choice w-100 text-start" data-answer="${CSS.escape(choice)}">
-                    <span class="choice-letter me-2">${String.fromCharCode(65 + index)}.</span>
-                    ${choice}
-                    <span class="points-indicator"></span>
-                </button>
-            `;
-
-            const answerButton = button.querySelector('.answer-choice');
             
-            // Check if this choice was previously selected incorrectly
+            // Use textContent for safe text insertion
+            const answerButton = document.createElement('button');
+            answerButton.className = 'answer-choice w-100 text-start';
+            answerButton.dataset.answer = choice;
+
+            const letterSpan = document.createElement('span');
+            letterSpan.className = 'choice-letter me-2';
+            letterSpan.textContent = `${String.fromCharCode(65 + index)}.`;
+            
+            const pointsSpan = document.createElement('span');
+            pointsSpan.className = 'points-indicator';
+
+            answerButton.appendChild(letterSpan);
+            answerButton.appendChild(document.createTextNode(choice));
+            answerButton.appendChild(pointsSpan);
+            button.appendChild(answerButton);
+
+            // Check for previous incorrect attempts
             const wasIncorrectlySelected = category.attempts?.some(attempt => 
-                attempt.selected_answer === choice && !attempt.is_correct
+                attempt.selected_answer.trim() === choice.trim() && !attempt.is_correct
             );
             
             if (wasIncorrectlySelected) {
                 answerButton.classList.add('incorrect');
                 answerButton.disabled = true;
-                // const pointsIndicator = answerButton.querySelector('.points-indicator');
-                // if (pointsIndicator) {
-                //     pointsIndicator.textContent = `-${pointDeduction} points`;
-                //     pointsIndicator.classList.add('negative');
-                // }
-            }
-
-            // If not already marked incorrect, add click handler
-            if (!wasIncorrectlySelected) {
+            } else {
                 answerButton.addEventListener('click', () => this.handleAnswerSelect(choice));
             }
 
@@ -538,21 +534,22 @@ class GameManager {
     }
 
     async handleAnswerSelect(selectedAnswer) {
-        // Add check for max attempts
-        if (this.attemptCount >= this.maxAttempts) {
+        if (this.attemptCount >= this.maxAttempts || this.isSubmitting) {
             return;
         }
 
-        this.attemptCount++;
-        const pointsForThis = this.remainingPoints;
+        // Prevent double submissions
+        this.isSubmitting = true;
+        
+        // Only disable the clicked button
+        const clickedButton = this.answerChoicesContainer.querySelector(`[data-answer="${selectedAnswer}"]`);
+        if (clickedButton) {
+            clickedButton.disabled = true;
+        }
 
         try {
-            console.log('Submitting attempt:', {
-                category_id: this.currentCategory,
-                selected_answer: selectedAnswer,
-                attempt_number: this.attemptCount
-            });
-
+            this.attemptCount++;
+            
             const response = await fetch('/game/attempt', {
                 method: 'POST',
                 headers: {
@@ -560,13 +557,12 @@ class GameManager {
                 },
                 body: JSON.stringify({
                     category_id: this.currentCategory,
-                    selected_answer: selectedAnswer,
+                    selected_answer: selectedAnswer.trim(),
                     attempt_number: this.attemptCount
                 })
             });
 
             const data = await response.json();
-            console.log('Server response:', data);
             
             if (data.success) {
                 this.handleAttemptResult(data, selectedAnswer);
@@ -576,6 +572,14 @@ class GameManager {
         } catch (error) {
             console.error('Error submitting answer:', error);
             showError('Failed to submit answer');
+            
+            // Re-enable only the clicked button on error
+            if (clickedButton) {
+                clickedButton.disabled = false;
+            }
+            this.attemptCount--;
+        } finally {
+            this.isSubmitting = false;
         }
     }
 
