@@ -50,13 +50,16 @@ def home():
 
 @bp.route('/challenge/<int:challenge_id>/start')
 def start_challenge(challenge_id):
+    print(f"\n[DEBUG] Starting challenge {challenge_id} with referral: {request.args.get('ref')}")
+    
     # Store referral code if present
     referral_code = request.args.get('ref')
     if referral_code:
         session['pending_referral'] = referral_code
+        print(f"[DEBUG] Stored referral code: {referral_code}")
         
     if not current_user.is_authenticated:
-        # Store the full URL in session, including the referral code
+        print("[DEBUG] User not authenticated, redirecting to login")
         session['next'] = request.url
         return redirect(url_for('auth.login'))
     
@@ -64,8 +67,10 @@ def start_challenge(challenge_id):
         # Process referral if pending
         if 'pending_referral' in session:
             process_referral(current_user.id, session.pop('pending_referral'))
+            print("[DEBUG] Processed referral code")
             
         challenge = Challenge.query.get_or_404(challenge_id)
+        print(f"[DEBUG] Found challenge: {challenge.id} (Subject: {challenge.subject.name})")
         
         # Check if user already has this challenge in progress
         existing_progress = ChallengeProgress.query.filter_by(
@@ -74,9 +79,11 @@ def start_challenge(challenge_id):
         ).first()
         
         if existing_progress:
+            print(f"[DEBUG] Found existing progress: {existing_progress.id}")
             return redirect(url_for('main.continue_challenge', 
                                   progress_id=existing_progress.id))
         
+        print("[DEBUG] Creating new progress record")
         # Create new progress record
         progress = ChallengeProgress(
             challenge_id=challenge_id,
@@ -85,12 +92,15 @@ def start_challenge(challenge_id):
         )
         db.session.add(progress)
         
+        print("[DEBUG] Looking for template game")
         # Get template game from challenge
         template_challenge_game = ChallengeGame.query.filter_by(
             challenge_id=challenge_id,
             difficulty='easy'
         ).first_or_404()
+        print(f"[DEBUG] Found template game: {template_challenge_game.id}")
         
+        print("[DEBUG] Creating new game instance")
         # Create unique game instance for this user
         new_game = game_manager.create_game(
             subject_id=template_challenge_game.game.subject_id,
@@ -98,7 +108,9 @@ def start_challenge(challenge_id):
             difficulty='easy',
             original_game_id=template_challenge_game.game_id
         )
+        print(f"[DEBUG] Created new game: {new_game.id}")
 
+        print("[DEBUG] Creating new challenge game entry")
         # Create a new ChallengeGame entry for this user's instance
         new_challenge_game = ChallengeGame(
             challenge_id=challenge_id,
@@ -108,40 +120,63 @@ def start_challenge(challenge_id):
         db.session.add(new_challenge_game)
         
         db.session.commit()
+        print("[DEBUG] Successfully committed all changes")
         
         return redirect(url_for('main.continue_challenge', 
                               progress_id=progress.id))
         
     except Exception as e:
         db.session.rollback()
+        print(f"[DEBUG] Error in start_challenge: {str(e)}")
+        print("[DEBUG] Full traceback:")
+        import traceback
+        print(traceback.format_exc())
         flash(f'Error starting challenge: {str(e)}', 'error')
         return redirect(url_for('main.home'))
 
 @bp.route('/challenge/progress/<int:progress_id>/continue')
 @login_required
 def continue_challenge(progress_id):
+    print(f"\n[DEBUG] Continuing challenge for progress_id: {progress_id}")
     try:
+        # Find progress
         progress = ChallengeProgress.query.filter_by(
             id=progress_id,
             user_id=current_user.id
         ).first_or_404()
+        print(f"[DEBUG] Found progress record: {progress.id}")
+        print(f"[DEBUG] Challenge ID: {progress.challenge_id}")
+        print(f"[DEBUG] Current difficulty: {progress.current_difficulty}")
         
-        # Get the challenge game to find the original game
+        # Get the challenge game
         challenge_game = ChallengeGame.query.filter_by(
             challenge_id=progress.challenge_id,
             difficulty=progress.current_difficulty
         ).first_or_404()
+        print(f"[DEBUG] Found challenge game: {challenge_game.id}")
+        print(f"[DEBUG] Template game ID: {challenge_game.game_id}")
         
-        # Find user's specific game instance
+        # Find user's game instance
         user_game = Game.query.filter_by(
             creator_id=current_user.id,
             original_game_id=challenge_game.game_id
         ).first_or_404()
+        print(f"[DEBUG] Found user's game instance: {user_game.id}")
         
+        # Before redirect, let's verify the game exists
+        game_exists = Game.query.get(user_game.id)
+        if not game_exists:
+            print(f"[DEBUG] WARNING: Game {user_game.id} not found in database!")
+            raise ValueError(f"Game {user_game.id} not found")
+            
         return redirect(url_for('main.play_game', 
                               game_id=user_game.id))
         
     except Exception as e:
+        print(f"[DEBUG] Error in continue_challenge: {str(e)}")
+        print("[DEBUG] Full traceback:")
+        import traceback
+        print(traceback.format_exc())
         flash(f'Error continuing challenge: {str(e)}', 'error')
         return redirect(url_for('main.home'))
 
