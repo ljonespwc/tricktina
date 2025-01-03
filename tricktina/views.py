@@ -1021,6 +1021,54 @@ def delete_subject(subject_id):
         print(f"Error deleting subject: {str(e)}")  # Add logging
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@bp.route('/admin/challenge/<int:challenge_id>', methods=['DELETE'])
+@login_required
+def delete_challenge(challenge_id):
+    if current_user.role != 'admin':
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+    
+    try:
+        challenge = Challenge.query.get_or_404(challenge_id)
+        
+        # Check if challenge has any active progress
+        has_progress = ChallengeProgress.query.filter_by(challenge_id=challenge_id).first()
+        if has_progress:
+            return jsonify({
+                'success': False,
+                'error': 'Cannot delete: Challenge has active or completed progress'
+            }), 400
+
+        # Get all challenge games
+        challenge_games = ChallengeGame.query.filter_by(challenge_id=challenge_id).all()
+        
+        for challenge_game in challenge_games:
+            game = challenge_game.game
+            
+            # Delete categories and their attempts
+            for category in game.categories:
+                CategoryAttempt.query.filter_by(category_id=category.id).delete()
+            Category.query.filter_by(game_id=game.id).delete()
+            
+            # Delete game sessions
+            GameSession.query.filter_by(game_id=game.id).delete()
+            
+            # Delete the game
+            db.session.delete(game)
+            
+            # Delete the challenge game
+            db.session.delete(challenge_game)
+        
+        # Finally delete the challenge
+        db.session.delete(challenge)
+        db.session.commit()
+        
+        return jsonify({'success': True})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting challenge: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @bp.route('/challenge/progress/<int:progress_id>/advance', methods=['POST'])
 @login_required
 def advance_difficulty(progress_id):

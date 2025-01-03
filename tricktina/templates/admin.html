@@ -141,6 +141,7 @@
                             <!-- Action Buttons -->
                             {% if challenge.status == 'draft' %}
                             <div class="mt-3">
+                                {% if challenge.status == 'draft' %}
                                 <form action="{{ url_for('main.publish_challenge', challenge_id=challenge.id) }}" method="POST" class="d-inline">
                                     <button type="submit" class="btn btn-sm btn-success">
                                         <i class="fas fa-check me-1"></i>Publish
@@ -152,6 +153,12 @@
                                         <i class="fas fa-lock me-1"></i>Publish Privately
                                     </button>
                                 </form>
+                                <!-- Add this delete button -->
+                                <button class="btn btn-sm btn-outline-danger delete-challenge" data-challenge-id="{{ challenge.id }}"
+                                    data-challenge-name="{{ challenge.subject.name }}">
+                                    <i class="fas fa-trash me-1"></i>Delete
+                                </button>
+                                {% endif %}
                             </div>
                             {% endif %}
                         </div>
