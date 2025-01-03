@@ -94,10 +94,12 @@ class Subject(db.Model):
 
     @property
     def total_plays(self):
-        """Get count of all game sessions for this subject's games"""
-        return db.session.query(GameSession)\
-            .join(Game)\
-            .filter(Game.subject_id == self.id)\
+        """Get count of unique players who have started challenges for this subject"""
+        return db.session.query(User.id)\
+            .join(ChallengeProgress)\
+            .join(Challenge)\
+            .filter(Challenge.subject_id == self.id)\
+            .distinct()\
             .count()
 
 class Game(db.Model):

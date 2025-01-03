@@ -974,42 +974,66 @@ def delete_subject(subject_id):
     try:
         subject = Subject.query.get_or_404(subject_id)
         
-        # Check for active games first
-        active_sessions = db.session.query(GameSession)\
-            .join(Game)\
-            .filter(Game.subject_id == subject_id, GameSession.completed == False)\
-            .count()
-            
-        if active_sessions > 0:
-            return jsonify({
-                'success': False, 
-                'error': f'Cannot delete: {active_sessions} active games in progress'
-            }), 400
-
         # Get all games for this subject
         games = Game.query.filter_by(subject_id=subject_id).all()
+        game_ids = [g.id for g in games]
         
-        for game in games:
-            # Delete category attempts for this game
+        # Get all challenges for this subject
+        challenges = Challenge.query.filter_by(subject_id=subject_id).all()
+        challenge_ids = [c.id for c in challenges]
+
+        if game_ids:
+            # First, update challenge_progress records to remove session references
+            ChallengeProgress.query.filter(
+                db.or_(
+                    ChallengeProgress.easy_session_id.in_(
+                        GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
+                    ),
+                    ChallengeProgress.medium_session_id.in_(
+                        GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
+                    ),
+                    ChallengeProgress.hard_session_id.in_(
+                        GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
+                    )
+                )
+            ).update({
+                'easy_session_id': None,
+                'medium_session_id': None,
+                'hard_session_id': None
+            }, synchronize_session=False)
+
+            # Delete in this order:
+            # 1. Category attempts
             CategoryAttempt.query.filter(
-                CategoryAttempt.category_id.in_([c.id for c in game.categories])
-            ).delete()
+                CategoryAttempt.category_id.in_(
+                    Category.query.filter(Category.game_id.in_(game_ids)).with_entities(Category.id)
+                )
+            ).delete(synchronize_session=False)
             
-            # Delete game sessions
-            GameSession.query.filter_by(game_id=game.id).delete()
+            # 2. Categories
+            Category.query.filter(Category.game_id.in_(game_ids)).delete(synchronize_session=False)
             
-            # Delete categories
-            Category.query.filter_by(game_id=game.id).delete()
+            # 3. Game sessions
+            GameSession.query.filter(GameSession.game_id.in_(game_ids)).delete(synchronize_session=False)
+
+        if challenge_ids:
+            # 4. Challenge progress (delete before challenge games and challenges)
+            ChallengeProgress.query.filter(
+                ChallengeProgress.challenge_id.in_(challenge_ids)
+            ).delete(synchronize_session=False)
             
-            # Delete challenge games
-            ChallengeGame.query.filter_by(game_id=game.id).delete()
-        
-        # Delete all games
-        Game.query.filter_by(subject_id=subject_id).delete()
-        
-        # Delete challenges
-        Challenge.query.filter_by(subject_id=subject_id).delete()
-        
+            # 5. Challenge games
+            ChallengeGame.query.filter(
+                ChallengeGame.challenge_id.in_(challenge_ids)
+            ).delete(synchronize_session=False)
+            
+            # 6. Challenges
+            Challenge.query.filter(Challenge.id.in_(challenge_ids)).delete(synchronize_session=False)
+
+        if game_ids:
+            # 7. Games
+            Game.query.filter(Game.id.in_(game_ids)).delete(synchronize_session=False)
+
         # Finally delete the subject
         db.session.delete(subject)
         db.session.commit()
@@ -1018,7 +1042,7 @@ def delete_subject(subject_id):
         
     except Exception as e:
         db.session.rollback()
-        print(f"Error deleting subject: {str(e)}")  # Add logging
+        print(f"Error deleting subject: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/admin/challenge/<int:challenge_id>', methods=['DELETE'])
