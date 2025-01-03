@@ -147,22 +147,26 @@ def continue_challenge(progress_id):
         print(f"[DEBUG] Challenge ID: {progress.challenge_id}")
         print(f"[DEBUG] Current difficulty: {progress.current_difficulty}")
         
-        # Get the challenge game
+        # Get the FIRST challenge game for this difficulty (which should be the template)
         challenge_game = ChallengeGame.query.filter_by(
             challenge_id=progress.challenge_id,
             difficulty=progress.current_difficulty
-        ).first_or_404()
+        ).order_by(ChallengeGame.id).first_or_404()
+        
         print(f"[DEBUG] Found challenge game: {challenge_game.id}")
         print(f"[DEBUG] Template game ID: {challenge_game.game_id}")
         
-        # Find user's game instance - now handling both creator and regular user cases
-        user_game = Game.query.filter(
-            Game.creator_id == current_user.id,
-            db.or_(
-                Game.id == challenge_game.game_id,  # Creator's original game
-                Game.original_game_id == challenge_game.game_id  # Player's copy
-            )
-        ).first_or_404()
+        # For the creator, use the template game directly
+        game = Game.query.get(challenge_game.game_id)
+        if game.creator_id == current_user.id:
+            user_game = game
+        else:
+            # For other players, find their copy
+            user_game = Game.query.filter_by(
+                creator_id=current_user.id,
+                original_game_id=challenge_game.game_id
+            ).first_or_404()
+        
         print(f"[DEBUG] Found user's game instance: {user_game.id}")
         
         return redirect(url_for('main.play_game', 
