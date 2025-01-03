@@ -229,12 +229,15 @@
                                     {% else %}
                                     <i class="fas fa-user-circle text-muted"></i>
                                     {% endif %}
-                                    <span class="fw-medium">
+                                    {% if player.id == current_user.id %}
+                                    <span class="fw-medium">{{ player.name }} <span class="badge bg-purple ms-1">You</span></span>
+                                    {% else %}
+                                    <a href="#" class="text-decoration-none fw-medium" data-bs-toggle="modal"
+                                        data-bs-target="#compareModal" data-player-id="{{ player.id }}"
+                                        data-player-name="{{ player.name }}">
                                         {{ player.name }}
-                                        {% if player.id == current_user.id %}
-                                        <span class="badge bg-purple ms-1">You</span>
-                                        {% endif %}
-                                    </span>
+                                    </a>
+                                    {% endif %}
                                 </div>
                             </div>
                             <span class="badge bg-purple">{{ points }} points</span>
