@@ -140,6 +140,7 @@ def continue_challenge(progress_id):
     print(f"\n[DEBUG] Continuing challenge for progress_id: {progress_id}")
     print(f"[DEBUG] Current user ID: {current_user.id}")
     try:
+        # Find progress
         progress = ChallengeProgress.query.filter_by(
             id=progress_id,
             user_id=current_user.id
@@ -152,41 +153,35 @@ def continue_challenge(progress_id):
         challenge_game = ChallengeGame.query.filter_by(
             challenge_id=progress.challenge_id,
             difficulty=progress.current_difficulty
-        ).order_by(ChallengeGame.id).first_or_404()  # Get the earliest one
-        
+        ).first_or_404()
         print(f"[DEBUG] Found challenge game: {challenge_game.id}")
         print(f"[DEBUG] Template game ID: {challenge_game.game_id}")
         
-        # Get template game
+        # Get template game details
         template_game = Game.query.get(challenge_game.game_id)
         print(f"[DEBUG] Template game creator ID: {template_game.creator_id}")
         
-        # First try to find a copy of the template game
+        # Find user's game instance
+        print(f"[DEBUG] Looking for game with creator_id={current_user.id} and original_game_id={challenge_game.game_id}")
+        user_games = Game.query.filter_by(
+            creator_id=current_user.id
+        ).all()
+        print("[DEBUG] All games found for this user:")
+        for game in user_games:
+            print(f"  - Game ID: {game.id}, Original ID: {game.original_game_id}")
+            
         user_game = Game.query.filter_by(
             creator_id=current_user.id,
             original_game_id=challenge_game.game_id
-        ).first()
-        
-        if not user_game:
-            print("[DEBUG] No copy found, looking for original template")
-            # Look for the original template game created by the current user
-            original_template = Game.query.filter_by(
-                creator_id=current_user.id,
-                difficulty=progress.current_difficulty,
-                original_game_id=None
-            ).join(ChallengeGame).filter(
-                ChallengeGame.challenge_id == progress.challenge_id
-            ).first()
-            
-            if original_template:
-                print(f"[DEBUG] Found original template game: {original_template.id}")
-                user_game = original_template
-        
-        if not user_game:
-            print("[DEBUG] No game found for user")
-            raise ValueError("No game found for user")
-            
+        ).first_or_404()
         print(f"[DEBUG] Found user's game instance: {user_game.id}")
+        
+        # Before redirect, let's verify the game exists
+        game_exists = Game.query.get(user_game.id)
+        if not game_exists:
+            print(f"[DEBUG] WARNING: Game {user_game.id} not found in database!")
+            raise ValueError(f"Game {user_game.id} not found")
+            
         print(f"[DEBUG] Successfully verified game {user_game.id} exists")
         print(f"[DEBUG] Redirecting to play_game with game_id={user_game.id}")
             
@@ -198,6 +193,15 @@ def continue_challenge(progress_id):
         print("[DEBUG] Full traceback:")
         import traceback
         print(traceback.format_exc())
+        print(f"[DEBUG] Current state when error occurred:")
+        print(f"  - Progress ID: {progress_id}")
+        print(f"  - User ID: {current_user.id}")
+        if 'progress' in locals():
+            print(f"  - Challenge ID: {progress.challenge_id}")
+            print(f"  - Difficulty: {progress.current_difficulty}")
+        if 'challenge_game' in locals():
+            print(f"  - Challenge Game ID: {challenge_game.id}")
+            print(f"  - Template Game ID: {challenge_game.game_id}")
         flash(f'Error continuing challenge: {str(e)}', 'error')
         return redirect(url_for('main.home'))
 
