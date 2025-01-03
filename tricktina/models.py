@@ -153,7 +153,8 @@ class GameSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     game_id = db.Column(db.Integer, db.ForeignKey('games.id'), nullable=False)
     user_id = db.Column(db.String(255), db.ForeignKey('users.id'), nullable=False)
-    challenge_progress_id = db.Column(db.Integer, db.ForeignKey('challenge_progress.id'))
+    # Remove this line:
+    # challenge_progress_id = db.Column(db.Integer, db.ForeignKey('challenge_progress.id'))
     difficulty = db.Column(db.String(10))
     total_points = db.Column(db.Integer, default=0)
     completed = db.Column(db.Boolean, default=False, index=True)
@@ -161,6 +162,14 @@ class GameSession(db.Model):
     completed_at = db.Column(DateTime, nullable=True)
     attempts = db.relationship('CategoryAttempt', backref='session', lazy=True)
     
+    # Add this relationship instead:
+    challenge_progress = db.relationship('ChallengeProgress', 
+                                       primaryjoin="or_("
+                                           "GameSession.id==ChallengeProgress.easy_session_id, "
+                                           "GameSession.id==ChallengeProgress.medium_session_id, "
+                                           "GameSession.id==ChallengeProgress.hard_session_id)",
+                                       backref='sessions')
+
     __table_args__ = (
         db.Index('idx_game_user', game_id, user_id),
     )
