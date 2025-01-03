@@ -23,6 +23,11 @@
                             <input type="text" class="form-control prompt-input" id="name" name="name" required
                                 placeholder="e.g., Classic Movies, World History, Pop Music...">
                         </div>
+                        <div class="mb-4">
+                            <label for="description" class="form-label fw-medium">Description (Optional)</label>
+                            <textarea class="form-control prompt-input" id="description" name="description" rows="3"
+                                placeholder="e.g., Focus on Hollywood films from 1920-1960, including silent era, golden age..."></textarea>
+                        </div>
                         <button type="submit" class="btn btn-purple">
                             <i class="fas fa-save me-2"></i>
                             Add Subject
@@ -202,6 +207,7 @@
                             <thead class="table-light">
                                 <tr>
                                     <th class="border-0">Subject</th>
+                                    <th class="border-0">Description</th>
                                     <th class="border-0">Challenges</th>
                                     <th class="border-0">Actions</th>
                                 </tr>
@@ -210,10 +216,10 @@
                                 {% for subject in subjects %}
                                 <tr>
                                     <td>{{ subject.name }}</td>
+                                    <td>{{ subject.description or '-' }}</td>
                                     <td>{{ subject.challenges|length }}</td>
                                     <td>
-                                        <button class="btn btn-sm btn-outline-danger delete-subject"
-                                            data-subject-id="{{ subject.id }}">
+                                        <button class="btn btn-sm btn-outline-danger delete-subject" data-subject-id="{{ subject.id }}">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </td>

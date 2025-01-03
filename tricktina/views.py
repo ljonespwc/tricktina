@@ -450,13 +450,14 @@ def add_subject():
         return redirect(url_for('main.admin_dashboard'))
     
     name = request.form.get('name')
+    description = request.form.get('description')
     
     if not name:
         flash('Subject name is required', 'error')
         return redirect(url_for('main.admin_dashboard'))
     
     try:
-        subject = Subject(name=name)
+        subject = Subject(name=name, description=description)
         db.session.add(subject)
         db.session.commit()
         
@@ -787,6 +788,7 @@ def create_challenge():
             # Create categories for this game
             categories = generate_categories(
                 subject=challenge.subject.name,
+                subject_description=challenge.subject.description,
                 difficulty=difficulty,
                 count=5,
                 previous_questions=previous_questions
@@ -817,6 +819,23 @@ def create_challenge():
         
     except Exception as e:
         db.session.rollback()
+        
+        # Detailed error logging
+        import traceback
+        print("\n=== Challenge Creation Error ===")
+        print(f"Error Type: {type(e).__name__}")
+        print(f"Error Message: {str(e)}")
+        print("\nFull Traceback:")
+        print(traceback.format_exc())
+        
+        # If there's category data available, print it
+        if 'categories' in locals():
+            print("\nLast Generated Categories:")
+            import json
+            print(json.dumps(categories, indent=2))
+        
+        print("===============================\n")
+        
         flash(f'Error creating challenge: {str(e)}', 'error')
     
     return redirect(url_for('main.admin_dashboard'))
@@ -876,6 +895,7 @@ def regenerate_challenge_game(challenge_id):
         # Generate new categories
         new_categories = generate_categories(
             subject=challenge.subject.name,
+            subject_description=challenge.subject.description,
             difficulty=difficulty,
             count=5,
             previous_questions=previous_questions  # Pass existing questions

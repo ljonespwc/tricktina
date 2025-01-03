@@ -87,6 +87,7 @@ class Subject(db.Model):
     __tablename__ = 'subjects'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.String(500), nullable=True)
     created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
     games = db.relationship('Game', backref='subject', lazy=True)
     challenges = db.relationship('Challenge', backref='subject', lazy=True)

@@ -38,7 +38,7 @@ def get_system_prompt() -> str:
     
     Remember: Your goal is to challenge players while keeping the game fun and engaging through your unique personality."""
 
-def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5, previous_questions=None) -> list[dict]:
+def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5, previous_questions=None, subject_description: str = None) -> list[dict]:
     """
     Modified to ensure consistent difficulty progression and appropriate challenge levels
     with prevention of duplicate questions across difficulty levels
@@ -106,9 +106,14 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
         2. Use the same answer as any previous question
         3. Cover the same specific event/person/item
         """.format("\n".join(f"- {q}" for q in previous_questions) if previous_questions else "None yet")
+        
+        # Modify the prompt to include description if provided
+        subject_context = f'"{subject}"'
+        if subject_description:
+            subject_context += f' ({subject_description})'
 
         # Add to the existing prompt
-        prompt = f"""Generate {count} unique {difficulty.upper()} difficulty categories for "{subject}".
+        prompt = f"""Generate {count} unique {difficulty.upper()} difficulty categories for "{subject_context}".
 
         {difficulty_guidelines[difficulty]}
 
