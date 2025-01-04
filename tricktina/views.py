@@ -782,39 +782,6 @@ def track_shared_game_played(game_id):
             'error': str(e)
         }), 500
 
-# @bp.route('/leaderboard')
-# def global_leaderboard():
-#     """Get global or team leaderboard"""
-#     filter_type = request.args.get('filter', 'global')
-    
-#     base_query = db.session.query(
-#         User,
-#         db.func.sum(GameSession.total_points).label('points')
-#     ).join(
-#         GameSession
-#     )
-
-#     # Add team filtering if requested
-#     if filter_type == 'team' and current_user.is_authenticated:
-#         team_members = current_user.get_team_network()
-#         team_members.append(current_user.id)
-#         base_query = base_query.filter(User.id.in_(team_members))
-
-#     leaderboard = base_query.group_by(
-#         User.id
-#     ).order_by(
-#         db.func.sum(GameSession.total_points).desc()
-#     ).limit(20).all()
-    
-#     leaderboard_data = [{
-#         'name': player.name,
-#         'profile_pic': player.profile_pic,
-#         'points': int(points or 0),  # Convert Decimal to int
-#         'rank': idx + 1
-#     } for idx, (player, points) in enumerate(leaderboard)]
-    
-#     return jsonify(leaderboard_data)
-
 @bp.route('/leaderboard')
 def global_leaderboard():
     """Get global or team leaderboard"""
@@ -825,6 +792,9 @@ def global_leaderboard():
         db.func.sum(GameSession.total_points).label('points')
     ).join(
         GameSession
+    ).group_by(
+        User.id, User.name, User.email, User.profile_pic, 
+        User.last_login, User.role, User.auth_type, User.referral_code
     )
 
     # Add team filtering if requested

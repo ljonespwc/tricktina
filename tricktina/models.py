@@ -272,9 +272,9 @@ class ChallengeProgress(db.Model):
     })
     
     # Track scores and progress through existing GameSessions
-    easy_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id'), nullable=True)
-    medium_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id'), nullable=True)
-    hard_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id'), nullable=True)
+    easy_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id', ondelete='SET NULL'), nullable=True)
+    medium_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id', ondelete='SET NULL'), nullable=True)
+    hard_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id', ondelete='SET NULL'), nullable=True)
     
     # Relationships to GameSessions
     easy_session = db.relationship(
@@ -317,9 +317,9 @@ class ChallengeProgress(db.Model):
         """Calculate total score across all difficulties"""
         scores = []
         if self.easy_session:
-            scores.append(self.easy_session.total_points)
+            scores.append(self.easy_session.total_points or 0)
         if self.medium_session:
-            scores.append(self.medium_session.total_points)
+            scores.append(self.medium_session.total_points or 0)
         if self.hard_session:
-            scores.append(self.hard_session.total_points)
+            scores.append(self.hard_session.total_points or 0)
         return sum(scores)
