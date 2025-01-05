@@ -29,6 +29,10 @@
                     <span class="badge bg-purple">
                         <i class="fas fa-star me-1"></i>Challenge Total: {{ challenge_progress.total_score }} points
                     </span>
+                    <span class="text-white-50">•</span>
+                    <span class="badge bg-secondary">
+                        <i class="fas fa-clock me-1"></i>Time: <span id="gameTimer">0:00</span>
+                    </span>
                     <a href="{{ url_for('main.view_challenge_summary', progress_id=challenge_progress.id) }}"
                         class="btn btn-sm btn-outline-light">
                         <i class="fas fa-chart-bar me-1"></i>View Progress
@@ -65,6 +69,30 @@
     <div class="row g-4">
         <!-- Main Game Area -->
         <div class="col-lg-8">
+            <!-- Potential Bonuses Card -->
+            <div class="potential-bonuses mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="mb-2">Potential Bonuses:</h6>
+                        <div class="d-flex flex-column gap-2">
+                            <div class="bonus-item" id="perfectScoreIndicator">
+                                <i class="fas fa-star me-2"></i>Perfect Score: +100 points
+                                <small class="text-muted">Complete all categories correctly</small>
+                            </div>
+                            <div class="bonus-item" id="speedBonusIndicator">
+                                <i class="fas fa-bolt me-2"></i>Speed Bonus: Up to +150 points
+                                <small class="text-muted" id="speedBonusTarget"></small>
+                            </div>
+                            {% if not challenge_progress.hints_used.get(game.difficulty) %}
+                            <div class="bonus-item" id="noHintsIndicator">
+                                <i class="fas fa-lightbulb me-2"></i>No Hints: Contributing to +250 points
+                                <small class="text-muted">Complete entire challenge without hints</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
             <!-- Categories Grid -->
             <div class="categories-grid mb-4">
                 {% for category in game.categories %}

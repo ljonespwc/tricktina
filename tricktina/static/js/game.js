@@ -17,6 +17,72 @@ class GameManager {
             'hard': 30
         };
         this.initializeHintSystem();
+
+        // Timer related properties
+        this.gameTimer = null;
+        this.startTime = null;
+        this.timerDisplay = document.getElementById('gameTimer');
+        this.isTimerRunning = false;
+        this.initializeTimer();
+
+        // Initialize bonus display elements
+        this.initializeBonusElements();
+    }
+
+    initializeTimer() {
+        // Check for existing timestamp
+        const session = document.querySelector('.container').dataset.sessionId;
+        if (session) {
+            fetch(`/game/session/${session}/timing`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.first_attempt_at) {
+                        this.startTime = new Date(data.first_attempt_at).getTime();
+                        this.startTimer();
+                    }
+                });
+        }
+    }
+
+    initializeBonusElements() {
+        // Add timer to header stats
+        const statsContainer = document.querySelector('.header-gradient .d-flex:last-child');
+        if (statsContainer) {
+            const timerHtml = `
+                <span class="badge bg-secondary">
+                    <i class="fas fa-clock me-1"></i>Time: <span id="gameTimer">0:00</span>
+                </span>
+            `;
+            statsContainer.insertAdjacentHTML('beforeend', timerHtml);
+            this.timerDisplay = document.getElementById('gameTimer');
+        }
+    }
+
+    startTimer() {
+        if (!this.isTimerRunning) {
+            this.startTime = Date.now();
+            this.isTimerRunning = true;
+            this.gameTimer = setInterval(() => this.updateTimer(), 1000);
+        }
+    }
+
+    updateTimer() {
+        if (!this.startTime) return;
+        
+        const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+        
+        if (this.timerDisplay) {
+            this.timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+    }
+
+    stopTimer() {
+        if (this.gameTimer) {
+            clearInterval(this.gameTimer);
+            this.isTimerRunning = false;
+        }
     }
 
     initializeElements() {
@@ -117,6 +183,13 @@ class GameManager {
 
         // Add hint system events
         this.initializeHintSystem();
+
+        window.addEventListener('beforeunload', () => {
+            if (this.isTimerRunning) {
+                // Could save current state here if needed
+                this.stopTimer();
+            }
+        });
     }
 
     initializeTooltips() {
@@ -534,6 +607,10 @@ class GameManager {
     }
 
     async handleAnswerSelect(selectedAnswer) {
+        if (this.attemptCount === 0) {
+            this.startTimer(); // Start timer on first attempt
+        }
+
         if (this.attemptCount >= this.maxAttempts || this.isSubmitting) {
             return;
         }
@@ -887,6 +964,8 @@ class GameManager {
     }
 
     async handleGameCompletion(data) {
+        this.stopTimer();
+
         try {
             // First mark the game session as complete and get server data
             const gameCompleteResponse = await fetch(`/game/${this.gameId}/complete`, {
@@ -917,7 +996,7 @@ class GameManager {
 
             // Check for advancement eligibility (4/5 correct needed)
             const canAdvance = completedCategories >= 4;
-            
+
             // Different completion messages based on performance
             let modalTitle, modalMessage;
             if (difficulty === 'hard') {
@@ -932,6 +1011,61 @@ class GameManager {
             document.getElementById('gameCompleteTitle').textContent = modalTitle;
             document.getElementById('gameCompleteMessage').textContent = modalMessage;
             document.getElementById('finalScore').textContent = data.total_points;
+
+            // Update completion modal content
+            const modalBody = document.querySelector('#gameCompleteModal .modal-body');
+            if (modalBody) {
+                const scoreElement = modalBody.querySelector('#finalScore');
+                // Define bonusData from gameCompleteData
+                const bonusData = gameCompleteData.bonus_data || {};
+                
+                if (scoreElement) {
+                    const baseScore = data.total_points;
+                    const totalBonus = bonusData.total_bonus_points || 0;
+                    const grandTotal = baseScore + totalBonus;  // Calculate actual total
+                    scoreElement.innerHTML = `
+                        <div class="score-breakdown">
+                            <div>Base Score: ${baseScore}</div>
+                            <div class="text-success">Bonus Points: +${totalBonus}</div>
+                            <div class="grand-total">Total: ${grandTotal}</div>
+                        </div>
+                    `;
+                }
+                
+                // Add bonus breakdown after score
+                const existingBonus = modalBody.querySelector('.bonus-breakdown');
+                if (existingBonus) {
+                    existingBonus.remove();
+                }
+
+                // Updated bonus HTML to remove stray "points" text
+                const bonusHtml = `
+                    <div class="bonus-breakdown mt-4">
+                        <h5 class="text-center mb-3">Bonus Points Earned</h5>
+                        <div class="bonus-items">
+                            ${bonusData.perfect_score_bonus ? `
+                                <div class="bonus-item text-success">
+                                    <i class="fas fa-star me-2"></i>
+                                    Perfect Score Bonus: +${bonusData.perfect_score_bonus} points
+                                </div>
+                            ` : ''}
+                            ${bonusData.speed_bonus ? `
+                                <div class="bonus-item text-info">
+                                    <i class="fas fa-bolt me-2"></i>
+                                    Speed Bonus: +${bonusData.speed_bonus} points
+                                </div>
+                            ` : ''}
+                        </div>
+                        ${bonusData.total_bonus_points ? `
+                            <div class="total-bonus text-center mt-3">
+                                <strong>Total Bonus: +${bonusData.total_bonus_points} points</strong>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                
+                scoreElement.insertAdjacentHTML('afterend', bonusHtml);
+            }
 
             // Mark current difficulty as completed using server-provided values
             await this.completeCurrentDifficulty(data.total_points, completedCategories, progressId, difficulty);

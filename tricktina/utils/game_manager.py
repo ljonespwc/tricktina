@@ -248,6 +248,10 @@ class GameManager:
             if not session:
                 return {'success': False, 'error': 'No active session found'}
 
+            # ADDED: Set first attempt timestamp if this is the first attempt for the session
+            if not session.first_attempt_at and not CategoryAttempt.query.filter_by(session_id=session.id).first():
+                session.first_attempt_at = datetime.utcnow()
+
             # Check if category is already completed
             existing_correct = CategoryAttempt.query.filter_by(
                 session_id=session.id,
@@ -256,6 +260,13 @@ class GameManager:
             ).first()
             if existing_correct:
                 return {'success': False, 'error': 'Category already completed'}
+            
+            # If this is the last category, calculate and award bonuses
+            completed_categories = self.get_completed_categories(session.id)
+            defeated_categories = self.get_defeated_categories(session.id)
+            
+            # if len(completed_categories) + len(defeated_categories) == 5:
+            #     self.calculate_and_award_bonuses(session)
 
             # Get difficulty configuration
             difficulty_config = {
@@ -331,6 +342,16 @@ class GameManager:
                 'point_deduction': difficulty_config['deduction'],
                 'multiplier': difficulty_config['multiplier'],
                 'correct_answer': category.answer if attempt_number >= 3 and not is_correct else None,
+                'bonus_data': {
+                    'perfect_score_bonus': session.perfect_score_bonus,
+                    'speed_bonus': session.speed_bonus,
+                    'total_bonus_points': session.total_bonus_points
+                },
+                # ADDED: Timing data
+                'timing_data': {
+                    'first_attempt_at': session.first_attempt_at.isoformat() if session.first_attempt_at else None,
+                    'completion_time': (datetime.utcnow() - session.first_attempt_at).total_seconds() if session.first_attempt_at else None
+                },
                 
                 # Challenge-specific data
                 'challenge_data': {
@@ -363,6 +384,101 @@ class GameManager:
             print(f"Error in submit_attempt: {str(e)}")
             db.session.rollback()
             return {'success': False, 'error': str(e)}
+
+    def calculate_and_award_bonuses(self, session: GameSession) -> None:
+        """Calculate and award all applicable bonuses for a completed game"""
+        try:
+            print(f"\nDEBUG - Before bonus calculation:")
+            print(f"Current total_points: {session.total_points}")
+            print(f"Current total_bonus_points: {session.total_bonus_points}")
+            print(f"Current perfect_score_bonus: {session.perfect_score_bonus}")
+            print(f"Current speed_bonus: {session.speed_bonus}")
+            
+            # Mark completion time
+            session.completed_at = datetime.utcnow()
+            
+            # 1. Perfect Score Bonus (100 points)
+            correct_categories = self.get_completed_categories(session.id)
+            if len(correct_categories) == 5:  # All categories correct
+                session.perfect_score_bonus = 100
+                    
+            # 2. Speed Bonus (up to 150 points)
+            session.speed_bonus = session.calculate_speed_bonus()
+            
+            # Calculate total bonus points
+            session.total_bonus_points = (session.perfect_score_bonus + 
+                                        session.speed_bonus)
+            
+            print(f"\nDEBUG - After bonus calculation, before adding to total:")
+            print(f"New perfect_score_bonus: {session.perfect_score_bonus}")
+            print(f"New speed_bonus: {session.speed_bonus}")
+            print(f"New total_bonus_points: {session.total_bonus_points}")
+            print(f"Current total_points before adding bonus: {session.total_points}")
+            
+            # Add bonus points to total
+            session.total_points += session.total_bonus_points
+            
+            print(f"\nDEBUG - After adding bonus:")
+            print(f"Final total_points: {session.total_points}")
+            
+            # If this completes the challenge, check for no-hints bonus
+            progress = ChallengeProgress.query.get(session.challenge_progress_id)
+            if progress and progress.current_difficulty == 'hard':
+                self.check_and_award_no_hints_bonus(progress)
+            
+            db.session.commit()
+            
+        except Exception as e:
+            db.session.rollback()
+            raise
+
+    def check_and_award_no_hints_bonus(self, progress: ChallengeProgress) -> None:
+        """Check and award the no-hints bonus if applicable"""
+        # Check if any hints were used across all difficulties
+        hints_used = any(used for used in progress.hints_used.values())
+        
+        if not hints_used:
+            progress.no_hints_bonus = 250  # No hints bonus
+            db.session.commit()
+
+    def get_session_stats(self, session_id: int) -> Dict:
+        """Get detailed stats for a game session including bonuses"""
+        session = GameSession.query.get(session_id)
+        if not session:
+            return None
+
+        return {
+            'base_points': session.total_points - session.total_bonus_points,
+            'perfect_score_bonus': session.perfect_score_bonus,
+            'speed_bonus': session.speed_bonus,
+            'total_bonus_points': session.total_bonus_points,
+            'total_points': session.total_points,
+            'completion_time': session.completion_time,
+            'completed_categories': len(self.get_completed_categories(session_id)),
+            'difficulty': session.difficulty
+        }
+
+    def get_challenge_stats(self, progress_id: int) -> Dict:
+        """Get comprehensive challenge stats including all bonuses"""
+        progress = ChallengeProgress.query.get(progress_id)
+        if not progress:
+            return None
+
+        stats = {
+            'total_score': progress.total_score,
+            'no_hints_bonus': progress.no_hints_bonus,
+            'total_bonus_points': progress.total_bonus_points,
+            'grand_total': progress.grand_total_points,
+            'difficulties': {}
+        }
+
+        # Add stats for each difficulty level
+        for difficulty in ['easy', 'medium', 'hard']:
+            session = getattr(progress, f'{difficulty}_session')
+            if session:
+                stats['difficulties'][difficulty] = self.get_session_stats(session.id)
+
+        return stats
 
     def get_completed_categories(self, session_id: int) -> List[int]:
         """Get list of completed category IDs for a session"""
@@ -401,50 +517,14 @@ class GameManager:
             if not Game.query.filter_by(share_code=code).first():
                 return code
 
-    # def get_challenge_leaderboard(self, challenge_id: int, filter_type: str = 'global', user_id: str = None, limit: int = 10) -> List[tuple]:
-    #     """Get challenge-wide leaderboard with optional team filtering"""
-    #     try:
-    #         base_query = db.session.query(
-    #             User,
-    #             db.func.sum(GameSession.total_points).label('total_points')
-    #         ).join(
-    #             ChallengeProgress,
-    #             ChallengeProgress.user_id == User.id
-    #         ).join(
-    #             GameSession,
-    #             db.or_(
-    #                 GameSession.id == ChallengeProgress.easy_session_id,
-    #                 GameSession.id == ChallengeProgress.medium_session_id,
-    #                 GameSession.id == ChallengeProgress.hard_session_id
-    #             )
-    #         ).filter(
-    #             ChallengeProgress.challenge_id == challenge_id
-    #         )
-
-    #         # Add team filtering if requested
-    #         if filter_type == 'team' and user_id:
-    #             user = User.query.get(user_id)
-    #             if user:
-    #                 team_members = user.get_team_network()
-    #                 team_members.append(user_id)
-    #                 base_query = base_query.filter(User.id.in_(team_members))
-
-    #         return base_query.group_by(
-    #             User.id
-    #         ).order_by(
-    #             db.desc('total_points')
-    #         ).limit(limit).all()
-
-    #     except Exception as e:
-    #         print(f"Error getting challenge leaderboard: {str(e)}")
-    #         return []
-
     def get_challenge_leaderboard(self, challenge_id: int, filter_type: str = 'global', user_id: str = None, limit: int = 10) -> List[tuple]:
         """Get challenge-wide leaderboard with optional team filtering"""
         try:
             base_query = db.session.query(
                 User,
-                db.func.sum(GameSession.total_points).label('total_points')
+                (db.func.sum(GameSession.total_points) + 
+                db.func.max(ChallengeProgress.no_hints_bonus)  # Using max since it's a single value per challenge
+                ).label('total_points')
             ).join(
                 ChallengeProgress,
                 ChallengeProgress.user_id == User.id

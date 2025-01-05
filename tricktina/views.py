@@ -169,11 +169,27 @@ def continue_challenge(progress_id):
         print("[DEBUG] All games found for this user:")
         for game in user_games:
             print(f"  - Game ID: {game.id}, Original ID: {game.original_game_id}")
-            
+
+        # ORIGINAL CODE THAT WAS OCCASIONALLY PROBLEMATIC - LANCE:
+        # user_game = Game.query.filter_by(
+        #     creator_id=current_user.id,
+        #     original_game_id=challenge_game.game_id
+        # ).first_or_404()
+        # print(f"[DEBUG] Found user's game instance: {user_game.id}")
+
+        # Revert to original query with slight modification
         user_game = Game.query.filter_by(
             creator_id=current_user.id,
             original_game_id=challenge_game.game_id
-        ).first_or_404()
+        ).first()
+
+        if not user_game:
+            # If not found, try finding by template's original game ID
+            user_game = Game.query.filter_by(
+                creator_id=current_user.id,
+                original_game_id=template_game.original_game_id
+            ).first_or_404()
+
         print(f"[DEBUG] Found user's game instance: {user_game.id}")
         
         # Before redirect, let's verify the game exists
@@ -421,10 +437,24 @@ def make_attempt():
             attempt_number=attempt_number
         )
         
-        # Add completed categories info if correct
-        if result['success'] and result['is_correct']:
-            result['completed_categories'] = game_manager.get_completed_categories(result['session_id'])
-            result['game_completed'] = len(result['completed_categories']) == 5
+        # If this was the final category, calculate bonuses and include timing data
+        if result.get('game_completed'):
+            session = GameSession.query.get(result['session_id'])
+            game_manager.calculate_and_award_bonuses(session)
+            
+            # Refresh bonus data after calculation
+            result['bonus_data'] = {
+                'perfect_score_bonus': session.perfect_score_bonus,
+                'speed_bonus': session.speed_bonus,
+                'total_bonus_points': session.total_bonus_points
+            }
+            
+            # Add timing data if available
+            if session and session.first_attempt_at:
+                result['timing_data'] = {
+                    'first_attempt': session.first_attempt_at.isoformat(),
+                    'completion_time': (datetime.utcnow() - session.first_attempt_at).total_seconds()
+                }
             
         return jsonify(result)
         
@@ -668,6 +698,8 @@ def complete_game(game_id):
         ).order_by(GameSession.started_at.desc()).first_or_404()
         
         if not session.completed:
+            # Calculate and award bonuses before marking complete
+            # game_manager.calculate_and_award_bonuses(session) LANCE
             session.completed = True
             session.completed_at = datetime.utcnow()
             db.session.commit()
@@ -676,6 +708,11 @@ def complete_game(game_id):
             'success': True,
             'progressId': session.challenge_progress_id,
             'difficulty': session.difficulty,
+            'bonus_data': {
+                'perfect_score_bonus': session.perfect_score_bonus,
+                'speed_bonus': session.speed_bonus,
+                'total_bonus_points': session.total_bonus_points
+            },
             'message': 'Game completed successfully!'
         })
         
@@ -789,14 +826,22 @@ def global_leaderboard():
     
     base_query = db.session.query(
         User,
-        db.func.sum(GameSession.total_points).label('points')
+        (db.func.sum(GameSession.total_points) + 
+        db.func.coalesce(
+            db.session.query(db.func.sum(ChallengeProgress.no_hints_bonus))
+            .filter(
+                ChallengeProgress.user_id == User.id,
+                ChallengeProgress.completed == True
+            ).scalar_subquery(),
+            0
+        )
+        ).label('points')
     ).join(
         GameSession
     ).group_by(
         User.id, User.name, User.email, User.profile_pic, 
         User.last_login, User.role, User.auth_type, User.referral_code
     )
-
     # Add team filtering if requested
     if filter_type == 'team' and current_user.is_authenticated:
         team_members = current_user.get_team_network()
@@ -1309,6 +1354,9 @@ def complete_difficulty(progress_id):
             user_id=current_user.id
         ).order_by(GameSession.started_at.desc()).first_or_404()
 
+        # Calculate and award bonuses
+        # game_manager.calculate_and_award_bonuses(session) LANCE
+
         # Mark session as completed
         session.completed = True
         session.completed_at = datetime.utcnow()
@@ -1316,21 +1364,21 @@ def complete_difficulty(progress_id):
         # Update progress with session ID and scores
         if difficulty == 'easy':
             progress.easy_session_id = session.id
-            progress.easy_score = points
+            progress.easy_score = points + session.total_bonus_points  # Include bonuses
             progress.easy_correct = correct_count
             if correct_count < 4:
                 progress.completed = True
                 progress.completed_at = datetime.utcnow()
         elif difficulty == 'medium':
             progress.medium_session_id = session.id
-            progress.medium_score = points
+            progress.medium_score = points + session.total_bonus_points  # Include bonuses
             progress.medium_correct = correct_count
             if correct_count < 4:
                 progress.completed = True
                 progress.completed_at = datetime.utcnow()
         elif difficulty == 'hard':
             progress.hard_session_id = session.id
-            progress.hard_score = points
+            progress.hard_score = points + session.total_bonus_points  # Include bonuses
             progress.hard_correct = correct_count
             progress.completed = True
             progress.completed_at = datetime.utcnow()
@@ -1340,6 +1388,12 @@ def complete_difficulty(progress_id):
         return jsonify({
             'success': True,
             'total_score': progress.total_score,
+            'bonus_data': {
+                'perfect_score_bonus': session.perfect_score_bonus,
+                'speed_bonus': session.speed_bonus,
+                'total_bonus_points': session.total_bonus_points,
+                'no_hints_bonus': progress.no_hints_bonus if progress.completed else 0
+            },
             'correct_count': correct_count,
             'challenge_completed': progress.completed
         })
@@ -1509,3 +1563,12 @@ def get_player_progress(challenge_id, player_id):
             'success': False,
             'error': str(e)
         }), 404
+        
+@bp.route('/game/session/<int:session_id>/timing')
+@login_required
+def get_session_timing(session_id):
+    session = GameSession.query.get_or_404(session_id)
+    return jsonify({
+        'first_attempt_at': session.first_attempt_at.isoformat() if session.first_attempt_at else None,
+        'completion_time': session.completion_time
+    })

@@ -96,6 +96,38 @@
             display: none;
         }
 
+        /* Bonus and Score Display Styles */
+        .bonus-breakdown {
+            background: rgba(0,0,0,0.05);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .bonus-item {
+            margin: 8px 0;
+            padding: 8px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.7);
+        }
+
+        .score-breakdown {
+            font-size: 1.2em;
+            line-height: 1.6;
+        }
+
+        .score-breakdown .grand-total {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+
+        #gameTimer {
+            font-family: monospace;
+            font-weight: bold;
+        }
+
         /* Success message styling */
         #my-form-status.success {
             color: var(--success);
@@ -779,15 +811,15 @@
                             </ul>
                         </section>
 
-                        <!-- Coming Soon -->
+                        <!-- Bonuses -->
                         <section class="bg-light p-3 rounded">
                             <h4 class="h5 text-purple mb-3">
-                                Coming Soon!
+                                Points Bonuses
                             </h4>
                             <ul class="list-unstyled mb-0">
                                 <li class="mb-2">
                                     <i class="fas fa-award text-success me-2"></i>
-                                    Perfect score, speed run, and no-hints bonuses
+                                    Perfect score per difficulty, quick times, and no-hints bonuses
                                 </li>
                             </ul>
                         </section>

@@ -39,6 +39,39 @@
     <div class="row g-4">
         <!-- Progress Summary -->
         <div class="col-lg-8">
+            <!-- Bonus Summary -->
+            <div class="bonus-summary card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Bonus Points</h5>
+                    {% for difficulty in ['easy', 'medium', 'hard'] %}
+                    {% set session = progress.get_session(difficulty) %}
+                    {% if session %}
+                    <div class="difficulty-bonus mb-3">
+                        <h6>{{ difficulty|title }} Mode Bonuses:</h6>
+                        <div class="ps-3">
+                            {% if session.perfect_score_bonus %}
+                            <div class="text-success">
+                                <i class="fas fa-star me-2"></i>Perfect Score: +{{ session.perfect_score_bonus }}
+                            </div>
+                            {% endif %}
+                            {% if session.speed_bonus %}
+                            <div class="text-info">
+                                <i class="fas fa-bolt me-2"></i>Speed Bonus: +{{ session.speed_bonus }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    {% if progress.no_hints_bonus %}
+                    <div class="challenge-bonus">
+                        <div class="text-purple">
+                            <i class="fas fa-lightbulb me-2"></i>No Hints Bonus: +{{ progress.no_hints_bonus }}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
             <!-- Difficulty Progression -->
             <div class="card mb-4">
                 <div class="card-body">

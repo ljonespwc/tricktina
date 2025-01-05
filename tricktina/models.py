@@ -3,6 +3,7 @@ from flask_login import UserMixin
 from sqlalchemy import DateTime
 import datetime
 import secrets
+from typing import Optional
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -172,6 +173,44 @@ class GameSession(db.Model):
     completed_at = db.Column(DateTime, nullable=True)
     attempts = db.relationship('CategoryAttempt', backref='session', lazy=True)
 
+    # New timing fields
+    first_attempt_at = db.Column(DateTime, nullable=True)  # When first answer was submitted
+    
+    # New bonus fields
+    perfect_score_bonus = db.Column(db.Integer, default=0)
+    speed_bonus = db.Column(db.Integer, default=0)
+    total_bonus_points = db.Column(db.Integer, default=0)
+
+    # Add completion time calculation property
+    @property
+    def completion_time(self):
+        """Calculate total completion time in seconds"""
+        if self.first_attempt_at and self.completed_at:
+            return (self.completed_at - self.first_attempt_at).total_seconds()
+        return None
+    
+    # Add helper method for speed bonus calculation
+    def calculate_speed_bonus(self):
+        """Calculate speed bonus based on difficulty and completion time"""
+        if not self.completion_time:
+            return 0
+            
+        time_thresholds = {
+            'easy': {'max': 30, 'partial': 60},    # 30 secs / 1 min
+            'medium': {'max': 60, 'partial': 120},  # 1 mins / 2 mins
+            'hard': {'max': 120, 'partial': 180}     # 2 mins / 3 mins
+        }
+        
+        thresholds = time_thresholds.get(self.difficulty, {'max': 300, 'partial': 480})
+        
+        if self.completion_time <= thresholds['max']:
+            return 150  # Max bonus
+        elif self.completion_time <= thresholds['partial']:
+            # Proportional bonus between max and partial time
+            ratio = (thresholds['partial'] - self.completion_time) / (thresholds['partial'] - thresholds['max'])
+            return int(150 * ratio)
+        return 0
+
     __table_args__ = (
         db.Index('idx_game_user', game_id, user_id),
     )
@@ -270,6 +309,8 @@ class ChallengeProgress(db.Model):
         'medium': False,
         'hard': False
     })
+    # New bonus field
+    no_hints_bonus = db.Column(db.Integer, default=0)
     
     # Track scores and progress through existing GameSessions
     easy_session_id = db.Column(db.Integer, db.ForeignKey('game_sessions.id', ondelete='SET NULL'), nullable=True)
@@ -295,6 +336,16 @@ class ChallengeProgress(db.Model):
     
     user = db.relationship('User', backref='challenge_progress', lazy=True)
 
+    def get_session(self, difficulty: str) -> Optional[GameSession]:
+        """Get game session for a specific difficulty level"""
+        if difficulty == 'easy':
+            return self.easy_session
+        elif difficulty == 'medium':
+            return self.medium_session
+        elif difficulty == 'hard':
+            return self.hard_session
+        return None
+    
     @property
     def can_advance(self):
         """Check if player can advance to next difficulty"""
@@ -322,4 +373,22 @@ class ChallengeProgress(db.Model):
             scores.append(self.medium_session.total_points or 0)
         if self.hard_session:
             scores.append(self.hard_session.total_points or 0)
-        return sum(scores)
+        # Add no-hints bonus to total
+        return sum(scores) + (self.no_hints_bonus or 0)
+
+    @property
+    def total_bonus_points(self):
+        """Calculate total bonus points across all difficulties plus no-hints bonus"""
+        bonus = self.no_hints_bonus
+        if self.easy_session:
+            bonus += self.easy_session.total_bonus_points
+        if self.medium_session:
+            bonus += self.medium_session.total_bonus_points
+        if self.hard_session:
+            bonus += self.hard_session.total_bonus_points
+        return bonus
+    
+    @property
+    def grand_total_points(self):
+        """Calculate total points including all bonuses"""
+        return self.total_score + self.total_bonus_points
