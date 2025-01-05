@@ -42,9 +42,9 @@
                         <small class="text-muted">Share this link to challenge your friends!</small>
                     </div>
                 </div>
-                <a href="{{ url_for('main.view_challenge_summary', progress_id=challenge_progress.id) }}"
-                    class="btn btn-sm btn-outline-light text-center">
-                    <i class="fas fa-chart-bar me-1"></i>View Progress
+                <a href="{{ url_for('main.view_challenge_summary', progress_id=challenge_progress.id) }}" class="btn btn-purple btn-lg"
+                    id="viewProgressButton">
+                    <i class="fas fa-chart-bar me-1"></i><span id="viewProgressText">View Your Results</span>
                 </a>
             </div>
         </div>

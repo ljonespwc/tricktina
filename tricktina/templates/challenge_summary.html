@@ -57,7 +57,7 @@
             <!-- Difficulty Progression -->
             <div class="card mb-4">
                 <div class="card-body">
-                    <h3 class="h4 mb-4">Challenge Progress</h3>
+                    <h3 class="h4 mb-4">Challenge Results</h3>
 
                     {% for difficulty, badge_class in [('easy', 'success'), ('medium', 'warning'), ('hard', 'danger')] %}
                     {% set session = progress.get_session(difficulty) %}
