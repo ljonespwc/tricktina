@@ -50,7 +50,7 @@ class GameManager {
         if (statsContainer) {
             const timerHtml = `
                 <span class="badge bg-secondary">
-                    <i class="fas fa-clock me-1"></i>Time: <span id="gameTimer">0:00</span>
+                    Time: <span id="gameTimer">0:00</span>
                 </span>
             `;
             statsContainer.insertAdjacentHTML('beforeend', timerHtml);
