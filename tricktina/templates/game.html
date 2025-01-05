@@ -70,27 +70,21 @@
         <!-- Main Game Area -->
         <div class="col-lg-8">
             <!-- Potential Bonuses Card -->
-            <div class="potential-bonuses mb-3">
-                <div class="card">
-                    <div class="card-body">
-                        <h6 class="mb-2">Potential Bonuses:</h6>
-                        <div class="d-flex flex-column gap-2">
-                            <div class="bonus-item" id="perfectScoreIndicator">
-                                <i class="fas fa-star me-2"></i>Perfect Score: +100 points
-                                <small class="text-muted">Complete all categories correctly</small>
-                            </div>
-                            <div class="bonus-item" id="speedBonusIndicator">
-                                <i class="fas fa-bolt me-2"></i>Speed Bonus: Up to +150 points
-                                <small class="text-muted" id="speedBonusTarget"></small>
-                            </div>
-                            {% if not challenge_progress.hints_used.get(game.difficulty) %}
-                            <div class="bonus-item" id="noHintsIndicator">
-                                <i class="fas fa-lightbulb me-2"></i>No Hints: Contributing to +250 points
-                                <small class="text-muted">Complete entire challenge without hints</small>
-                            </div>
-                            {% endif %}
-                        </div>
-                    </div>
+            <div class="d-flex align-items-center gap-3 bg-light rounded p-3 mb-3">
+                <small class="text-muted">Available Bonuses:</small>
+                <div class="d-flex gap-2">
+                    <span class="badge bg-success" data-bs-toggle="popover" data-bs-placement="bottom" title="Perfect Score"
+                        data-bs-content="Complete all 5 categories below correctly">
+                        <i class="fas fa-star me-1"></i>+100
+                    </span>
+                    <span class="badge bg-info" data-bs-toggle="popover" data-bs-placement="bottom" title="Speed Bonus"
+                        data-bs-content="Complete under {{ '1 minute' if game.difficulty == 'easy' else '2 minutes' if game.difficulty == 'medium' else '3 minutes' }}">
+                        <i class="fas fa-bolt me-1"></i>+150 or more
+                    </span>
+                    <span class="badge bg-purple" data-bs-toggle="popover" data-bs-placement="bottom" title="No Hints Bonus"
+                        data-bs-content="Complete entire challenge without using hints">
+                        <i class="fas fa-lightbulb me-1"></i>+250
+                    </span>
                 </div>
             </div>
             <!-- Categories Grid -->
@@ -310,6 +304,19 @@
 <script src="{{ url_for('static', filename='js/game.js') }}" type="module"></script>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
+        // Initialize popovers
+        const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'))
+        const popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+            return new bootstrap.Popover(popoverTriggerEl, {
+                trigger: 'focus'  // This makes it close when clicking elsewhere
+            })
+        });
+
+        // Add tabindex to make focus work
+        document.querySelectorAll('[data-bs-toggle="popover"]').forEach(el => {
+            el.setAttribute('tabindex', '0');
+        });
+
         // Find all filter button groups
         document.querySelectorAll('.btn-group').forEach(group => {
             const buttons = group.querySelectorAll('[data-filter]');
