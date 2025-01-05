@@ -1010,61 +1010,40 @@ class GameManager {
             // Update modal content
             document.getElementById('gameCompleteTitle').textContent = modalTitle;
             document.getElementById('gameCompleteMessage').textContent = modalMessage;
-            document.getElementById('finalScore').textContent = data.total_points;
 
             // Update completion modal content
             const modalBody = document.querySelector('#gameCompleteModal .modal-body');
             if (modalBody) {
-                const scoreElement = modalBody.querySelector('#finalScore');
-                // Define bonusData from gameCompleteData
+                const baseScore = data.total_points;
                 const bonusData = gameCompleteData.bonus_data || {};
-                
-                if (scoreElement) {
-                    const baseScore = data.total_points;
-                    const totalBonus = bonusData.total_bonus_points || 0;
-                    const grandTotal = baseScore + totalBonus;  // Calculate actual total
-                    scoreElement.innerHTML = `
-                        <div class="score-breakdown">
-                            <div>Base Score: ${baseScore}</div>
-                            <div class="text-success">Bonus Points: +${totalBonus}</div>
-                            <div class="grand-total">Total: ${grandTotal}</div>
-                        </div>
-                    `;
-                }
-                
-                // Add bonus breakdown after score
-                const existingBonus = modalBody.querySelector('.bonus-breakdown');
-                if (existingBonus) {
-                    existingBonus.remove();
-                }
+                const totalBonus = bonusData.total_bonus_points || 0;
+                const grandTotal = baseScore + totalBonus;
 
-                // Updated bonus HTML to remove stray "points" text
-                const bonusHtml = `
-                    <div class="bonus-breakdown mt-4">
-                        <h5 class="text-center mb-3">Bonus Points Earned</h5>
-                        <div class="bonus-items">
-                            ${bonusData.perfect_score_bonus ? `
-                                <div class="bonus-item text-success">
-                                    <i class="fas fa-star me-2"></i>
-                                    Perfect Score Bonus: +${bonusData.perfect_score_bonus} points
-                                </div>
-                            ` : ''}
-                            ${bonusData.speed_bonus ? `
-                                <div class="bonus-item text-info">
-                                    <i class="fas fa-bolt me-2"></i>
-                                    Speed Bonus: +${bonusData.speed_bonus} points
-                                </div>
-                            ` : ''}
+                // Update base score
+                document.getElementById('baseScore').textContent = baseScore;
+
+                // Update bonus items
+                const bonusItems = document.getElementById('bonusItems');
+                bonusItems.innerHTML = `
+                    ${bonusData.perfect_score_bonus ? `
+                        <div class="text-success">
+                            <i class="fas fa-star me-2"></i>Perfect Score: +${bonusData.perfect_score_bonus}
                         </div>
-                        ${bonusData.total_bonus_points ? `
-                            <div class="total-bonus text-center mt-3">
-                                <strong>Total Bonus: +${bonusData.total_bonus_points} points</strong>
-                            </div>
-                        ` : ''}
-                    </div>
+                    ` : ''}
+                    ${bonusData.speed_bonus ? `
+                        <div class="text-info">
+                            <i class="fas fa-bolt me-2"></i>Speed Bonus: +${bonusData.speed_bonus}
+                        </div>
+                    ` : ''}
+                    ${(bonusData.perfect_score_bonus || bonusData.speed_bonus) ? `
+                        <div class="text-purple mt-2">
+                            Total Bonus: +${totalBonus}
+                        </div>
+                    ` : ''}
                 `;
-                
-                scoreElement.insertAdjacentHTML('afterend', bonusHtml);
+
+                // Update final score
+                document.getElementById('finalScore').textContent = grandTotal;
             }
 
             // Mark current difficulty as completed using server-provided values

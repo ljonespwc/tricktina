@@ -78,8 +78,8 @@
                         <i class="fas fa-star me-1"></i>+100
                     </span>
                     <span class="badge bg-info" data-bs-toggle="popover" data-bs-placement="bottom" title="Speed Bonus"
-                        data-bs-content="Complete under {{ '1 minute' if game.difficulty == 'easy' else '2 minutes' if game.difficulty == 'medium' else '3 minutes' }}">
-                        <i class="fas fa-bolt me-1"></i>+150 or more
+                        data-bs-content="Complete in under {{ '30 seconds for max points' if game.difficulty == 'easy' else '1 minute for max points' if game.difficulty == 'medium' else '2 minutes for max points' }}">
+                        <i class="fas fa-stopwatch me-1"></i>+150
                     </span>
                     <span class="badge bg-purple" data-bs-toggle="popover" data-bs-placement="bottom" title="No Hints Bonus"
                         data-bs-content="Complete entire challenge without using hints">
@@ -283,8 +283,22 @@
             <div class="modal-body text-center py-4">
                 <div class="display-1 mb-3">🏆</div>
                 <h3 class="mb-3" id="gameCompleteTitle">Level Complete!</h3>
-                <p class="lead mb-0" id="gameCompleteMessage"></p>
-                <p class="lead mb-4">Score: <strong id="finalScore"></strong> points</p>
+                <p class="lead mb-4" id="gameCompleteMessage"></p>
+
+                <div class="score-breakdown mb-4">
+                    <div class="mb-3">
+                        <div class="text-muted mb-1">Base Score</div>
+                        <div class="h3" id="baseScore"></div>
+                    </div>
+
+                    <div class="bonus-items mb-3" id="bonusItems"></div>
+
+                    <div class="grand-total">
+                        <div class="text-muted mb-1">Final Score</div>
+                        <div class="h2" id="finalScore"></div>
+                    </div>
+                </div>
+
                 <div id="advancementContainer">
                     <!-- Advancement button will be inserted here by JavaScript -->
                 </div>
