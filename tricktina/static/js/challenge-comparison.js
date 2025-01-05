@@ -52,7 +52,22 @@ class ChallengeComparison {
     }
     
     renderPlayerProgress(progress, showComparison = false) {
+        const noHintsHtml = `
+            <div class="challenge-bonus mb-3">
+                ${progress.no_hints_bonus ? `
+                    <div class="text-purple">
+                        <i class="fas fa-lightbulb me-2"></i>No Hints Bonus: +${progress.no_hints_bonus}
+                    </div>
+                ` : `
+                    <div class="text-muted">
+                        <i class="fas fa-lightbulb me-2"></i>No Hints Bonus: --
+                    </div>
+                `}
+            </div>
+        `;
+
         return `
+            ${noHintsHtml}
             ${this.renderDifficultySection('easy', progress.easy_session, showComparison)}
             ${this.renderDifficultySection('medium', progress.medium_session, showComparison)}
             ${this.renderDifficultySection('hard', progress.hard_session, showComparison)}
@@ -138,6 +153,22 @@ class ChallengeComparison {
             hard: 'danger'
         };
 
+        // Render bonuses if they exist
+        const bonusesHtml = session.bonuses ? `
+            <div class="bonuses mt-2">
+                ${session.bonuses.perfect_score ? `
+                    <div class="text-success">
+                        <i class="fas fa-star me-2"></i>Perfect Score: +${session.bonuses.perfect_score}
+                    </div>
+                ` : ''}
+                ${session.bonuses.speed ? `
+                    <div class="text-info">
+                        <i class="fas fa-bolt me-2"></i>Speed Bonus: +${session.bonuses.speed}
+                    </div>
+                ` : ''}
+            </div>
+        ` : '';
+
         return `
             <div class="difficulty-section mb-4">
                 <div class="d-flex justify-content-between align-items-center">
@@ -151,7 +182,7 @@ class ChallengeComparison {
                         ${session.total_points} points
                     </span>
                 </div>
-                
+                ${bonusesHtml}
                 <div class="categories-list mt-3">
                     ${session.categories.map(cat => this.renderCategory(cat, showComparison)).join('')}
                 </div>

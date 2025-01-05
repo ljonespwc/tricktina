@@ -1542,7 +1542,11 @@ def get_player_progress(challenge_id, player_id):
             return {
                 'total_points': session.total_points,
                 'correct_count': len([c for c in categories.values() if c['is_correct']]),
-                'categories': list(categories.values())
+                'categories': list(categories.values()),
+                'bonuses': {
+                    'perfect_score': session.perfect_score_bonus,
+                    'speed': session.speed_bonus
+                }
             }
 
         return jsonify({
@@ -1550,12 +1554,14 @@ def get_player_progress(challenge_id, player_id):
             'their_progress': {
                 'easy_session': get_session_details(their_progress.easy_session),
                 'medium_session': get_session_details(their_progress.medium_session),
-                'hard_session': get_session_details(their_progress.hard_session)
+                'hard_session': get_session_details(their_progress.hard_session),
+                'no_hints_bonus': their_progress.no_hints_bonus
             },
             'your_progress': {
                 'easy_session': get_session_details(your_progress.easy_session),
                 'medium_session': get_session_details(your_progress.medium_session),
-                'hard_session': get_session_details(your_progress.hard_session)
+                'hard_session': get_session_details(your_progress.hard_session),
+                'no_hints_bonus': your_progress.no_hints_bonus
             }
         })
     except Exception as e:
