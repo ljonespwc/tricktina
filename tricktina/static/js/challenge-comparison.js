@@ -153,21 +153,21 @@ class ChallengeComparison {
             hard: 'danger'
         };
 
-        // Render bonuses if they exist
-        const bonusesHtml = session.bonuses ? `
-            <div class="bonuses mt-2">
-                ${session.bonuses.perfect_score ? `
+        // Always render bonus container with consistent height
+        const bonusesHtml = `
+            <div class="bonuses mt-2" style="min-height: 48px">
+                ${session.bonuses?.perfect_score ? `
                     <div class="text-success">
                         <i class="fas fa-star me-2"></i>Perfect Score: +${session.bonuses.perfect_score}
                     </div>
                 ` : ''}
-                ${session.bonuses.speed ? `
+                ${session.bonuses?.speed ? `
                     <div class="text-info">
                         <i class="fas fa-bolt me-2"></i>Speed Bonus: +${session.bonuses.speed}
                     </div>
                 ` : ''}
             </div>
-        ` : '';
+        `;
 
         return `
             <div class="difficulty-section mb-4">
