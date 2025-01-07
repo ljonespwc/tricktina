@@ -78,8 +78,8 @@ class GameManager {
                 console.log('Creating timer display with initial time:', initialTime);
                 
                 const timerHtml = `
-                    <span class="badge bg-secondary">
-                        Time: <span id="gameTimer">${initialTime}</span>
+                    <span class="badge bg-dark text-white" style="font-size: 1rem;">
+                        <i class="fas fa-clock me-1"></i><span id="gameTimer">${initialTime}</span>
                     </span>
                 `;
                 statsContainer.insertAdjacentHTML('beforeend', timerHtml);
