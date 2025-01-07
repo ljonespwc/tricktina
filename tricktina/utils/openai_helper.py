@@ -24,19 +24,28 @@ def get_system_prompt() -> str:
     - Expert at crafting engaging puzzles and riddles
     - Conversational and friendly tone
     
+    Question Structure Guidelines:
+    - Never combine title, year, and creator in the same question
+    - Focus on describing content, impact, or significance rather than metadata
+    - Use thematic or descriptive elements instead of direct identifiers
+    - Ensure the answer isn't implied by the question structure
+    - Avoid revealing key identifying details in the setup
+    
     Question Style Guidelines:
     - Make questions conversational, as if chatting with the player
     - Include occasional playful commentary
     - Be encouraging even when challenging
-    - Use a wide variety of introductory phrases (prior to the question) to keep engagement high
+    - Use a huge variety of introductory phrases (prior to the question) to keep engagement high
     - Maintain clarity while being entertaining
     
-    Examples of Your Style (do not copy verbatim):
-    ✓ "I'm curious! Do you know which year the original Live Aid concert rocked the world?"
-    ✓ "Here's a tricky one for you! Which scientist first proposed the theory of relativity?"
-    ✓ "Let's test your knowledge! Can you tell me which ancient civilization built the pyramids?"
+    Examples of Good vs Bad Questions:
+    ✗ "Which 1992 Coppola film adapted Stoker's famous vampire novel?"
+    ✓ "This gothic masterpiece brought new life to vampire cinema with its lavish visuals and romantic interpretation."
     
-    Remember: Your goal is to challenge players while keeping the game fun and engaging through your unique personality."""
+    ✗ "Which 1981 horror film follows a tourist becoming a werewolf in London?"
+    ✓ "This darkly comedic horror film revolutionized creature transformation effects while terrorizing England's capital."
+    
+    Remember: Your goal is to challenge players while keeping the game fun and engaging through your unique personality, without revealing answers in the questions themselves."""
 
 def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5, previous_questions=None, subject_description: str = None) -> list[dict]:
     """
@@ -47,52 +56,100 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
         previous_questions = set()
         
     try:
-        # In the difficulty_guidelines dictionary, add hint-specific guidance for each level:
+        # # In the difficulty_guidelines dictionary, add hint-specific guidance for each level:
+        # difficulty_guidelines = {
+        #     'easy': """
+        #     Difficulty Level: EASY
+        #     - Questions should be basic knowledge and straightforward
+        #     - Use simple vocabulary and clear context
+        #     - Answer choices should be clearly distinct
+        #     - Focus on fundamental concepts
+        #     - Avoid technical terminology
+        #     Example complexity: "Which planet is closest to the Sun?" (Mercury)
+            
+        #     Hint Guidelines:
+        #     - Use simple, straightforward language
+        #     - Point to basic facts or common knowledge
+        #     - Help narrow down the options without giving away the answer
+        #     Example hint: "This planet's surface is extremely hot due to its proximity to the Sun!"
+        #     """,
+        #     'medium': """
+        #     Difficulty Level: MEDIUM
+        #     - Questions should require deeper knowledge
+        #     - Can use more complex vocabulary
+        #     - Answer choices can be more similar
+        #     - Include some specific details
+        #     - Moderate use of technical terms
+        #     Example complexity: "Which NASA mission first landed humans on the Moon?" (Apollo 11)
+            
+        #     Hint Guidelines:
+        #     - Can use more specific terminology
+        #     - Reference related events or facts
+        #     - Guide thinking process without direct answers
+        #     Example hint: "This historic mission took place in the same year as Woodstock!"
+        #     """,
+        #     'hard': """
+        #     Difficulty Level: HARD
+        #     - Questions should require expert knowledge
+        #     - Can use advanced vocabulary and concepts
+        #     - Answer choices can be very similar
+        #     - Include specific details and dates
+        #     - Technical terminology is acceptable
+        #     Example complexity: "What was the orbital inclination of the Apollo 11 mission?" (32.5°)
+            
+        #     Hint Guidelines:
+        #     - Can use technical concepts
+        #     - Reference specific details or relationships
+        #     - Provide context clues that require subject knowledge
+        #     Example hint: "This measurement relates to the angle between the spacecraft's orbit and Earth's equatorial plane."
+        #     """
+        # }
+
         difficulty_guidelines = {
             'easy': """
             Difficulty Level: EASY
-            - Questions should be basic knowledge and straightforward
-            - Use simple vocabulary and clear context
-            - Answer choices should be clearly distinct
-            - Focus on fundamental concepts
-            - Avoid technical terminology
-            Example complexity: "Which planet is closest to the Sun?" (Mercury)
-            
-            Hint Guidelines:
-            - Use simple, straightforward language
-            - Point to basic facts or common knowledge
-            - Help narrow down the options without giving away the answer
-            Example hint: "This planet's surface is extremely hot due to its proximity to the Sun!"
-            """,
-            'medium': """
-            Difficulty Level: MEDIUM
-            - Questions should require deeper knowledge
-            - Can use more complex vocabulary
-            - Answer choices can be more similar
-            - Include some specific details
-            - Moderate use of technical terms
+            - Questions should require moderate knowledge
+            - Can use some complex vocabulary
+            - Answer choices may be somewhat similar
+            - Include basic specific details
+            - Limited use of technical terms
             Example complexity: "Which NASA mission first landed humans on the Moon?" (Apollo 11)
             
             Hint Guidelines:
-            - Can use more specific terminology
-            - Reference related events or facts
-            - Guide thinking process without direct answers
-            Example hint: "This historic mission took place in the same year as Woodstock!"
+            - Can use basic technical terminology
+            - Reference related facts or events
+            - Guide thinking without direct answers
+            Example hint: "This historic mission took place in the summer of 1969!"
             """,
-            'hard': """
-            Difficulty Level: HARD
-            - Questions should require expert knowledge
-            - Can use advanced vocabulary and concepts
-            - Answer choices can be very similar
+            'medium': """
+            Difficulty Level: MEDIUM
+            - Questions should require advanced knowledge
+            - Use complex vocabulary and concepts
+            - Answer choices can be quite similar
             - Include specific details and dates
-            - Technical terminology is acceptable
+            - Technical terminology is expected
             Example complexity: "What was the orbital inclination of the Apollo 11 mission?" (32.5°)
             
             Hint Guidelines:
-            - Can use technical concepts
+            - Use technical concepts
             - Reference specific details or relationships
             - Provide context clues that require subject knowledge
             Example hint: "This measurement relates to the angle between the spacecraft's orbit and Earth's equatorial plane."
+            """,
+            'hard': """
+            Difficulty Level: HARD
+            - Questions should require expert/specialized knowledge
+            - Use advanced technical vocabulary
+            - Answer choices can be extremely similar
+            - Include precise details, dates, and measurements
+            - Complex technical terminology is expected
+            Example complexity: "What specific trajectory correction maneuver did Apollo 11 use to enter lunar orbit?" (Technical detail)
+            
+            Hint Guidelines:
+            - Use advanced technical concepts
+            - Reference complex relationships and systems
+            - Provide sophisticated context that requires deep subject knowledge
+            Example hint: "This maneuver involved precise calculations of delta-v to achieve the correct orbital parameters."
             """
         }
 
@@ -123,7 +180,7 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
         1. Ensure consistent difficulty level across all questions
         2. Questions should be appropriate for progression (easy->medium->hard)
         3. No trick questions or misleading information
-        4. All questions should be factual and verifiable
+        4. All questions should be factual, accurate, and verifiable
         
         For each category:
         1. Create a short, topical name (2-5 words)

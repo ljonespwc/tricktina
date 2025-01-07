@@ -444,6 +444,11 @@ class GameManager {
         const isCompleted = card.classList.contains('complete');
         const isDefeated = card.classList.contains('defeated');
 
+        // Initialize hint panel elements
+        this.hintPanel = document.getElementById('hintPanel');
+        this.hintText = document.getElementById('hintText');
+        this.hintsRemainingElement = document.getElementById('hintsRemaining');
+
         // Remove active class and hint buttons from all cards
         document.querySelectorAll('.category-card').forEach(c => {
             c.classList.remove('active');
@@ -456,38 +461,6 @@ class GameManager {
 
         this.currentCategory = card.dataset.categoryId;
         
-        // Only add hint button if category is not completed/defeated
-        if (!isCompleted && !isDefeated) {
-            const cardBody = card.querySelector('.card-body');
-            const headerDiv = cardBody.querySelector('.d-flex .d-flex');  // Note the nested d-flex
-            
-            // Get container data
-            const container = document.querySelector('.container[data-game-id]');
-            const difficulty = container.dataset.difficulty;
-            const hintsUsed = JSON.parse(container.dataset.hintsUsed || '{}');
-            const hintsRemaining = parseInt(container.dataset.hintsRemaining);
-            
-            // Check if hints are still available for this difficulty
-            const hintsAvailable = !hintsUsed[difficulty] && hintsRemaining > 0;
-            
-            // Only show hint button if hints are still available
-            if (hintsAvailable) {
-                const hintButton = document.createElement('button');
-                hintButton.className = 'btn btn-sm btn-outline-secondary hint-button';
-                hintButton.dataset.categoryId = this.currentCategory;
-                hintButton.innerHTML = '<i class="fas fa-lightbulb"></i>';
-                hintButton.setAttribute('title', 'Use hint');
-                
-                // Stop propagation of click event on hint button
-                hintButton.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    this.handleHintRequest(e);
-                });
-                
-                headerDiv.appendChild(hintButton);
-            }
-        }
-        
         // Show game form section
         const gameFormSection = document.querySelector('.game-form-section');
         if (gameFormSection) {
@@ -499,10 +472,50 @@ class GameManager {
             const data = await response.json();
             
             if (data.success) {
-                // Update Tina's question
-                const questionElement = document.getElementById('activeQuestion');
-                if (questionElement) {
-                    questionElement.textContent = data.category.question;
+            // Update Tina's question
+            const questionElement = document.getElementById('activeQuestion');
+            if (questionElement) {
+                questionElement.textContent = data.category.question;
+
+                // ADDED: Remove any existing hint buttons from question container
+                const questionContainer = document.querySelector('.question-container .d-flex');
+                const existingHintBtn = questionContainer?.querySelector('.hint-button');
+                if (existingHintBtn) {
+                    existingHintBtn.remove();
+                }
+
+                    // Add hint button if available
+                    if (!isCompleted && !isDefeated) {
+                        // Get container data
+                        const container = document.querySelector('.container[data-game-id]');
+                        const difficulty = container.dataset.difficulty;
+                        const hintsUsed = JSON.parse(container.dataset.hintsUsed || '{}');
+                        const hintsRemaining = parseInt(container.dataset.hintsRemaining);
+                        
+                        // Check if hints are still available for this difficulty
+                        const hintsAvailable = !hintsUsed[difficulty] && hintsRemaining > 0;
+                        
+                        // Only show hint button if hints are still available
+                        if (hintsAvailable) {
+                            const hintButton = document.createElement('button');
+                            hintButton.className = 'btn btn-sm btn-outline-secondary hint-button ms-2';
+                            hintButton.dataset.categoryId = this.currentCategory;
+                            hintButton.innerHTML = '<i class="fas fa-lightbulb"></i>';
+                            hintButton.setAttribute('title', 'Use hint');
+                            
+                            // Stop propagation of click event on hint button
+                            hintButton.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                this.handleHintRequest(e);
+                            });
+                            
+                            // Add to question container
+                            const questionContainer = document.querySelector('.question-container .d-flex');
+                            if (questionContainer) {
+                                questionContainer.appendChild(hintButton);
+                            }
+                        }
+                    }
                 }
 
                 if (isCompleted || isDefeated) {
