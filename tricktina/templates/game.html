@@ -60,7 +60,7 @@
     </div>
 </header>
 
-<div class="container" data-game-id="{{ game.id }}" data-challenge-id="{{ challenge.id }}"
+<div class="container" data-game-id="{{ game.id }}" data-challenge-id="{{ challenge.id }}" data-session-id="{{ session.id }}"
     data-progress-id="{{ challenge_progress.id }}" data-difficulty="{{ game.difficulty }}"
     data-correct-categories="{{ correct_categories }}" data-can-advance="{{ 'True' if can_advance else 'False' }}"
     data-next-difficulty="{{ next_difficulty or '' }}" data-hints-used='{{ challenge_progress.hints_used|tojson|safe }}'

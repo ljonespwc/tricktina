@@ -3,78 +3,140 @@ import { showError, escapeHtml } from './utils.js';
 class GameManager {
     constructor() {
         console.log('GameManager constructor starting...');
-        this.initializeElements();
-        this.bindEvents();
+        
+        // Initialize core properties first
         this.currentCategory = null;
         this.answerChoices = null;
         this.attemptCount = 0;
         this.remainingPoints = 100;
         this.maxAttempts = 3;
-        this.attemptsRemainingElement = document.getElementById('attemptsRemaining');
         this.difficultyDeductions = {
             'easy': 10,
             'medium': 20,
             'hard': 30
         };
-        this.initializeHintSystem();
 
         // Timer related properties
         this.gameTimer = null;
         this.startTime = null;
-        this.timerDisplay = document.getElementById('gameTimer');
+        this.elapsedTime = 0;
+        this.timerDisplay = null;  // Don't get element yet
         this.isTimerRunning = false;
-        this.initializeTimer();
 
-        // Initialize bonus display elements
-        this.initializeBonusElements();
+        // Initialize in correct order
+        this.initializeElements();  // This will now handle timer initialization
+        this.initializeBonusElements();  // This creates timer display with correct time
+        this.initializeHintSystem();
+        this.bindEvents();
     }
 
     initializeTimer() {
-        // Check for existing timestamp
-        const session = document.querySelector('.container').dataset.sessionId;
-        if (session) {
-            fetch(`/game/session/${session}/timing`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.first_attempt_at) {
-                        this.startTime = new Date(data.first_attempt_at).getTime();
-                        this.startTimer();
-                    }
-                });
+        console.log('Initializing timer...');
+        const storedTime = localStorage.getItem(`game_time_${this.sessionId}`);
+        console.log('Session ID:', this.sessionId);
+        console.log('Stored time:', storedTime);
+        
+        if (storedTime) {
+            console.log('Restoring time from storage');
+            this.elapsedTime = parseInt(storedTime, 10);
+            this.startTime = Date.now() - (this.elapsedTime * 1000);
+            this.isTimerRunning = false;
+
+            // Check if game is in progress using data attribute
+            const correctCategories = parseInt(document.querySelector('.container').dataset.correctCategories) || 0;
+            const hasStarted = correctCategories > 0 || storedTime > 0;  // If we have stored time, game has started
+            
+            if (hasStarted) {
+                console.log('Game in progress (categories completed or time stored), starting timer');
+                this.startTimer();
+            } else {
+                console.log('No progress yet, waiting for first answer');
+            }
+        } else {
+            console.log('No stored time found');
+            this.elapsedTime = 0;
+            this.startTime = null;
+            this.isTimerRunning = false;
         }
     }
 
     initializeBonusElements() {
-        // Add timer to header stats
-        const statsContainer = document.querySelector('.header-gradient .d-flex:last-child');
-        if (statsContainer) {
-            const timerHtml = `
-                <span class="badge bg-secondary">
-                    Time: <span id="gameTimer">0:00</span>
-                </span>
-            `;
-            statsContainer.insertAdjacentHTML('beforeend', timerHtml);
-            this.timerDisplay = document.getElementById('gameTimer');
+        console.log('Initializing bonus elements, current elapsed time:', this.elapsedTime);
+        
+        // First check if timer display already exists
+        this.timerDisplay = document.getElementById('gameTimer');
+        
+        // Only create timer display if it doesn't exist
+        if (!this.timerDisplay) {
+            const statsContainer = document.querySelector('.header-gradient .d-flex:last-child');
+            if (statsContainer) {
+                // Get initial time display value based on current elapsed time
+                const minutes = Math.floor(this.elapsedTime / 60);
+                const seconds = this.elapsedTime % 60;
+                const initialTime = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                console.log('Creating timer display with initial time:', initialTime);
+                
+                const timerHtml = `
+                    <span class="badge bg-secondary">
+                        Time: <span id="gameTimer">${initialTime}</span>
+                    </span>
+                `;
+                statsContainer.insertAdjacentHTML('beforeend', timerHtml);
+                this.timerDisplay = document.getElementById('gameTimer');
+            }
         }
     }
 
     startTimer() {
+        console.log('Starting timer...', {
+            isTimerRunning: this.isTimerRunning,
+            startTime: this.startTime,
+            elapsedTime: this.elapsedTime,
+            hasProgress: document.querySelectorAll('.category-card.complete, .category-card.defeated').length
+        });
+        
         if (!this.isTimerRunning) {
-            this.startTime = Date.now();
+            // Only set new startTime if we don't have one
+            if (!this.startTime) {
+                console.log('Setting new start time');
+                this.startTime = Date.now() - (this.elapsedTime * 1000);
+            } else {
+                console.log('Using existing start time');
+            }
             this.isTimerRunning = true;
             this.gameTimer = setInterval(() => this.updateTimer(), 1000);
+            this.updateTimer();  // Update immediately
         }
     }
 
     updateTimer() {
         if (!this.startTime) return;
         
-        const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
-        const minutes = Math.floor(elapsed / 60);
-        const seconds = elapsed % 60;
+        const newElapsedTime = Math.floor((Date.now() - this.startTime) / 1000);
         
-        if (this.timerDisplay) {
-            this.timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        // Only update if time has changed
+        if (newElapsedTime !== this.elapsedTime) {
+            this.elapsedTime = newElapsedTime;
+            const minutes = Math.floor(this.elapsedTime / 60);
+            const seconds = this.elapsedTime % 60;
+            
+            if (this.timerDisplay) {
+                this.timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }
+
+            // Save time to localStorage
+            const key = `game_time_${this.sessionId}`;
+            localStorage.setItem(key, this.elapsedTime.toString());
+
+            // Only log every 5 seconds to reduce console noise
+            if (this.elapsedTime % 5 === 0) {
+                console.log('Saving time:', {
+                    key,
+                    value: this.elapsedTime,
+                    sessionId: this.sessionId
+                });
+            }
         }
     }
 
@@ -82,6 +144,12 @@ class GameManager {
         if (this.gameTimer) {
             clearInterval(this.gameTimer);
             this.isTimerRunning = false;
+            
+            // Only clear stored time if game is actually complete
+            if (this.isGameComplete) {  // We'll need to add this property
+                console.log('Game complete, clearing stored time');
+                localStorage.removeItem(`game_time_${this.sessionId}`);
+            }
         }
     }
 
@@ -95,6 +163,7 @@ class GameManager {
         if (container) {
             // Store all data attributes as properties
             this.gameId = container.dataset.gameId;
+            this.sessionId = container.dataset.sessionId;
             this.challengeId = container.dataset.challengeId;
             this.progressId = container.dataset.progressId;
             this.currentDifficulty = container.dataset.difficulty;
@@ -102,14 +171,19 @@ class GameManager {
             
             console.log('Initialized game data:', {
                 gameId: this.gameId,
+                sessionId: this.sessionId,
                 challengeId: this.challengeId,
                 progressId: this.progressId,
                 difficulty: this.currentDifficulty,
                 correctCategories: this.correctCategories
             });
+
+            // Initialize timer first, before creating display
+            this.initializeTimer();
         }
-        
-        // Core elements
+
+        // Get other elements
+        this.attemptsRemainingElement = document.getElementById('attemptsRemaining');
         this.answerChoicesContainer = document.getElementById('answerChoicesContainer');
         this.attemptsContainer = document.getElementById('attemptsContainer');
         this.activeCategoryName = document.getElementById('activeCategoryName');
@@ -121,7 +195,6 @@ class GameManager {
         if (categoriesGrid) {
             categoriesGrid.after(this.advancementContainer);
             
-            // Now check if advancement button should be shown (after container is created)
             if (container && container.dataset.canAdvance === 'True' && container.dataset.nextDifficulty) {
                 console.log("Showing advancement button for:", container.dataset.nextDifficulty);
                 this.showAdvancementButton(container.dataset.nextDifficulty);
@@ -184,10 +257,31 @@ class GameManager {
         // Add hint system events
         this.initializeHintSystem();
 
-        window.addEventListener('beforeunload', () => {
-            if (this.isTimerRunning) {
-                // Could save current state here if needed
-                this.stopTimer();
+        // Save time when page is unloaded
+        window.addEventListener('beforeunload', (e) => {
+            if (this.isTimerRunning && this.sessionId) {
+                const key = `game_time_${this.sessionId}`;
+                localStorage.setItem(key, this.elapsedTime.toString());
+                
+                // Force a sync save
+                try {
+                    localStorage.setItem(key, this.elapsedTime.toString());
+                    console.log('Final time saved:', {
+                        key,
+                        value: this.elapsedTime,
+                        verified: localStorage.getItem(key)
+                    });
+                } catch (error) {
+                    console.error('Error saving final time:', error);
+                }
+            }
+        });
+
+        // Add a new event listener for visibility change
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && this.isTimerRunning) {
+                console.log('Page hidden, saving time:', this.elapsedTime);
+                localStorage.setItem(`game_time_${this.sessionId}`, this.elapsedTime.toString());
             }
         });
     }
@@ -607,8 +701,9 @@ class GameManager {
     }
 
     async handleAnswerSelect(selectedAnswer) {
-        if (this.attemptCount === 0) {
-            this.startTimer(); // Start timer on first attempt
+        if (this.attemptCount === 0 && !this.isTimerRunning && !this.startTime) {
+            console.log('First answer of new game, starting timer');
+            this.startTimer();
         }
 
         if (this.attemptCount >= this.maxAttempts || this.isSubmitting) {
