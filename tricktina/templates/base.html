@@ -56,45 +56,106 @@
             --category-defeated: var(--danger);
         }
 
-/* Theme Grid Styles */
-.theme-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);  /* Force 2 columns */
-    gap: 1rem;
-    padding: 1rem;
-    max-width: 100%;
-}
+        /* Theme Grid Styles */
+        .theme-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);  /* Force 2 columns */
+            gap: 1rem;
+            padding: 1rem;
+            max-width: 100%;
+        }
 
-.theme-card {
-    aspect-ratio: 1;
-    border-radius: 1rem;
-    padding: 1.25rem;
+        .theme-card {
+            aspect-ratio: 1;
+            border-radius: 1rem;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 0.75rem;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .theme-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        .theme-name {
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            opacity: 0.8;
+        }
+
+        /* Only change to single column for very small screens */
+        @media (max-width: 360px) {
+            .theme-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+/* Challenge Cards */
+.completed-challenges-list {
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
     gap: 0.75rem;
+}
+
+.challenge-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
+.challenge-card {
+    padding: 0.875rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
     transition: all 0.2s ease;
-    position: relative;
-    overflow: hidden;
 }
 
-.theme-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+.challenge-card:hover {
+    background-color: #f8f9fa;
 }
 
-.theme-name {
-    font-size: 0.875rem;
+/* Title and Points Row */
+.challenge-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.challenge-title {
+    font-size: 1rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    opacity: 0.8;
+    margin: 0;
+    color: #1f2937;
+    /* Prevent long titles from breaking layout */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
 }
 
-/* Only change to single column for very small screens */
-@media (max-width: 360px) {
-    .theme-grid {
-        grid-template-columns: 1fr;
+.points-badge {
+    background-color: #059669;
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+/* Mobile Optimization */
+@media (max-width: 640px) {
+    .challenge-card {
+        padding: 0.75rem;
     }
 }
 
@@ -352,27 +413,27 @@
             color: #9ca3af;  /* Grey color for disabled state */
         }
 
-.hint-panel {
-    position: fixed;  /* Change from absolute to fixed */
-    top: 0;
-    left: 0;
-    right: 0;
-    background: rgba(255, 255, 255, 0.95);
-    background: linear-gradient(
-        to bottom,
-        rgba(124, 58, 237, 0.15),
-        rgba(255, 255, 255, 0.98)
-    );
-    backdrop-filter: blur(12px) saturate(180%);
-    border-bottom: 3px solid var(--purple-primary);
-    padding: calc(env(safe-area-inset-top) + 20px) 20px 20px;  /* Combine padding */
-    box-shadow: 
-        0 4px 6px rgba(124, 58, 237, 0.1),
-        0 1px 3px rgba(124, 58, 237, 0.08);
-    transition: transform 0.3s ease-in-out;
-    z-index: 1060;
-    transform: translateY(-100%);
-}
+        .hint-panel {
+            position: fixed;  /* Change from absolute to fixed */
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            background: linear-gradient(
+                to bottom,
+                rgba(124, 58, 237, 0.15),
+                rgba(255, 255, 255, 0.98)
+            );
+            backdrop-filter: blur(12px) saturate(180%);
+            border-bottom: 3px solid var(--purple-primary);
+            padding: calc(env(safe-area-inset-top) + 20px) 20px 20px;  /* Combine padding */
+            box-shadow: 
+                0 4px 6px rgba(124, 58, 237, 0.1),
+                0 1px 3px rgba(124, 58, 237, 0.08);
+            transition: transform 0.3s ease-in-out;
+            z-index: 1060;
+            transform: translateY(-100%);
+        }
 
         .hint-panel.show {
             transform: translateY(0); /* Slide down into view */
@@ -559,10 +620,25 @@
 
         .difficulty-badge {
             text-transform: uppercase;
+            padding: 0.125rem 0.5rem;
+            border-radius: 0.25rem;
             font-size: 0.75rem;
-            padding: 0.25rem 0.5rem;
-            font-weight: 600;
-            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+
+        .difficulty-badge.easy {
+            background-color: #059669;
+            color: white;
+        }
+
+        .difficulty-badge.medium {
+            background-color: #f59e0b;
+            color: white;
+        }
+
+        .difficulty-badge.hard {
+            background-color: #dc2626;
+            color: white;
         }
 
         /* Button Styles */
