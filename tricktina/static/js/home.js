@@ -9,7 +9,7 @@ class HomeManager {
 
     initializeElements() {
         // Challenge start buttons
-        this.startButtons = document.querySelectorAll('.challenge-card .btn-purple');
+        this.startButtons = document.querySelectorAll('.theme-card .btn-purple');
     }
 
     bindEvents() {

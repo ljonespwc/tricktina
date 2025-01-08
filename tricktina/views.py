@@ -20,31 +20,38 @@ def internal_error(error):
 
 @bp.route('/')
 def home():
-    subjects = Subject.query.all()
-    
     if current_user.is_authenticated:
-        # Get today's published challenges (exclude private)
+        today = date.today()
+        
+        # Get today's published challenges
         todays_challenges = Challenge.query.filter(
-            Challenge.publish_date == date.today(),
-            Challenge.status == 'published'  # Only show fully published challenges
+            Challenge.publish_date == today,
+            Challenge.status == 'published'
         ).all()
         
-        # Get user's active challenges (not completed, ordered by most recent)
+        # Get user's active and completed challenges
         active_challenges = ChallengeProgress.query.filter_by(
             user_id=current_user.id,
             completed=False
         ).order_by(ChallengeProgress.started_at.desc()).all()
 
-        # Get user's completed challenges
         completed_challenges = ChallengeProgress.query.filter_by(
             user_id=current_user.id,
             completed=True
         ).order_by(ChallengeProgress.completed_at.desc()).all()
 
+        # Check if user has any challenges today
+        has_challenge_today = any(
+            (c.completed_at and c.completed_at.date() == today) or
+            (c.started_at and c.started_at.date() == today)
+            for c in active_challenges + completed_challenges
+        )
+
         return render_template('home.html',
                              todays_challenges=todays_challenges,
                              active_challenges=active_challenges,
-                             completed_challenges=completed_challenges)
+                             completed_challenges=completed_challenges,
+                             has_challenge_today=has_challenge_today)
 
     return render_template('home.html')
 

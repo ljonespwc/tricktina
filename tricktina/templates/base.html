@@ -55,6 +55,64 @@
             --category-defeated: var(--danger);
         }
 
+        /* Theme Grid Styles */
+        .theme-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            padding: 1rem;
+        }
+
+        .theme-card {
+            aspect-ratio: 1;  /* Forces square shape */
+            border-radius: 1rem;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .theme-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        .theme-name {
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            opacity: 0.8;
+        }
+
+        /* Theme-specific gradients */
+        .theme-80s {
+            background: linear-gradient(135deg, #ffd1ff 0%, #ff8aff 100%);
+        }
+
+        .theme-90s {
+            background: linear-gradient(135deg, #b4ecff 0%, #3dbbff 100%);
+        }
+
+        .theme-sports {
+            background: linear-gradient(135deg, #c8ffcd 0%, #4ddb57 100%);
+        }
+
+        .theme-tech {
+            background: linear-gradient(135deg, #ccd5ff 0%, #4d6cff 100%);
+        }
+
+        .theme-pop {
+            background: linear-gradient(135deg, #fff2cc 0%, #ffb700 100%);
+        }
+
+        .theme-genz {
+            background: linear-gradient(135deg, #f2d1ff 0%, #c44dff 100%);
+        }
+
         /* Navbar Styles */
         .navbar {
             background-color: var(--purple-dark);
