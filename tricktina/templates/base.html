@@ -343,26 +343,29 @@
         }
 
         .hint-panel {
-            position: fixed;
-            bottom: -200px;
+            position: absolute;
+            top: 0;
             left: 0;
             right: 0;
-            background: rgba(124, 58, 237, 0.1);  /* Slightly more purple */
+            background: rgba(255, 255, 255, 0.95);
             background: linear-gradient(
                 to bottom,
-                rgba(124, 58, 237, 0.1),
-                rgba(255, 255, 255, 0.95)
-            );  /* Gradient background */
-            backdrop-filter: blur(8px);  /* Adds frosted glass effect */
-            border-top: 3px solid var(--purple-primary);
+                rgba(124, 58, 237, 0.15),
+                rgba(255, 255, 255, 0.98)
+            );
+            backdrop-filter: blur(12px) saturate(180%);
+            border-bottom: 3px solid var(--purple-primary);
             padding: 20px;
-            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            box-shadow: 
+                0 4px 6px rgba(124, 58, 237, 0.1),
+                0 1px 3px rgba(124, 58, 237, 0.08);
             transition: transform 0.3s ease-in-out;
-            z-index: 1050;
+            z-index: 1060;
+            transform: translateY(-100%);
         }
 
         .hint-panel.show {
-            transform: translateY(-200px);
+            transform: translateY(0); /* Slide down into view */
         }
 
         .hint-content {

@@ -56,7 +56,7 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
         previous_questions = set()
         
     try:
-        # # In the difficulty_guidelines dictionary, add hint-specific guidance for each level:
+        # Commented out jan 5 to increase difficulty levels using new code below this block
         # difficulty_guidelines = {
         #     'easy': """
         #     Difficulty Level: EASY
@@ -222,8 +222,8 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
                 },
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.7,  # Slightly lower temperature for more consistent difficulty
-            max_tokens=1000,
+            temperature=0.7,
+            max_tokens=800, # Was 1,000 before optimization jan 8
             response_format={ "type": "json_object" }
         )
 
@@ -231,36 +231,54 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
         data = json.loads(response.choices[0].message.content)
         categories = data['categories']
 
-        # Validate categories
+        # Validate categories (commented out jan 8 for speed optimization)
+        # valid_categories = []
+        # for idx, cat in enumerate(categories, 1):
+        #     # Create a simplified version of question for comparison
+        #     question_key = f"{cat.get('question', '').lower()} | {cat.get('answer', '').lower()}"
+            
+        #     validation_checks = {
+        #         'has_name': bool(cat.get('name')),
+        #         'has_question': bool(cat.get('question')),
+        #         'has_answer': bool(cat.get('answer')),
+        #         'has_choices': bool(cat.get('answer_choices')),
+        #         'correct_num_choices': len(cat.get('answer_choices', [])) == 5,
+        #         'name_length': len(cat.get('name', '')) <= 500,
+        #         'question_length': len(cat.get('question', '')) <= 500,
+        #         'answer_length': len(cat.get('answer', '')) <= 500,
+        #         'has_hint': bool(cat.get('hint')),
+        #         'hint_length': len(cat.get('hint', '')) <= 500,
+        #         'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6,
+        #         'is_unique': question_key not in previous_questions
+        #     }
+            
+        #     if all(validation_checks.values()):
+        #         valid_categories.append(cat)
+        #         # Add to previous questions set
+        #         previous_questions.add(question_key)
+
+        # if len(valid_categories) < count:
+        #     return generate_categories(subject, difficulty, count, previous_questions)  # Recursively try again
+
+        # return valid_categories[:count]
+        
         valid_categories = []
-        for idx, cat in enumerate(categories, 1):
-            # Create a simplified version of question for comparison
+        for cat in categories:
             question_key = f"{cat.get('question', '').lower()} | {cat.get('answer', '').lower()}"
             
-            validation_checks = {
-                'has_name': bool(cat.get('name')),
-                'has_question': bool(cat.get('question')),
-                'has_answer': bool(cat.get('answer')),
-                'has_choices': bool(cat.get('answer_choices')),
-                'correct_num_choices': len(cat.get('answer_choices', [])) == 5,
-                'name_length': len(cat.get('name', '')) <= 500,
-                'question_length': len(cat.get('question', '')) <= 500,
-                'answer_length': len(cat.get('answer', '')) <= 500,
-                'has_hint': bool(cat.get('hint')),
-                'hint_length': len(cat.get('hint', '')) <= 500,
-                'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6,
-                'is_unique': question_key not in previous_questions
-            }
-            
-            if all(validation_checks.values()):
+            # Simplified validation
+            if (all(cat.get(field) for field in ['name', 'question', 'answer', 'answer_choices', 'hint']) and
+                len(cat['answer_choices']) == 5 and
+                all(len(cat.get(field, '')) <= 500 for field in ['name', 'question', 'answer', 'hint']) and
+                len(set([cat['answer']] + cat['answer_choices'])) == 6 and
+                question_key not in previous_questions):
+                
                 valid_categories.append(cat)
-                # Add to previous questions set
                 previous_questions.add(question_key)
 
-        if len(valid_categories) < count:
-            return generate_categories(subject, difficulty, count, previous_questions)  # Recursively try again
-
-        return valid_categories[:count]
+        return valid_categories[:count] if len(valid_categories) >= count else generate_categories(
+            subject, difficulty, count, previous_questions
+        )
 
     except Exception as e:
         print(f"Error generating categories: {str(e)}")
