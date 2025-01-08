@@ -51,41 +51,9 @@ class HomeManager {
         }
     }
 
-    showError(message) {
-        const errorDiv = document.createElement('div');
-        errorDiv.className = 'alert alert-danger alert-dismissible fade show';
-        errorDiv.innerHTML = `
-            ${this.escapeHtml(message)}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
-        
-        // Find the first card in the container
-        const container = document.querySelector('.container');
-        const firstCard = container.querySelector('.card');
-        if (firstCard) {
-            container.insertBefore(errorDiv, firstCard);
-        } else {
-            container.appendChild(errorDiv);
-        }
-
-        // Auto-dismiss after 5 seconds
-        setTimeout(() => {
-            errorDiv.remove();
-        }, 5000);
-    }
-
     initializeLeaderboard() {
         this.leaderboard = new LeaderboardManager('global-leaderboard');
         this.leaderboard.start();
-    }
-
-    escapeHtml(unsafe) {
-        return unsafe
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
     }
 }
 

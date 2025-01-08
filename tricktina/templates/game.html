@@ -120,51 +120,6 @@
                 </div>
                 {% endfor %}
             </div>
-
-            <!-- Game Form Section -->
-            <div class="game-form-section d-none">
-                <div class="card mb-4">
-                    <div class="card-body">
-                        <!-- New Tina Question Display -->
-                        <div class="question-container mb-4">
-                            <div class="d-flex align-items-start gap-3">
-                                <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}" class="tina-avatar"
-                                    alt="Tina" width="48" height="48">
-                                <div class="question-bubble">
-                                    <p class="mb-0" id="activeQuestion"></p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Answer Choices Grid -->
-                        <div class="answer-choices-grid mb-4">
-                            <div class="row g-2" id="answerChoicesContainer">
-                                <!-- Answer choice buttons will be dynamically inserted here -->
-                            </div>
-                        </div>
-
-                        <!-- Attempts History -->
-                        <div class="attempts-history mt-4">
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <div>
-                                    <small class="text-muted">
-                                        Maximum points: <span class="text-purple fw-medium" id="maxPoints"></span>
-                                    </small>
-                                </div>
-                                <div class="text-end">
-                                    <h4 class="h6 mb-1">Your Attempts:</h4>
-                                    <span id="attemptsRemaining" class="small text-muted">
-                                        3 attempts remaining
-                                    </span>
-                                </div>
-                            </div>
-                            <div id="attemptsContainer">
-                                <!-- Attempts will be inserted here dynamically -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- Sidebar -->
@@ -200,6 +155,59 @@
         <button class="btn btn-sm btn-outline-secondary dismiss-hint-btn">
             Dismiss
         </button>
+    </div>
+</div>
+
+<!-- Game Question Modal -->
+<div class="modal fade" id="gameQuestionModal" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalCategoryName"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="game-form-section">
+                    <!-- New Tina Question Display -->
+                    <div class="question-container mb-4">
+                        <div class="d-flex align-items-start gap-3">
+                            <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}" class="tina-avatar"
+                                alt="Tina" width="48" height="48">
+                            <div class="question-bubble">
+                                <p class="mb-0" id="activeQuestion"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Answer Choices Grid -->
+                    <div class="answer-choices-grid mb-4">
+                        <div class="row g-2" id="answerChoicesContainer">
+                            <!-- Answer choice buttons will be dynamically inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Attempts History -->
+                    <div class="attempts-history mt-4">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <small class="text-muted">
+                                    Maximum points: <span class="text-purple fw-medium" id="maxPoints"></span>
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <h4 class="h6 mb-1">Your Attempts:</h4>
+                                <span id="attemptsRemaining" class="small text-muted">
+                                    3 attempts remaining
+                                </span>
+                            </div>
+                        </div>
+                        <div id="attemptsContainer">
+                            <!-- Attempts will be inserted here dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 

@@ -2,7 +2,6 @@ import { showError, escapeHtml } from './utils.js';
 
 class GameManager {
     constructor() {
-        console.log('GameManager constructor starting...');
         
         // Initialize core properties first
         this.currentCategory = null;
@@ -10,6 +9,7 @@ class GameManager {
         this.attemptCount = 0;
         this.remainingPoints = 100;
         this.maxAttempts = 3;
+        this.questionModal = new bootstrap.Modal(document.getElementById('gameQuestionModal'));
         this.difficultyDeductions = {
             'easy': 10,
             'medium': 20,
@@ -31,13 +31,9 @@ class GameManager {
     }
 
     initializeTimer() {
-        console.log('Initializing timer...');
         const storedTime = localStorage.getItem(`game_time_${this.sessionId}`);
-        console.log('Session ID:', this.sessionId);
-        console.log('Stored time:', storedTime);
         
         if (storedTime) {
-            console.log('Restoring time from storage');
             this.elapsedTime = parseInt(storedTime, 10);
             this.startTime = Date.now() - (this.elapsedTime * 1000);
             this.isTimerRunning = false;
@@ -47,13 +43,10 @@ class GameManager {
             const hasStarted = correctCategories > 0 || storedTime > 0;  // If we have stored time, game has started
             
             if (hasStarted) {
-                console.log('Game in progress (categories completed or time stored), starting timer');
                 this.startTimer();
-            } else {
-                console.log('No progress yet, waiting for first answer');
             }
+
         } else {
-            console.log('No stored time found');
             this.elapsedTime = 0;
             this.startTime = null;
             this.isTimerRunning = false;
@@ -61,7 +54,6 @@ class GameManager {
     }
 
     initializeBonusElements() {
-        console.log('Initializing bonus elements, current elapsed time:', this.elapsedTime);
         
         // First check if timer display already exists
         this.timerDisplay = document.getElementById('gameTimer');
@@ -74,9 +66,6 @@ class GameManager {
                 const minutes = Math.floor(this.elapsedTime / 60);
                 const seconds = this.elapsedTime % 60;
                 const initialTime = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-                
-                console.log('Creating timer display with initial time:', initialTime);
-                
                 const timerHtml = `
                     <span class="badge bg-dark text-white" style="font-size: 1rem;">
                         <i class="fas fa-clock me-1"></i><span id="gameTimer">${initialTime}</span>
@@ -89,20 +78,10 @@ class GameManager {
     }
 
     startTimer() {
-        console.log('Starting timer...', {
-            isTimerRunning: this.isTimerRunning,
-            startTime: this.startTime,
-            elapsedTime: this.elapsedTime,
-            hasProgress: document.querySelectorAll('.category-card.complete, .category-card.defeated').length
-        });
-        
         if (!this.isTimerRunning) {
             // Only set new startTime if we don't have one
             if (!this.startTime) {
-                console.log('Setting new start time');
                 this.startTime = Date.now() - (this.elapsedTime * 1000);
-            } else {
-                console.log('Using existing start time');
             }
             this.isTimerRunning = true;
             this.gameTimer = setInterval(() => this.updateTimer(), 1000);
@@ -128,15 +107,6 @@ class GameManager {
             // Save time to localStorage
             const key = `game_time_${this.sessionId}`;
             localStorage.setItem(key, this.elapsedTime.toString());
-
-            // Only log every 5 seconds to reduce console noise
-            if (this.elapsedTime % 5 === 0) {
-                console.log('Saving time:', {
-                    key,
-                    value: this.elapsedTime,
-                    sessionId: this.sessionId
-                });
-            }
         }
     }
 
@@ -147,18 +117,14 @@ class GameManager {
             
             // Only clear stored time if game is actually complete
             if (this.isGameComplete) {  // We'll need to add this property
-                console.log('Game complete, clearing stored time');
                 localStorage.removeItem(`game_time_${this.sessionId}`);
             }
         }
     }
 
     initializeElements() {
-        console.log('Initializing elements...');
-        
         // Get container with game data
         const container = document.querySelector('.container[data-game-id]');
-        console.log('Found container:', container);
         
         if (container) {
             // Store all data attributes as properties
@@ -168,15 +134,6 @@ class GameManager {
             this.progressId = container.dataset.progressId;
             this.currentDifficulty = container.dataset.difficulty;
             this.correctCategories = parseInt(container.dataset.correctCategories) || 0;
-            
-            console.log('Initialized game data:', {
-                gameId: this.gameId,
-                sessionId: this.sessionId,
-                challengeId: this.challengeId,
-                progressId: this.progressId,
-                difficulty: this.currentDifficulty,
-                correctCategories: this.correctCategories
-            });
 
             // Initialize timer first, before creating display
             this.initializeTimer();
@@ -196,7 +153,6 @@ class GameManager {
             categoriesGrid.after(this.advancementContainer);
             
             if (container && container.dataset.canAdvance === 'True' && container.dataset.nextDifficulty) {
-                console.log("Showing advancement button for:", container.dataset.nextDifficulty);
                 this.showAdvancementButton(container.dataset.nextDifficulty);
             }
         }
@@ -266,11 +222,6 @@ class GameManager {
                 // Force a sync save
                 try {
                     localStorage.setItem(key, this.elapsedTime.toString());
-                    console.log('Final time saved:', {
-                        key,
-                        value: this.elapsedTime,
-                        verified: localStorage.getItem(key)
-                    });
                 } catch (error) {
                     console.error('Error saving final time:', error);
                 }
@@ -280,7 +231,6 @@ class GameManager {
         // Add a new event listener for visibility change
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && this.isTimerRunning) {
-                console.log('Page hidden, saving time:', this.elapsedTime);
                 localStorage.setItem(`game_time_${this.sessionId}`, this.elapsedTime.toString());
             }
         });
@@ -444,78 +394,32 @@ class GameManager {
         const isCompleted = card.classList.contains('complete');
         const isDefeated = card.classList.contains('defeated');
 
-        // Initialize hint panel elements
-        this.hintPanel = document.getElementById('hintPanel');
-        this.hintText = document.getElementById('hintText');
-        this.hintsRemainingElement = document.getElementById('hintsRemaining');
-
-        // Remove active class and hint buttons from all cards
+        // Remove active class from all cards
         document.querySelectorAll('.category-card').forEach(c => {
             c.classList.remove('active');
-            const existingHintBtn = c.querySelector('.hint-button');
-            if (existingHintBtn) {
-                existingHintBtn.remove();
-            }
         });
         card.classList.add('active');
 
         this.currentCategory = card.dataset.categoryId;
-        
-        // Show game form section
-        const gameFormSection = document.querySelector('.game-form-section');
-        if (gameFormSection) {
-            gameFormSection.classList.remove('d-none');
-        }
 
         try {
             const response = await fetch(`/game/${this.gameId}/category/${this.currentCategory}`);
             const data = await response.json();
             
             if (data.success) {
-            // Update Tina's question
-            const questionElement = document.getElementById('activeQuestion');
-            if (questionElement) {
-                questionElement.textContent = data.category.question;
-
-                // ADDED: Remove any existing hint buttons from question container
-                const questionContainer = document.querySelector('.question-container .d-flex');
-                const existingHintBtn = questionContainer?.querySelector('.hint-button');
-                if (existingHintBtn) {
-                    existingHintBtn.remove();
+                // Make sure game form section is visible
+                const gameFormSection = document.querySelector('.game-form-section');
+                if (gameFormSection) {
+                    gameFormSection.classList.remove('d-none');
                 }
 
-                    // Add hint button if available
-                    if (!isCompleted && !isDefeated) {
-                        // Get container data
-                        const container = document.querySelector('.container[data-game-id]');
-                        const difficulty = container.dataset.difficulty;
-                        const hintsUsed = JSON.parse(container.dataset.hintsUsed || '{}');
-                        const hintsRemaining = parseInt(container.dataset.hintsRemaining);
-                        
-                        // Check if hints are still available for this difficulty
-                        const hintsAvailable = !hintsUsed[difficulty] && hintsRemaining > 0;
-                        
-                        // Only show hint button if hints are still available
-                        if (hintsAvailable) {
-                            const hintButton = document.createElement('button');
-                            hintButton.className = 'btn btn-sm btn-outline-secondary hint-button ms-2';
-                            hintButton.dataset.categoryId = this.currentCategory;
-                            hintButton.innerHTML = '<i class="fas fa-lightbulb"></i>';
-                            hintButton.setAttribute('title', 'Use hint');
-                            
-                            // Stop propagation of click event on hint button
-                            hintButton.addEventListener('click', (e) => {
-                                e.stopPropagation();
-                                this.handleHintRequest(e);
-                            });
-                            
-                            // Add to question container
-                            const questionContainer = document.querySelector('.question-container .d-flex');
-                            if (questionContainer) {
-                                questionContainer.appendChild(hintButton);
-                            }
-                        }
-                    }
+                // Set the category name in modal title
+                document.getElementById('modalCategoryName').textContent = card.querySelector('.h5').textContent;
+
+                // Update Tina's question
+                const questionElement = document.getElementById('activeQuestion');
+                if (questionElement) {
+                    questionElement.textContent = data.category.question;
                 }
 
                 if (isCompleted || isDefeated) {
@@ -552,7 +456,42 @@ class GameManager {
 
                     this.displayAnswerChoices(data.category);
                     this.displayPreviousAttempts(data.category.attempts);
+
+                    // Add hint button if available
+                    if (!isCompleted && !isDefeated) {
+                        // Remove any existing hint buttons first
+                        document.querySelectorAll('.hint-button').forEach(btn => btn.remove());
+
+                        const container = document.querySelector('.container[data-game-id]');
+                        const difficulty = container.dataset.difficulty;
+                        const hintsUsed = JSON.parse(container.dataset.hintsUsed || '{}');
+                        const hintsRemaining = parseInt(container.dataset.hintsRemaining);
+                        
+                        const hintsAvailable = !hintsUsed[difficulty] && hintsRemaining > 0;
+                        
+                        if (hintsAvailable) {
+                            const hintButton = document.createElement('button');
+                            hintButton.className = 'btn btn-sm btn-outline-secondary hint-button ms-2';
+                            hintButton.dataset.categoryId = this.currentCategory;
+                            hintButton.innerHTML = '<i class="fas fa-lightbulb"></i>';
+                            hintButton.setAttribute('title', 'Use hint');
+                            
+                            hintButton.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                this.handleHintRequest(e);
+                            });
+                            
+                            const questionContainer = document.querySelector('.question-container .d-flex');
+                            if (questionContainer) {
+                                questionContainer.appendChild(hintButton);
+                            }
+                        }
+                    }
                 }
+
+                // Show the modal
+                this.questionModal.show();
+
             } else {
                 throw new Error(data.error || 'Failed to load category');
             }
@@ -715,7 +654,6 @@ class GameManager {
 
     async handleAnswerSelect(selectedAnswer) {
         if (this.attemptCount === 0 && !this.isTimerRunning && !this.startTime) {
-            console.log('First answer of new game, starting timer');
             this.startTimer();
         }
 
@@ -892,6 +830,9 @@ class GameManager {
     }
 
     handleCategoryComplete(data) {
+        // Hide question modal
+        this.questionModal.hide();
+
         const categoryCard = document.querySelector(`[data-category-id="${this.currentCategory}"]`);
         if (categoryCard) {
             categoryCard.classList.add('complete');
@@ -943,6 +884,9 @@ class GameManager {
     }
 
     handleMaxAttemptsReached(data) {
+        // Hide question modal
+        this.questionModal.hide();
+        
         // Update category card first
         const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
         if (categoryCard) {
@@ -1003,8 +947,6 @@ class GameManager {
     }
 
     handleCorrectGuess(data) {
-        console.log('Handling correct guess:', data);
-
         // Update UI for the completed category
         const categoryCard = document.querySelector(`[data-category-id="${data.category_id}"]`);
         if (categoryCard) {
@@ -1053,13 +995,6 @@ class GameManager {
         const completedCount = document.querySelectorAll('.category-card.complete').length;
         const defeatedCount = document.querySelectorAll('.category-card.defeated').length;
         const isGameComplete = (completedCount + defeatedCount) === 5;
-
-        console.log('Game completion check:', {
-            completedCount,
-            defeatedCount,
-            isGameComplete,
-            dataGameCompleted: data.game_completed
-        });
 
         if (isGameComplete) {
             this.handleGameCompletion(data);
@@ -1181,13 +1116,6 @@ class GameManager {
     }
 
     async completeCurrentDifficulty(points, correctCount, progressId, difficulty) {
-        console.log('Starting completeCurrentDifficulty:', {
-            progressId,
-            difficulty,
-            points,
-            correctCount
-        });
-
         // Validate all required data is present
         if (!progressId || !difficulty || points === undefined || correctCount === undefined) {
             console.error('Missing required data:', {
@@ -1268,42 +1196,6 @@ class GameManager {
             console.error('Error advancing difficulty:', error);
             showError('Failed to advance to next level');
             throw error;
-        }
-    }
-
-    async handleShareLink() {
-        const shareLink = document.getElementById('shareLink');
-        const shareType = document.querySelector('input[name="shareType"]:checked').value;
-        
-        try {
-            // First, update share settings
-            const response = await fetch(`/game/${this.gameId}/share`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ share_type: shareType })
-            });
-
-            const data = await response.json();
-            if (!data.success) {
-                throw new Error(data.error || 'Failed to update share settings');
-            }
-
-            // Update share link with share code
-            const shareUrl = new URL(window.location.origin);
-            shareUrl.pathname = `/game/shared/${data.share_code}`;
-            shareLink.value = shareUrl.toString();
-
-            // Copy to clipboard
-            await navigator.clipboard.writeText(shareLink.value);
-            this.copyLinkButton.innerHTML = '<i class="fas fa-check"></i>';
-            setTimeout(() => {
-                this.copyLinkButton.innerHTML = '<i class="fas fa-copy"></i>';
-            }, 2000);
-
-        } catch (err) {
-            showError('Failed to share game: ' + err.message);
         }
     }
 
