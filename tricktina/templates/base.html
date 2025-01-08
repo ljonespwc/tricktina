@@ -56,38 +56,52 @@
             --category-defeated: var(--danger);
         }
 
-        /* Theme Grid Styles */
-        .theme-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 1.5rem;
-            padding: 1rem;
-        }
+/* Theme Grid Styles */
+.theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));  /* More responsive */
+    gap: 1rem;  /* Slightly reduced for mobile */
+    padding: 1rem;
+}
 
-        .theme-card {
-            aspect-ratio: 1;  /* Forces square shape */
-            border-radius: 1rem;
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            transition: all 0.2s ease;
-            position: relative;
-            overflow: hidden;
-        }
+.theme-card {
+    aspect-ratio: 1;
+    border-radius: 1rem;
+    padding: 1.25rem;  /* Slightly reduced for mobile */
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;  /* Changed from space-between for better text alignment */
+    gap: 0.75rem;  /* Consistent spacing between elements */
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    min-height: 140px;  /* Ensure minimum size */
+}
 
-        .theme-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
-        }
+.theme-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+}
 
-        .theme-name {
-            font-size: 0.875rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            opacity: 0.8;
-        }
+.theme-name {
+    font-size: clamp(0.75rem, 2vw, 0.875rem);  /* Responsive font size */
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.8;
+}
+
+/* Media query for larger screens */
+@media (min-width: 640px) {
+    .theme-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
+
+    .theme-card {
+        padding: 1.5rem;
+    }
+}
 
         /* Theme-specific gradients */
         .theme-80s {
