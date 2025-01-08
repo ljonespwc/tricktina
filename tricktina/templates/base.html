@@ -344,7 +344,7 @@
 
         .hint-panel {
             position: absolute;
-            top: 0;
+            top: env(safe-area-inset-top, 0);  /* Add this line */
             left: 0;
             right: 0;
             background: rgba(255, 255, 255, 0.95);
@@ -356,11 +356,12 @@
             backdrop-filter: blur(12px) saturate(180%);
             border-bottom: 3px solid var(--purple-primary);
             padding: 20px;
+            padding-top: calc(20px + env(safe-area-inset-top, 0));  /* Add this line */
             box-shadow: 
                 0 4px 6px rgba(124, 58, 237, 0.1),
                 0 1px 3px rgba(124, 58, 237, 0.08);
             transition: transform 0.3s ease-in-out;
-            z-index: 1060;
+            z-index: 9999;
             transform: translateY(-100%);
         }
 
