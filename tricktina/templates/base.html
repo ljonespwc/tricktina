@@ -59,23 +59,23 @@
 /* Theme Grid Styles */
 .theme-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));  /* More responsive */
-    gap: 1rem;  /* Slightly reduced for mobile */
+    grid-template-columns: repeat(2, 1fr);  /* Force 2 columns */
+    gap: 1rem;
     padding: 1rem;
+    max-width: 100%;
 }
 
 .theme-card {
     aspect-ratio: 1;
     border-radius: 1rem;
-    padding: 1.25rem;  /* Slightly reduced for mobile */
+    padding: 1.25rem;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;  /* Changed from space-between for better text alignment */
-    gap: 0.75rem;  /* Consistent spacing between elements */
+    justify-content: flex-start;
+    gap: 0.75rem;
     transition: all 0.2s ease;
     position: relative;
     overflow: hidden;
-    min-height: 140px;  /* Ensure minimum size */
 }
 
 .theme-card:hover {
@@ -84,22 +84,17 @@
 }
 
 .theme-name {
-    font-size: clamp(0.75rem, 2vw, 0.875rem);  /* Responsive font size */
+    font-size: 0.875rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     opacity: 0.8;
 }
 
-/* Media query for larger screens */
-@media (min-width: 640px) {
+/* Only change to single column for very small screens */
+@media (max-width: 360px) {
     .theme-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1.5rem;
-    }
-
-    .theme-card {
-        padding: 1.5rem;
+        grid-template-columns: 1fr;
     }
 }
 
