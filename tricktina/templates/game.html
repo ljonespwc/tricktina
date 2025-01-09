@@ -100,6 +100,13 @@
                 </div>
                 {% endfor %}
             </div>
+            <div class="text-center mt-4" id="challengeProgressContainer"
+                style="display: {{ 'block' if challenge_progress.completed else 'none' }}">
+                <a href="{{ url_for('main.view_challenge_summary', progress_id=challenge_progress.id) }}"
+                    class="btn btn-outline-purple">
+                    <i class="fas fa-chart-bar me-1"></i>See Your Full Challenge Results!
+                </a>
+            </div>
         </div>
 
         <!-- Sidebar -->

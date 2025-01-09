@@ -1096,6 +1096,16 @@ class GameManager {
                 document.getElementById('finalScore').textContent = grandTotal;
             }
 
+            // Show the challenge progress button if this is the final game
+            // (either hard difficulty OR didn't qualify to advance)
+            const isLastGame = difficulty === 'hard' || !canAdvance;
+            if (isLastGame) {
+                const progressContainer = document.getElementById('challengeProgressContainer');
+                if (progressContainer) {
+                    progressContainer.style.display = 'block';
+                }
+            }
+
             // Mark current difficulty as completed using server-provided values
             await this.completeCurrentDifficulty(data.total_points, completedCategories, progressId, difficulty);
 
@@ -1118,7 +1128,7 @@ class GameManager {
         } catch (error) {
             console.error('Error in handleGameCompletion:', error);
             showError('Failed to complete game');
-            throw error; // Re-throw to handle in calling function if needed
+            throw error;
         }
     }
 
