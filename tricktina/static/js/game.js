@@ -711,7 +711,7 @@ class GameManager {
         }
     }
 
-    handleAttemptResult(data, selectedAnswer) {
+    async handleAttemptResult(data, selectedAnswer) {
         // Update points
         if (!data.is_correct) {
             this.remainingPoints -= data.point_deduction;
@@ -719,14 +719,6 @@ class GameManager {
 
         // Update attempts remaining after each attempt
         this.updateAttemptsRemaining();
-
-        if (!data.is_correct && this.attemptCount >= this.maxAttempts) {
-            // Pass the category data including the correct answer
-            this.handleMaxAttemptsReached({
-                category_id: this.currentCategory,
-                answer: data.correct_answer  // We need this from the server
-            });
-        }
 
         // Update UI for selected answer
         const answerButton = this.answerChoicesContainer
@@ -738,14 +730,9 @@ class GameManager {
 
             // Show points indicator
             const pointsIndicator = answerButton.querySelector('.points-indicator');
-            if (pointsIndicator) {
-                if (data.is_correct) {
-                    pointsIndicator.textContent = `+${data.points} points`;
-                    pointsIndicator.classList.add('positive');
-                } else {
-                    // pointsIndicator.textContent = `-${data.point_deduction} points`;
-                    // pointsIndicator.classList.add('negative');
-                }
+            if (pointsIndicator && data.is_correct) {
+                pointsIndicator.textContent = `+${data.points} points`;
+                pointsIndicator.classList.add('positive');
             }
         }
 
@@ -758,9 +745,14 @@ class GameManager {
             formatted_time: 'just now'
         });
 
-        if (data.is_correct || this.attemptCount >= 6) {
-            // Pass all necessary data
-            this.handleCategoryComplete({
+        // Handle max attempts or correct answer
+        if (!data.is_correct && this.attemptCount >= this.maxAttempts) {
+            await this.handleMaxAttemptsReached({
+                category_id: this.currentCategory,
+                answer: data.correct_answer
+            });
+        } else if (data.is_correct || this.attemptCount >= 6) {
+            await this.handleCategoryComplete({
                 ...data,
                 category_id: this.currentCategory,
                 attempts: this.attemptCount,
@@ -826,7 +818,7 @@ class GameManager {
         this.attemptsContainer.insertBefore(attemptElement, this.attemptsContainer.firstChild);
     }
 
-    handleCategoryComplete(data) {
+    async handleCategoryComplete(data) {
         // Hide question modal
         this.questionModal.hide();
 
@@ -840,7 +832,7 @@ class GameManager {
         // Update total points in header
         const pointsBadge = document.querySelector('.badge.bg-light.text-dark');
         if (pointsBadge) {
-            pointsBadge.innerHTML = `<i class="fas fa-trophy me-1"></i>${data.total_points} points`;
+            pointsBadge.innerHTML = `<i class="fas fa-trophy me-1"></i>${data.total_points} game points`;
         }
 
         // Hide game form section
@@ -852,8 +844,21 @@ class GameManager {
         // Update progress
         this.updateTotalProgress();
         
-        // Call handleCorrectGuess to handle completion if needed
-        this.handleCorrectGuess(data);
+        // Show category completion modal and auto-dismiss after 3 seconds
+        return new Promise(resolve => {
+            document.getElementById('pointsEarned').textContent = `You earned ${data.points} points!`;
+            const modal = new bootstrap.Modal(document.getElementById('categoryCompleteModal'));
+            
+            modal.show();
+            
+            setTimeout(() => {
+                modal.hide();
+                if (data.game_completed) {
+                    this.handleGameCompletion(data);
+                }
+                resolve();
+            }, 2500);
+        });
     }
 
     // Utility method to shuffle array
@@ -880,7 +885,7 @@ class GameManager {
         }
     }
 
-    handleMaxAttemptsReached(data) {
+    async handleMaxAttemptsReached(data) {
         // Hide question modal
         this.questionModal.hide();
         
@@ -890,7 +895,7 @@ class GameManager {
             categoryCard.classList.remove('active');
             categoryCard.classList.add('defeated');
             categoryCard.querySelector('.hint-button')?.remove();
-                
+                    
             const badgeHtml = `
                 <span class="badge bg-danger">
                     <i class="fas fa-times me-1"></i>Defeated
@@ -917,30 +922,35 @@ class GameManager {
         // Update progress
         this.updateTotalProgress();
 
-        // Show defeat modal
-        document.getElementById('correctAnswer').textContent = data.answer;
-        const modal = new bootstrap.Modal(document.getElementById('categoryDefeatModal'));
-        modal.show();
-        
-        // Check if game is complete (5 total between victories and defeats)
-        const completedCount = document.querySelectorAll('.category-card.complete').length;
-        const defeatedCount = document.querySelectorAll('.category-card.defeated').length;
-        const totalProgress = completedCount + defeatedCount;
-        
-        if (totalProgress === 5) {
-            // Handle game completion
-            const gameData = {
-                total_points: parseInt(document.querySelector('.badge.bg-light.text-dark').textContent.match(/\d+/)[0]),
-                game_completed: true
-            };
+        // Show defeat modal and auto-dismiss after 3 seconds
+        return new Promise(resolve => {
+            document.getElementById('correctAnswer').textContent = data.answer;
+            const modal = new bootstrap.Modal(document.getElementById('categoryDefeatModal'));
             
-            this.handleGameCompletion({
-                ...gameData,
-                category_id: data.category_id,
-                attempts: this.attemptCount,
-                points: 0  // No points for defeated category
-            });
-        }
+            modal.show();
+            
+            setTimeout(() => {
+                modal.hide();
+                const completedCount = document.querySelectorAll('.category-card.complete').length;
+                const defeatedCount = document.querySelectorAll('.category-card.defeated').length;
+                const totalProgress = completedCount + defeatedCount;
+                
+                if (totalProgress === 5) {
+                    const gameData = {
+                        total_points: parseInt(document.querySelector('.badge.bg-light.text-dark').textContent.match(/\d+/)[0]),
+                        game_completed: true
+                    };
+                    
+                    this.handleGameCompletion({
+                        ...gameData,
+                        category_id: data.category_id,
+                        attempts: this.attemptCount,
+                        points: 0
+                    });
+                }
+                resolve();
+            }, 2500);
+        });
     }
 
     handleCorrectGuess(data) {
