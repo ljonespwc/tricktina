@@ -54,21 +54,17 @@ class GameManager {
     }
 
     initializeBonusElements() {
-        
-        // First check if timer display already exists
         this.timerDisplay = document.getElementById('gameTimer');
         
-        // Only create timer display if it doesn't exist
         if (!this.timerDisplay) {
             const statsContainer = document.querySelector('.header-gradient .d-flex:last-child');
             if (statsContainer) {
-                // Get initial time display value based on current elapsed time
                 const minutes = Math.floor(this.elapsedTime / 60);
                 const seconds = this.elapsedTime % 60;
                 const initialTime = `${minutes}:${seconds.toString().padStart(2, '0')}`;
                 const timerHtml = `
-                    <span class="badge bg-dark text-white" style="font-size: 1rem;">
-                        <i class="fas fa-clock me-1"></i><span id="gameTimer">${initialTime}</span>
+                    <span id="gameTimer" class="badge bg-dark text-white" style="font-size: 1rem;">
+                        <i class="fas fa-clock me-1"></i><span class="timer-text">${initialTime}</span>
                     </span>
                 `;
                 statsContainer.insertAdjacentHTML('beforeend', timerHtml);
@@ -94,17 +90,18 @@ class GameManager {
         
         const newElapsedTime = Math.floor((Date.now() - this.startTime) / 1000);
         
-        // Only update if time has changed
         if (newElapsedTime !== this.elapsedTime) {
             this.elapsedTime = newElapsedTime;
             const minutes = Math.floor(this.elapsedTime / 60);
             const seconds = this.elapsedTime % 60;
             
             if (this.timerDisplay) {
-                this.timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                const timerText = this.timerDisplay.querySelector('.timer-text');
+                if (timerText) {
+                    timerText.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                }
             }
 
-            // Save time to localStorage
             const key = `game_time_${this.sessionId}`;
             localStorage.setItem(key, this.elapsedTime.toString());
         }
