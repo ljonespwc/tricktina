@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, session
 from flask_login import login_required, current_user
 from datetime import datetime, timedelta, date
-from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress, TriviaTeam
+from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress, TriviaTeam, TempGeneratedCategories
 from .utils.game_manager import GameManager
 from .utils.openai_helper import generate_categories, generate_difficulty_framework
 from .utils.filters import timeago
@@ -851,6 +851,59 @@ def global_leaderboard():
     
     return jsonify(leaderboard_data)
 
+@bp.route('/admin/challenge/questions/<difficulty>', methods=['POST'])
+@login_required
+def generate_difficulty_questions(difficulty):
+    try:
+        # Get stored challenge data
+        pending_challenge = session.get('pending_challenge')
+        if not pending_challenge:
+            return jsonify({'success': False, 'error': 'No pending challenge found'}), 400
+
+        # Get previously generated categories
+        previous_categories = TempGeneratedCategories.query.filter_by(
+            user_id=current_user.id
+        ).order_by(TempGeneratedCategories.created_at).all()
+        
+        # Build previous content
+        used_content = []
+        for prev in previous_categories:
+            if prev.difficulty == difficulty:
+                break
+            for cat in prev.categories:
+                used_content.append(f"{cat['answer']} ({cat['name']})")
+
+        previous_content = ""
+        if used_content:
+            previous_content = "\nPreviously used topics/answers (AVOID THESE):\n" + \
+                "\n".join(f"- {item}" for item in used_content)
+
+        # Generate categories
+        categories = generate_categories(
+            subject=pending_challenge['title'],
+            subject_description=pending_challenge['description'],
+            difficulty=difficulty,
+            count=5,
+            difficulty_framework=pending_challenge['framework'],
+            previous_content=previous_content
+        )
+
+        # Store in database instead of session
+        temp_cats = TempGeneratedCategories(
+            user_id=current_user.id,
+            difficulty=difficulty,
+            categories=categories
+        )
+        db.session.add(temp_cats)
+        db.session.commit()
+        
+        return jsonify({'success': True})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error generating {difficulty} questions: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @bp.route('/admin/challenge', methods=['POST'])
 @login_required
 def create_challenge():
@@ -861,14 +914,26 @@ def create_challenge():
         # Get stored challenge data
         pending_challenge = session.pop('pending_challenge', None)
         if not pending_challenge:
-            return jsonify({'success': False, 'error': 'No pending challenge found'}), 400
+            return jsonify({'success': False, 'error': 'Missing challenge data'}), 400
+        
+        # Get stored categories from database
+        temp_categories = TempGeneratedCategories.query.filter_by(
+            user_id=current_user.id
+        ).order_by(TempGeneratedCategories.created_at).all()
+        
+        generated_categories = {
+            cat.difficulty: cat.categories 
+            for cat in temp_categories
+        }
+        
+        if not pending_challenge or not generated_categories:
+            return jsonify({'success': False, 'error': 'Missing challenge data'}), 400
         
         title = pending_challenge['title']
         description = pending_challenge['description']
         publish_date = pending_challenge['publish_date']
-        framework = pending_challenge['framework']
         
-        # Create subject and challenge (existing code)
+        # Create subject and challenge
         subject = Subject(name=title, description=description)
         db.session.add(subject)
         db.session.flush()
@@ -881,15 +946,12 @@ def create_challenge():
         db.session.add(challenge)
         db.session.flush()
         
-        # Track content across difficulties
-        used_content = []
-        
         # Create games for each difficulty
         difficulties = ['easy', 'medium', 'hard']
         for difficulty in difficulties:
-            print(f"\nGenerating {difficulty} difficulty questions...")
-            
-            # Create Game record
+            if difficulty not in generated_categories:
+                raise ValueError(f"Missing categories for {difficulty} difficulty")
+                
             game = Game(
                 subject_id=subject.id,
                 creator_id=current_user.id,
@@ -898,27 +960,8 @@ def create_challenge():
             db.session.add(game)
             db.session.flush()
             
-            # Build previous content context
-            previous_content = ""
-            if used_content:
-                previous_content = "\nPreviously used topics/answers (AVOID THESE):\n" + \
-                    "\n".join(f"- {item}" for item in used_content)
-            
-            # Generate categories with previous content awareness
-            categories = generate_categories(
-                subject=title,
-                subject_description=description,
-                difficulty=difficulty,
-                count=5,
-                difficulty_framework=framework,
-                previous_content=previous_content
-            )
-            
-            # Track what was generated
-            for cat in categories:
-                used_content.append(f"{cat['answer']} ({cat['name']})")
-            
-            # Create categories (existing code)
+            # Create categories
+            categories = generated_categories[difficulty]
             for i, cat_data in enumerate(categories, 1):
                 category = Category(
                     game_id=game.id,
@@ -939,7 +982,10 @@ def create_challenge():
             )
             db.session.add(challenge_game)
         
+        # Clean up temp categories
+        TempGeneratedCategories.query.filter_by(user_id=current_user.id).delete()
         db.session.commit()
+        
         return jsonify({'success': True})
         
     except Exception as e:

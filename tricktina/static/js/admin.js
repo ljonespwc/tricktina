@@ -126,21 +126,40 @@ class AdminManager {
         e.preventDefault();
         
         try {
-            this.setFrameworkLoading(true, 'Generating questions...');
+            const difficulties = ['easy', 'medium', 'hard'];
             
-            const response = await fetch('/admin/challenge', {
+            // Generate questions for each difficulty sequentially
+            for (const difficulty of difficulties) {
+                this.setFrameworkLoading(true, `Generating ${difficulty} difficulty questions...`);
+                
+                const response = await fetch(`/admin/challenge/questions/${difficulty}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Failed to generate ${difficulty} questions`);
+                }
+
+                const data = await response.json();
+                if (!data.success) {
+                    throw new Error(data.error || `Failed to generate ${difficulty} questions`);
+                }
+            }
+
+            // All questions generated, create the challenge
+            this.setFrameworkLoading(true, 'Creating challenge...');
+            const finalResponse = await fetch('/admin/challenge', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    framework: this.frameworkData,
-                    publish_date: this.publishDateInput.value
-                })
+                }
             });
 
-            if (!response.ok) {
-                throw new Error('Failed to generate questions');
+            if (!finalResponse.ok) {
+                throw new Error('Failed to create challenge');
             }
 
             // Success - reload page to show new challenge

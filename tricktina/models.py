@@ -294,6 +294,14 @@ class ChallengeGame(db.Model):
         ),
     )
 
+class TempGeneratedCategories(db.Model):
+    __tablename__ = 'temp_generated_categories'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.String(255), nullable=False)
+    difficulty = db.Column(db.String(10), nullable=False)
+    categories = db.Column(db.JSON, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+
 class ChallengeProgress(db.Model):
     __tablename__ = 'challenge_progress'
     id = db.Column(db.Integer, primary_key=True)
