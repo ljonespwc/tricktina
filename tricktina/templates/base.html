@@ -58,25 +58,19 @@
 
         /* Theme Grid Styles */
         .theme-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);  /* Force 2 columns */
-            gap: 1rem;
             padding: 1rem;
             max-width: 100%;
         }
 
-        .theme-card {
-            aspect-ratio: 1;
-            border-radius: 1rem;
-            padding: 1.25rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
-            gap: 0.75rem;
-            transition: all 0.2s ease;
-            position: relative;
-            overflow: hidden;
-        }
+.theme-card {
+    aspect-ratio: 16/9;
+    border-radius: 1rem;
+    padding: 2rem;
+    display: flex;           /* Ensure flex display */
+    flex-direction: column;  /* Stack children vertically */
+    min-height: 100%;       /* Take full height */
+    gap: 1.5rem;
+}
 
         .theme-card:hover {
             transform: translateY(-4px);
@@ -91,98 +85,87 @@
             opacity: 0.8;
         }
 
-        /* Only change to single column for very small screens */
-        @media (max-width: 360px) {
-            .theme-grid {
-                grid-template-columns: 1fr;
-            }
+        /* Challenge Cards */
+        .completed-challenges-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
         }
 
-/* Challenge Cards */
-.completed-challenges-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
+        .challenge-link {
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
 
-.challenge-link {
-    text-decoration: none;
-    color: inherit;
-    display: block;
-}
+        .challenge-card {
+            padding: 0.875rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease;
+        }
 
-.challenge-card {
-    padding: 0.875rem;
-    border: 1px solid #e5e7eb;
-    border-radius: 0.5rem;
-    transition: all 0.2s ease;
-}
+        .challenge-card:hover {
+            background-color: #f8f9fa;
+        }
 
-.challenge-card:hover {
-    background-color: #f8f9fa;
-}
-
-/* Title and Points Row */
-.challenge-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.5rem;
-}
+        /* Title and Points Row */
+        .challenge-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
 
 .challenge-title {
-    font-size: 1rem;
+    font-size: 1.75rem;
+    line-height: 1.2;
     font-weight: 600;
-    margin: 0;
-    color: #1f2937;
-    /* Prevent long titles from breaking layout */
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
+    max-width: 80%;
+    margin: 0;              /* Remove default margins */
 }
 
-.points-badge {
-    background-color: #059669;
-    color: white;
-    padding: 0.25rem 0.75rem;
-    border-radius: 1rem;
-    font-size: 0.875rem;
-    white-space: nowrap;
-}
-
-/* Mobile Optimization */
-@media (max-width: 640px) {
-    .challenge-card {
-        padding: 0.75rem;
+@media (max-width: 768px) {
+    .theme-card {
+        aspect-ratio: 3/2;  /* Slightly taller on mobile */
+        padding: 1.5rem;    /* Slightly less padding */
+    }
+    
+    .challenge-title {
+        font-size: 1.25rem;  /* Smaller font on mobile */
+        max-width: 100%;     /* Full width on mobile */
     }
 }
 
-        /* Theme-specific gradients */
-        .theme-80s {
-            background: linear-gradient(135deg, #ffd1ff 0%, #ff8aff 100%);
+/* This creates the space between title and button */
+.button-container {
+    margin-top: auto;       /* Push to bottom */
+}
+
+        .points-badge {
+            background-color: #059669;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.875rem;
+            white-space: nowrap;
         }
 
-        .theme-90s {
-            background: linear-gradient(135deg, #b4ecff 0%, #3dbbff 100%);
+        /* Mobile Optimization */
+        @media (max-width: 640px) {
+            .challenge-card {
+                padding: 0.75rem;
+            }
         }
 
-        .theme-sports {
-            background: linear-gradient(135deg, #c8ffcd 0%, #4ddb57 100%);
-        }
-
-        .theme-tech {
-            background: linear-gradient(135deg, #ccd5ff 0%, #4d6cff 100%);
-        }
-
-        .theme-pop {
-            background: linear-gradient(135deg, #fff2cc 0%, #ffb700 100%);
-        }
-
-        .theme-genz {
-            background: linear-gradient(135deg, #f2d1ff 0%, #c44dff 100%);
-        }
+        /* Theme gradients - renamed for random selection */
+        .theme-gradient-1 { background: linear-gradient(135deg, #ffd1ff 0%, #ff8aff 100%); }
+        .theme-gradient-2 { background: linear-gradient(135deg, #b4ecff 0%, #3dbbff 100%); }
+        .theme-gradient-3 { background: linear-gradient(135deg, #c8ffcd 0%, #4ddb57 100%); }
+        .theme-gradient-4 { background: linear-gradient(135deg, #ccd5ff 0%, #4d6cff 100%); }
+        .theme-gradient-5 { background: linear-gradient(135deg, #fff2cc 0%, #ffb700 100%); }
+        .theme-gradient-6 { background: linear-gradient(135deg, #f2d1ff 0%, #c44dff 100%); }
 
         /* Navbar Styles */
         .navbar {

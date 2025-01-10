@@ -3,6 +3,8 @@ class AdminManager {
         this.initializeElements();
         this.bindEvents();
         this.initializeTooltips();
+        this.frameworkData = null;
+        this.currentStep = 'framework';
     }
 
     initializeElements() {
@@ -19,22 +21,25 @@ class AdminManager {
 
         // Loading states
         this.loadingStates = new Map();
+
+        this.frameworkForm = document.getElementById('frameworkForm');
+        this.frameworkReviewForm = document.getElementById('frameworkReviewForm');
+        this.loadingState = document.getElementById('loadingState');
+        this.loadingMessage = document.getElementById('loadingMessage');
+        this.progressBar = document.querySelector('.progress-bar');
+        this.stepFramework = document.getElementById('stepFramework');
+        this.stepQuestions = document.getElementById('stepQuestions');
     }
 
     bindEvents() {
         // Challenge creation
-        if (this.createChallengeForm) {
-            this.createChallengeForm.addEventListener('submit', (e) => this.handleChallengeCreate(e));
+        if (this.frameworkForm) {
+            this.frameworkForm.addEventListener('submit', (e) => this.handleFrameworkGenerate(e));
         }
 
         // Regenerate buttons
         document.querySelectorAll('form[data-regenerate-form]').forEach(form => {
             form.addEventListener('submit', (e) => this.handleRegenerate(e));
-        });
-
-        // Delete subject buttons
-        document.querySelectorAll('.delete-subject').forEach(button => {
-            button.addEventListener('click', (e) => this.handleDeleteSubject(e));
         });
 
         // Challenge deletion
@@ -59,6 +64,15 @@ class AdminManager {
             });
         });
 
+        if (this.frameworkReviewForm) {
+            this.frameworkReviewForm.addEventListener('submit', (e) => this.handleQuestionGenerate(e));
+        }
+
+        const editFrameworkBtn = document.getElementById('editFrameworkBtn');
+        if (editFrameworkBtn) {
+            editFrameworkBtn.addEventListener('click', () => this.moveToStep('framework'));
+        }
+
         // Restore last active tab
         const lastTab = localStorage.getItem('lastActiveTab');
         if (lastTab) {
@@ -69,140 +83,116 @@ class AdminManager {
         }
     }
 
-    async handleChallengeCreate(e) {
+    async handleFrameworkGenerate(e) {
         e.preventDefault();
         const form = e.target;
         const submitButton = form.querySelector('button[type="submit"]');
 
         try {
-            // Show loading state
-            this.setLoading(submitButton, true);
-
+            this.setFrameworkLoading(true, 'Generating framework...');
+            
             const formData = new FormData(form);
-            const response = await fetch(form.action, {
+            const response = await fetch('/admin/challenge/framework', {
                 method: 'POST',
-                body: formData
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    title: formData.get('challenge_title'),
+                    description: formData.get('challenge_description'),
+                    publish_date: formData.get('publish_date')
+                })
             });
 
             if (!response.ok) {
-                const data = await response.json();
-                throw new Error(data.error || 'Failed to create challenge');
+                throw new Error('Failed to generate framework');
+            }
+
+            const data = await response.json();
+            this.frameworkData = data.framework;
+            
+            this.displayFramework(this.frameworkData);
+            this.moveToStep('review');
+
+        } catch (error) {
+            console.error('Error generating framework:', error);
+            this.showError(error.message || 'Failed to generate framework');
+        } finally {
+            this.setFrameworkLoading(false);
+        }
+    }
+
+    async handleQuestionGenerate(e) {
+        e.preventDefault();
+        
+        try {
+            this.setFrameworkLoading(true, 'Generating questions...');
+            
+            const response = await fetch('/admin/challenge', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    framework: this.frameworkData,
+                    publish_date: this.publishDateInput.value
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to generate questions');
             }
 
             // Success - reload page to show new challenge
             location.reload();
 
         } catch (error) {
-            console.error('Error creating challenge:', error);
-            this.showError(error.message || 'Failed to create challenge');
-            this.setLoading(submitButton, false);
+            console.error('Error generating questions:', error);
+            this.showError(error.message || 'Failed to generate questions');
+        } finally {
+            this.setFrameworkLoading(false);
         }
     }
 
-    async handleRegenerate(e) {
-        e.preventDefault();
-        const form = e.target;
-        const submitButton = form.querySelector('button[type="submit"]');
-
-        try {
-            // Show loading state
-            this.setLoading(submitButton, true);
-
-            const formData = new FormData(form);
-            const response = await fetch(form.action, {
-                method: 'POST',
-                body: formData
-            });
-
-            if (!response.ok) {
-                const data = await response.json();
-                throw new Error(data.error || 'Failed to regenerate questions');
+    displayFramework(framework) {
+        ['easy', 'medium', 'hard'].forEach(difficulty => {
+            const content = document.querySelector(`#${difficulty}Framework .framework-content`);
+            if (content && framework[difficulty]) {
+                content.innerHTML = `
+                    <dl>
+                        <dt>Focus</dt>
+                        <dd>${this.escapeHtml(framework[difficulty].focus || '')}</dd>
+                        
+                        <dt>Knowledge Level</dt>
+                        <dd>${this.escapeHtml(framework[difficulty].knowledge || '')}</dd>
+                        
+                        <dt>Complexity</dt>
+                        <dd>${this.escapeHtml(framework[difficulty].complexity || '')}</dd>
+                        
+                        <dt>Learning Value</dt>
+                        <dd>${this.escapeHtml(framework[difficulty].learning || '')}</dd>
+                        
+                        <dt>Engagement Strategy</dt>
+                        <dd>${this.escapeHtml(framework[difficulty].engagement || '')}</dd>
+                    </dl>
+                `;
             }
-
-            // Success - reload page to show new questions
-            location.reload();
-
-        } catch (error) {
-            console.error('Error regenerating questions:', error);
-            this.showError(error.message || 'Failed to regenerate questions');
-            this.setLoading(submitButton, false);
-        }
+        });
     }
 
-    async handlePublish(e) {
-        e.preventDefault();
-        const form = e.target;
-        const submitButton = form.querySelector('button[type="submit"]');
-
-        if (!confirm('Are you sure you want to publish this challenge? This cannot be undone.')) {
-            return;
-        }
-
-        try {
-            // Show loading state
-            this.setLoading(submitButton, true);
-
-            const response = await fetch(form.action, {
-                method: 'POST'
-            });
-
-            if (!response.ok) {
-                const data = await response.json();
-                throw new Error(data.error || 'Failed to publish challenge');
-            }
-
-            // Success - reload page to show updated status
-            location.reload();
-
-        } catch (error) {
-            console.error('Error publishing challenge:', error);
-            this.showError(error.message || 'Failed to publish challenge');
-            this.setLoading(submitButton, false);
-        }
-    }
-
-    async handleDeleteSubject(e) {
-        const button = e.currentTarget;
-        const subjectId = button.dataset.subjectId;
-        const subjectName = button.dataset.subjectName;
-
-        console.log(`Attempting to delete subject: ${subjectName} (ID: ${subjectId})`);
+    moveToStep(step) {
+        this.currentStep = step;
         
-        if (!confirm(`Are you sure you want to delete the subject "${subjectName}"?\n\nThis will permanently delete:\n- All challenges using this subject\n- All games and categories\n- All game sessions and attempts\n\nThis action cannot be undone.`)) {
-            return;
-        }
-
-        try {
-            // Show loading state
-            this.setLoading(button, true);
-
-            const response = await fetch(`/admin/subject/${subjectId}`, {
-                method: 'DELETE',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            });
-
-            const data = await response.json();
-            
-            if (!response.ok) {
-                throw new Error(data.error || 'Failed to delete subject');
-            }
-
-            // Remove the table row with animation
-            const row = button.closest('tr');
-            row.style.transition = 'opacity 0.5s';
-            row.style.opacity = '0';
-            setTimeout(() => row.remove(), 500);
-
-            // Show success message
-            this.showSuccess(`Subject "${subjectName}" deleted successfully`);
-
-        } catch (error) {
-            console.error('Error deleting subject:', error);
-            this.showError(error.message || 'Failed to delete subject');
-            this.setLoading(button, false);
-        }
+        // Update visibility
+        this.frameworkForm.classList.toggle('d-none', step !== 'framework');
+        this.frameworkReviewForm.classList.toggle('d-none', step !== 'review');
+        
+        // Update progress bar
+        this.progressBar.style.width = step === 'framework' ? '0%' : '100%';
+        
+        // Update step indicators
+        this.stepFramework.classList.toggle('active', step === 'framework');
+        this.stepQuestions.classList.toggle('active', step === 'review');
     }
 
     async handleChallengeDelete(e) {
@@ -326,6 +316,16 @@ class AdminManager {
             element.disabled = false;
             element.innerHTML = this.loadingStates.get(element);
             this.loadingStates.delete(element);
+        }
+    }
+
+    setFrameworkLoading(isLoading, message = '') {
+        this.loadingState.classList.toggle('d-none', !isLoading);
+        this.frameworkForm.classList.toggle('d-none', isLoading);
+        this.frameworkReviewForm.classList.toggle('d-none', isLoading);
+        
+        if (message) {
+            this.loadingMessage.textContent = message;
         }
     }
 

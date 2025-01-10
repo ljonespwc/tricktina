@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="header-gradient text-white mb-5">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-4">Admin Dashboard</h1>
+    </div>
+</header>
+
+<div class="container">
+    <div class="row g-4">
+        <div class="col-lg-8 offset-lg-2">
+            <!-- Add Subject Card -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-plus-circle text-purple"></i>
+                        <span class="h3 mb-0">Add New Subject</span>
+                    </h2>
+                    <form action="{{ url_for('main.add_subject') }}" method="POST">
+                        <div class="mb-4">
+                            <label for="name" class="form-label fw-medium">Subject Name</label>
+                            <input type="text" class="form-control prompt-input" id="name" name="name" required
+                                placeholder="e.g., Classic Movies, World History, Pop Music...">
+                        </div>
+                        <div class="mb-4">
+                            <label for="description" class="form-label fw-medium">Description (Optional)</label>
+                            <textarea class="form-control prompt-input" id="description" name="description" rows="3"
+                                placeholder="e.g., Focus on Hollywood films from 1920-1960, including silent era, golden age..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-purple">
+                            <i class="fas fa-save me-2"></i>
+                            Add Subject
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Create Challenge Card -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-calendar-plus text-purple"></i>
+                        <span class="h3 mb-0">Create Daily Challenge</span>
+                    </h2>
+                    <form action="{{ url_for('main.create_challenge') }}" method="POST" id="createChallengeForm">
+                        <div class="mb-4">
+                            <label for="subject_id" class="form-label fw-medium">Select Subject</label>
+                            <select class="form-select prompt-input" id="subject_id" name="subject_id" required>
+                                <option value="">Choose a subject...</option>
+                                {% for subject in subjects %}
+                                <option value="{{ subject.id }}">{{ subject.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="publish_date" class="form-label fw-medium">Publish Date</label>
+                            <input type="date" class="form-control prompt-input" id="publish_date" name="publish_date"
+                                required min="{{ today }}" value="{{ today }}">
+                        </div>
+                        <button type="submit" class="btn btn-purple" id="createChallengeBtn">
+                            <i class="fas fa-magic me-2"></i>
+                            Generate Challenge
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Upcoming Challenges -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-calendar text-purple"></i>
+                        <span class="h3 mb-0">Upcoming Challenges</span>
+                    </h2>
+                    <div class="challenges-list">
+                        {% for challenge in upcoming_challenges %}
+                        <div class="challenge-card mb-3 p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h3 class="h5 mb-1">{{ challenge.subject.name }}</h3>
+                                    <p class="text-muted mb-0">
+                                        <i class="fas fa-calendar-day me-1"></i>
+                                        {{ challenge.publish_date.strftime('%Y-%m-%d') }}
+                                    </p>
+                                </div>
+                                <span class="badge 
+                                    {% if challenge.status == 'published' %}bg-success
+                                    {% elif challenge.status == 'private' %}bg-secondary
+                                    {% else %}bg-warning{% endif %}">
+                                    {{ challenge.status|title }}
+                                </span>
+                            </div>
+
+                            <!-- Preview Tabs -->
+                            <ul class="nav nav-tabs mb-3" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" data-bs-toggle="tab"
+                                        data-bs-target="#easy-{{ challenge.id }}" type="button">Easy</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" data-bs-toggle="tab"
+                                        data-bs-target="#medium-{{ challenge.id }}" type="button">Medium</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" data-bs-toggle="tab"
+                                        data-bs-target="#hard-{{ challenge.id }}" type="button">Hard</button>
+                                </li>
+                            </ul>
+
+                            <!-- Tab Content -->
+                            <div class="tab-content">
+                                {% for challenge_game in challenge.template_games %}
+                                <div class="tab-pane fade {% if challenge_game.difficulty == 'easy' %}show active{% endif %}"
+                                    id="{{ challenge_game.difficulty }}-{{ challenge.id }}">
+
+                                    <!-- Categories Preview -->
+                                    <div class="categories-preview">
+                                        {% for category in challenge_game.game.categories|sort(attribute='order') %}
+                                        <div class="category-item mb-2">
+                                            <strong>{{ category.name }}</strong>
+                                            <p class="mb-1 small">Q: {{ category.question }}</p>
+                                            <p class="mb-0 small text-success">A: {{ category.answer }}</p>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+
+                                    <!-- Regenerate Button -->
+                                    <form
+                                        action="{{ url_for('main.regenerate_challenge_game', challenge_id=challenge.id) }}"
+                                        method="POST" class="mt-3">
+                                        <input type="hidden" name="difficulty" value="{{ challenge_game.difficulty }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-purple">
+                                            <i class="fas fa-sync-alt me-1"></i>
+                                            Regenerate {{ challenge_game.difficulty|title }}
+                                        </button>
+                                    </form>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Action Buttons -->
+                            {% if challenge.status == 'draft' %}
+                            <div class="mt-3">
+                                {% if challenge.status == 'draft' %}
+                                <form action="{{ url_for('main.publish_challenge', challenge_id=challenge.id) }}"
+                                    method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="fas fa-check me-1"></i>Publish
+                                    </button>
+                                </form>
+                                <form
+                                    action="{{ url_for('main.publish_challenge_privately', challenge_id=challenge.id) }}"
+                                    method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-lock me-1"></i>Publish Privately
+                                    </button>
+                                </form>
+                                <!-- Add this delete button -->
+                                <button class="btn btn-sm btn-outline-danger delete-challenge"
+                                    data-challenge-id="{{ challenge.id }}"
+                                    data-challenge-name="{{ challenge.subject.name }}">
+                                    <i class="fas fa-trash me-1"></i>Delete
+                                </button>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="text-center text-muted p-4">
+                            <i class="fas fa-calendar-plus mb-2 fs-3"></i>
+                            <p class="mb-0">No upcoming challenges</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- In admin.html, add a new card -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-lock text-purple"></i>
+                        <span class="h3 mb-0">Private Challenges</span>
+                    </h2>
+                    <div class="challenges-list">
+                        {% for challenge in private_challenges %}
+                        <div class="challenge-card mb-3 p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h3 class="h5 mb-1">{{ challenge.subject.name }}</h3>
+                                    <p class="text-muted mb-0">
+                                        <i class="fas fa-calendar-day me-1"></i>
+                                        {{ challenge.publish_date.strftime('%Y-%m-%d') }}
+                                    </p>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <input type="text" class="form-control form-control-sm"
+                                        value="{{ url_for('main.start_challenge', challenge_id=challenge.id, _external=True) }}"
+                                        readonly>
+                                    <button class="btn btn-sm btn-outline-danger delete-private-challenge"
+                                        data-challenge-id="{{ challenge.id }}"
+                                        data-challenge-name="{{ challenge.subject.name }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Available Subjects -->
+            <div class="card">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-list text-purple"></i>
+                        <span class="h3 mb-0">Available Subjects</span>
+                    </h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="border-0">Subject</th>
+                                    <th class="border-0">Challenges</th>
+                                    <th class="border-0">Total Plays</th>
+                                    <th class="border-0">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for subject in subjects %}
+                                <tr>
+                                    <td>{{ subject.name }}</td>
+                                    <td>{{ subject.challenges|length }}</td>
+                                    <td>{{ subject.total_plays }}</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-danger delete-subject"
+                                            data-subject-id="{{ subject.id }}" data-subject-name="{{ subject.name }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+{{ super() }}
+<style>
+    .bg-purple {
+        background-color: #7c3aed;
+    }
+
+    .text-purple {
+        color: #7c3aed;
+    }
+
+    .btn-purple {
+        background-color: #7c3aed;
+        color: white;
+    }
+
+    .btn-purple:hover {
+        background-color: #6d28d9;
+        color: white;
+    }
+
+    .table> :not(caption)>*>* {
+        padding: 1rem 0.75rem;
+    }
+
+    .badge {
+        font-weight: 500;
+        padding: 0.5em 0.75em;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}" type="module"></script>
+{% endblock %}

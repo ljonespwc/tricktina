@@ -66,40 +66,42 @@
                     </span>
                 </div>
             </div>
-            <!-- Categories Grid -->
-            <div class="categories-grid mb-4">
-                {% for category in game.categories %}
-                <div class="card category-card mb-3 
-                        {% if category.id in completed_categories %}complete
-                        {% elif category.id in defeated_categories %}defeated
-                        {% elif category.id == active_category_id %}active{% endif %}" data-category-id="{{ category.id }}"
-                    role="button">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h3 class="h5 mb-0">{{ category.name }}</h3>
-                            <div class="d-flex align-items-center">
-                                {% if category.id in completed_categories %}
-                                <span class="badge bg-success">
-                                    <i class="fas fa-check me-1"></i>Complete
-                                </span>
-                                {% elif category.id in defeated_categories %}
-                                <span class="badge bg-danger">
-                                    <i class="fas fa-times me-1"></i>Defeated
-                                </span>
-                                {% endif %}
+                <!-- Categories Grid -->
+                <div class="categories-grid mb-4">
+                    {% for category in game.categories %}
+                    <div class="card category-card mb-3 
+                            {% if category.id in completed_categories %}complete
+                            {% elif category.id in defeated_categories %}defeated
+                            {% elif category.id == active_category_id %}active{% endif %}" data-category-id="{{ category.id }}"
+                        role="button">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h3 class="h5 mb-0">
+                                    {{ loop.index }}. {{ category.name }}
+                                </h3>
+                                <div class="d-flex align-items-center">
+                                    {% if category.id in completed_categories %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check me-1"></i>Complete
+                                    </span>
+                                    {% elif category.id in defeated_categories %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-times me-1"></i>Defeated
+                                    </span>
+                                    {% endif %}
+                                </div>
                             </div>
-                        </div>
-                        {% if (category.id in completed_categories or category.id in defeated_categories) and category_stats %}
-                        <div class="mt-2 small text-muted">
-                            <div>Points: {{ category_stats[category.id].points if category.id in completed_categories else 0 }}
+                            {% if (category.id in completed_categories or category.id in defeated_categories) and category_stats %}
+                            <div class="mt-2 small text-muted">
+                                <div>Points: {{ category_stats[category.id].points if category.id in completed_categories else 0 }}
+                                </div>
+                                <div>Attempts: {{ category_stats[category.id].attempts }}</div>
                             </div>
-                            <div>Attempts: {{ category_stats[category.id].attempts }}</div>
+                            {% endif %}
                         </div>
-                        {% endif %}
                     </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
-            </div>
             <div class="text-center mt-4" id="challengeProgressContainer"
                 style="display: {{ 'block' if challenge_progress.completed else 'none' }}">
                 <a href="{{ url_for('main.view_challenge_summary', progress_id=challenge_progress.id) }}"

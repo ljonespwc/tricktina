@@ -3,7 +3,7 @@ from flask_login import login_required, current_user
 from datetime import datetime, timedelta, date
 from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress, TriviaTeam
 from .utils.game_manager import GameManager
-from .utils.openai_helper import generate_categories
+from .utils.openai_helper import generate_categories, generate_difficulty_framework
 from .utils.filters import timeago
 
 bp = Blueprint('main', __name__)
@@ -23,13 +23,19 @@ def home():
     if current_user.is_authenticated:
         today = date.today()
         
-        # Get today's published challenges
-        todays_challenges = Challenge.query.filter(
+        # Get today's published challenge (just one)
+        todays_challenge = Challenge.query.filter(
             Challenge.publish_date == today,
             Challenge.status == 'published'
-        ).all()
+        ).order_by(
+            Challenge.created_at  # Get earliest created one first
+            # Or could use Challenge.id for same effect
+        ).first()  # Only get one
         
-        # Get user's active and completed challenges
+        # Wrap in list to maintain template compatibility
+        todays_challenges = [todays_challenge] if todays_challenge else []
+        
+        # Rest remains the same
         active_challenges = ChallengeProgress.query.filter_by(
             user_id=current_user.id,
             completed=False
@@ -40,7 +46,6 @@ def home():
             completed=True
         ).order_by(ChallengeProgress.completed_at.desc()).all()
 
-        # Check if user has any challenges today
         has_challenge_today = any(
             (c.completed_at and c.completed_at.date() == today) or
             (c.started_at and c.started_at.date() == today)
@@ -510,62 +515,62 @@ def admin_dashboard():
                          upcoming_challenges=upcoming_challenges,
                          private_challenges=private_challenges)
 
-@bp.route('/admin/subject', methods=['POST'])
-@login_required
-def add_subject():
-    if current_user.role != 'admin':
-        flash('Unauthorized access', 'error')
-        return redirect(url_for('main.admin_dashboard'))
+# @bp.route('/admin/subject', methods=['POST'])
+# @login_required
+# def add_subject():
+#     if current_user.role != 'admin':
+#         flash('Unauthorized access', 'error')
+#         return redirect(url_for('main.admin_dashboard'))
     
-    name = request.form.get('name')
-    description = request.form.get('description')
+#     name = request.form.get('name')
+#     description = request.form.get('description')
     
-    if not name:
-        flash('Subject name is required', 'error')
-        return redirect(url_for('main.admin_dashboard'))
+#     if not name:
+#         flash('Subject name is required', 'error')
+#         return redirect(url_for('main.admin_dashboard'))
     
-    try:
-        subject = Subject(name=name, description=description)
-        db.session.add(subject)
-        db.session.commit()
+#     try:
+#         subject = Subject(name=name, description=description)
+#         db.session.add(subject)
+#         db.session.commit()
         
-        flash('Subject added successfully!', 'success')
+#         flash('Subject added successfully!', 'success')
         
-    except Exception as e:
-        db.session.rollback()
-        flash(f'Error adding subject: {str(e)}', 'error')
+#     except Exception as e:
+#         db.session.rollback()
+#         flash(f'Error adding subject: {str(e)}', 'error')
     
-    return redirect(url_for('main.admin_dashboard'))
+#     return redirect(url_for('main.admin_dashboard'))
 
-@bp.route('/admin/settings', methods=['POST'])
-@login_required
-def update_settings():
-    """Update subject settings"""
-    if current_user.role != 'admin':
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+# @bp.route('/admin/settings', methods=['POST'])
+# @login_required
+# def update_settings():
+#     """Update subject settings"""
+#     if current_user.role != 'admin':
+#         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
         
-    subject_id = request.form.get('subject_id', type=int)
-    max_attempts = request.form.get('max_attempts', type=int)
+#     subject_id = request.form.get('subject_id', type=int)
+#     max_attempts = request.form.get('max_attempts', type=int)
     
-    if not subject_id or not max_attempts or max_attempts < 1:
-        flash('Invalid settings data', 'error')
-        return redirect(url_for('main.admin_dashboard'))
+#     if not subject_id or not max_attempts or max_attempts < 1:
+#         flash('Invalid settings data', 'error')
+#         return redirect(url_for('main.admin_dashboard'))
     
-    try:
-        subject = Subject.query.get(subject_id)
-        if not subject:
-            flash('Subject not found', 'error')
-            return redirect(url_for('main.admin_dashboard'))
+#     try:
+#         subject = Subject.query.get(subject_id)
+#         if not subject:
+#             flash('Subject not found', 'error')
+#             return redirect(url_for('main.admin_dashboard'))
             
-        subject.max_attempts = max_attempts
-        db.session.commit()
-        flash('Settings updated successfully!', 'success')
+#         subject.max_attempts = max_attempts
+#         db.session.commit()
+#         flash('Settings updated successfully!', 'success')
         
-    except Exception as e:
-        db.session.rollback()
-        flash(f'Error updating settings: {str(e)}', 'error')
+#     except Exception as e:
+#         db.session.rollback()
+#         flash(f'Error updating settings: {str(e)}', 'error')
     
-    return redirect(url_for('main.admin_dashboard'))
+#     return redirect(url_for('main.admin_dashboard'))
 
 @bp.route('/stats')
 @login_required
@@ -850,50 +855,70 @@ def global_leaderboard():
 @login_required
 def create_challenge():
     if current_user.role != 'admin':
-        flash('Unauthorized access', 'error')
-        return redirect(url_for('main.admin_dashboard'))
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     
     try:
-        subject_id = request.form.get('subject_id')
-        publish_date = request.form.get('publish_date')
+        # Get stored challenge data
+        pending_challenge = session.pop('pending_challenge', None)
+        if not pending_challenge:
+            return jsonify({'success': False, 'error': 'No pending challenge found'}), 400
         
-        if not all([subject_id, publish_date]):
-            flash('Missing required fields', 'error')
-            return redirect(url_for('main.admin_dashboard'))
-            
-        # Create the challenge
+        title = pending_challenge['title']
+        description = pending_challenge['description']
+        publish_date = pending_challenge['publish_date']
+        framework = pending_challenge['framework']
+        
+        # Create subject and challenge (existing code)
+        subject = Subject(name=title, description=description)
+        db.session.add(subject)
+        db.session.flush()
+        
         challenge = Challenge(
-            subject_id=subject_id,
+            subject_id=subject.id,
             publish_date=date.fromisoformat(publish_date),
             status='draft'
         )
         db.session.add(challenge)
         db.session.flush()
         
-        # Track questions across all difficulties
-        previous_questions = set()
+        # Track content across difficulties
+        used_content = []
         
         # Create games for each difficulty
         difficulties = ['easy', 'medium', 'hard']
         for difficulty in difficulties:
+            print(f"\nGenerating {difficulty} difficulty questions...")
+            
             # Create Game record
             game = Game(
-                subject_id=subject_id,
+                subject_id=subject.id,
                 creator_id=current_user.id,
                 difficulty=difficulty
             )
             db.session.add(game)
             db.session.flush()
             
-            # Create categories for this game
+            # Build previous content context
+            previous_content = ""
+            if used_content:
+                previous_content = "\nPreviously used topics/answers (AVOID THESE):\n" + \
+                    "\n".join(f"- {item}" for item in used_content)
+            
+            # Generate categories with previous content awareness
             categories = generate_categories(
-                subject=challenge.subject.name,
-                subject_description=challenge.subject.description,
+                subject=title,
+                subject_description=description,
                 difficulty=difficulty,
                 count=5,
-                previous_questions=previous_questions
+                difficulty_framework=framework,
+                previous_content=previous_content
             )
             
+            # Track what was generated
+            for cat in categories:
+                used_content.append(f"{cat['answer']} ({cat['name']})")
+            
+            # Create categories (existing code)
             for i, cat_data in enumerate(categories, 1):
                 category = Category(
                     game_id=game.id,
@@ -915,30 +940,49 @@ def create_challenge():
             db.session.add(challenge_game)
         
         db.session.commit()
-        flash('Challenge created successfully!', 'success')
+        return jsonify({'success': True})
         
     except Exception as e:
         db.session.rollback()
-        
-        # Detailed error logging
-        import traceback
-        print("\n=== Challenge Creation Error ===")
-        print(f"Error Type: {type(e).__name__}")
-        print(f"Error Message: {str(e)}")
-        print("\nFull Traceback:")
-        print(traceback.format_exc())
-        
-        # If there's category data available, print it
-        if 'categories' in locals():
-            print("\nLast Generated Categories:")
-            import json
-            print(json.dumps(categories, indent=2))
-        
-        print("===============================\n")
-        
-        flash(f'Error creating challenge: {str(e)}', 'error')
+        print(f"Error creating challenge: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@bp.route('/admin/challenge/framework', methods=['POST'])
+@login_required
+def create_challenge_framework():
+    if current_user.role != 'admin':
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     
-    return redirect(url_for('main.admin_dashboard'))
+    try:
+        data = request.get_json()
+        title = data.get('title')
+        description = data.get('description')
+        
+        if not title:
+            return jsonify({'success': False, 'error': 'Challenge title is required'}), 400
+
+        # Generate framework using OpenAI
+        framework = generate_difficulty_framework(
+            subject_title=title,
+            subject_description=description
+        )
+        
+        # Store in session for use in question generation
+        session['pending_challenge'] = {
+            'title': title,
+            'description': description,
+            'publish_date': data.get('publish_date'),
+            'framework': framework
+        }
+        
+        return jsonify({
+            'success': True,
+            'framework': framework
+        })
+        
+    except Exception as e:
+        print(f"Error creating framework: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/admin/challenge/<int:challenge_id>')
 @login_required
@@ -984,21 +1028,21 @@ def regenerate_challenge_game(challenge_id):
             difficulty=difficulty
         ).first_or_404()
 
-        # Collect existing questions from other difficulties
-        previous_questions = set()
-        for other_game in ChallengeGame.query.filter_by(challenge_id=challenge_id).all():
-            if other_game.difficulty != difficulty:  # Skip the difficulty we're regenerating
-                for category in other_game.game.categories:
-                    question_key = f"{category.question.lower()} | {category.answer.lower()}"
-                    previous_questions.add(question_key)
+        # # Collect existing questions from other difficulties
+        # previous_questions = set()
+        # for other_game in ChallengeGame.query.filter_by(challenge_id=challenge_id).all():
+        #     if other_game.difficulty != difficulty:  # Skip the difficulty we're regenerating
+        #         for category in other_game.game.categories:
+        #             question_key = f"{category.question.lower()} | {category.answer.lower()}"
+        #             previous_questions.add(question_key)
         
         # Generate new categories
         new_categories = generate_categories(
             subject=challenge.subject.name,
             subject_description=challenge.subject.description,
             difficulty=difficulty,
-            count=5,
-            previous_questions=previous_questions  # Pass existing questions
+            count=5
+            # previous_questions=previous_questions  # Pass existing questions
         )
         
         # Delete existing categories
@@ -1012,6 +1056,7 @@ def regenerate_challenge_game(challenge_id):
                 question=cat_data['question'],
                 answer=cat_data['answer'],
                 answer_choices=cat_data['answer_choices'],
+                hint=cat_data['hint'],
                 order=i
             )
             db.session.add(category)
@@ -1065,85 +1110,85 @@ def publish_challenge_privately(challenge_id):
     
     return redirect(url_for('main.admin_dashboard'))
 
-@bp.route('/admin/subject/<int:subject_id>', methods=['DELETE'])
-@login_required
-def delete_subject(subject_id):
-    if current_user.role != 'admin':
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+# @bp.route('/admin/subject/<int:subject_id>', methods=['DELETE'])
+# @login_required
+# def delete_subject(subject_id):
+#     if current_user.role != 'admin':
+#         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     
-    try:
-        subject = Subject.query.get_or_404(subject_id)
+#     try:
+#         subject = Subject.query.get_or_404(subject_id)
         
-        # Get all games for this subject
-        games = Game.query.filter_by(subject_id=subject_id).all()
-        game_ids = [g.id for g in games]
+#         # Get all games for this subject
+#         games = Game.query.filter_by(subject_id=subject_id).all()
+#         game_ids = [g.id for g in games]
         
-        # Get all challenges for this subject
-        challenges = Challenge.query.filter_by(subject_id=subject_id).all()
-        challenge_ids = [c.id for c in challenges]
+#         # Get all challenges for this subject
+#         challenges = Challenge.query.filter_by(subject_id=subject_id).all()
+#         challenge_ids = [c.id for c in challenges]
 
-        if game_ids:
-            # First, update challenge_progress records to remove session references
-            ChallengeProgress.query.filter(
-                db.or_(
-                    ChallengeProgress.easy_session_id.in_(
-                        GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
-                    ),
-                    ChallengeProgress.medium_session_id.in_(
-                        GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
-                    ),
-                    ChallengeProgress.hard_session_id.in_(
-                        GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
-                    )
-                )
-            ).update({
-                'easy_session_id': None,
-                'medium_session_id': None,
-                'hard_session_id': None
-            }, synchronize_session=False)
+#         if game_ids:
+#             # First, update challenge_progress records to remove session references
+#             ChallengeProgress.query.filter(
+#                 db.or_(
+#                     ChallengeProgress.easy_session_id.in_(
+#                         GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
+#                     ),
+#                     ChallengeProgress.medium_session_id.in_(
+#                         GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
+#                     ),
+#                     ChallengeProgress.hard_session_id.in_(
+#                         GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
+#                     )
+#                 )
+#             ).update({
+#                 'easy_session_id': None,
+#                 'medium_session_id': None,
+#                 'hard_session_id': None
+#             }, synchronize_session=False)
 
-            # Delete in this order:
-            # 1. Category attempts
-            CategoryAttempt.query.filter(
-                CategoryAttempt.category_id.in_(
-                    Category.query.filter(Category.game_id.in_(game_ids)).with_entities(Category.id)
-                )
-            ).delete(synchronize_session=False)
+#             # Delete in this order:
+#             # 1. Category attempts
+#             CategoryAttempt.query.filter(
+#                 CategoryAttempt.category_id.in_(
+#                     Category.query.filter(Category.game_id.in_(game_ids)).with_entities(Category.id)
+#                 )
+#             ).delete(synchronize_session=False)
             
-            # 2. Categories
-            Category.query.filter(Category.game_id.in_(game_ids)).delete(synchronize_session=False)
+#             # 2. Categories
+#             Category.query.filter(Category.game_id.in_(game_ids)).delete(synchronize_session=False)
             
-            # 3. Game sessions
-            GameSession.query.filter(GameSession.game_id.in_(game_ids)).delete(synchronize_session=False)
+#             # 3. Game sessions
+#             GameSession.query.filter(GameSession.game_id.in_(game_ids)).delete(synchronize_session=False)
 
-        if challenge_ids:
-            # 4. Challenge progress (delete before challenge games and challenges)
-            ChallengeProgress.query.filter(
-                ChallengeProgress.challenge_id.in_(challenge_ids)
-            ).delete(synchronize_session=False)
+#         if challenge_ids:
+#             # 4. Challenge progress (delete before challenge games and challenges)
+#             ChallengeProgress.query.filter(
+#                 ChallengeProgress.challenge_id.in_(challenge_ids)
+#             ).delete(synchronize_session=False)
             
-            # 5. Challenge games
-            ChallengeGame.query.filter(
-                ChallengeGame.challenge_id.in_(challenge_ids)
-            ).delete(synchronize_session=False)
+#             # 5. Challenge games
+#             ChallengeGame.query.filter(
+#                 ChallengeGame.challenge_id.in_(challenge_ids)
+#             ).delete(synchronize_session=False)
             
-            # 6. Challenges
-            Challenge.query.filter(Challenge.id.in_(challenge_ids)).delete(synchronize_session=False)
+#             # 6. Challenges
+#             Challenge.query.filter(Challenge.id.in_(challenge_ids)).delete(synchronize_session=False)
 
-        if game_ids:
-            # 7. Games
-            Game.query.filter(Game.id.in_(game_ids)).delete(synchronize_session=False)
+#         if game_ids:
+#             # 7. Games
+#             Game.query.filter(Game.id.in_(game_ids)).delete(synchronize_session=False)
 
-        # Finally delete the subject
-        db.session.delete(subject)
-        db.session.commit()
+#         # Finally delete the subject
+#         db.session.delete(subject)
+#         db.session.commit()
         
-        return jsonify({'success': True})
+#         return jsonify({'success': True})
         
-    except Exception as e:
-        db.session.rollback()
-        print(f"Error deleting subject: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+    # except Exception as e:
+    #     db.session.rollback()
+    #     print(f"Error deleting subject: {str(e)}")
+    #     return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/admin/challenge/<int:challenge_id>', methods=['DELETE'])
 @login_required

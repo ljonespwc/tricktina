@@ -10,32 +10,6 @@
 <div class="container">
     <div class="row g-4">
         <div class="col-lg-8 offset-lg-2">
-            <!-- Add Subject Card -->
-            <div class="card mb-4">
-                <div class="card-body p-4">
-                    <h2 class="d-flex align-items-center gap-2 mb-4">
-                        <i class="fas fa-plus-circle text-purple"></i>
-                        <span class="h3 mb-0">Add New Subject</span>
-                    </h2>
-                    <form action="{{ url_for('main.add_subject') }}" method="POST">
-                        <div class="mb-4">
-                            <label for="name" class="form-label fw-medium">Subject Name</label>
-                            <input type="text" class="form-control prompt-input" id="name" name="name" required
-                                placeholder="e.g., Classic Movies, World History, Pop Music...">
-                        </div>
-                        <div class="mb-4">
-                            <label for="description" class="form-label fw-medium">Description (Optional)</label>
-                            <textarea class="form-control prompt-input" id="description" name="description" rows="3"
-                                placeholder="e.g., Focus on Hollywood films from 1920-1960, including silent era, golden age..."></textarea>
-                        </div>
-                        <button type="submit" class="btn btn-purple">
-                            <i class="fas fa-save me-2"></i>
-                            Add Subject
-                        </button>
-                    </form>
-                </div>
-            </div>
-
             <!-- Create Challenge Card -->
             <div class="card mb-4">
                 <div class="card-body p-4">
@@ -43,26 +17,83 @@
                         <i class="fas fa-calendar-plus text-purple"></i>
                         <span class="h3 mb-0">Create Daily Challenge</span>
                     </h2>
-                    <form action="{{ url_for('main.create_challenge') }}" method="POST" id="createChallengeForm">
+
+                    <!-- Step Indicator -->
+                    <div class="steps-indicator mb-4">
+                        <div class="d-flex justify-content-between position-relative">
+                            <div class="step active" id="stepFramework">
+                                <div class="step-circle">1</div>
+                                <div class="step-label">Framework</div>
+                            </div>
+                            <div class="step" id="stepQuestions">
+                                <div class="step-circle">2</div>
+                                <div class="step-label">Questions</div>
+                            </div>
+                            <div class="progress position-absolute" style="width: 100%; height: 2px; top: 20px; z-index: 0;">
+                                <div class="progress-bar bg-purple" role="progressbar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Framework Generation Form -->
+                    <form id="frameworkForm" class="active-step">
                         <div class="mb-4">
-                            <label for="subject_id" class="form-label fw-medium">Select Subject</label>
-                            <select class="form-select prompt-input" id="subject_id" name="subject_id" required>
-                                <option value="">Choose a subject...</option>
-                                {% for subject in subjects %}
-                                <option value="{{ subject.id }}">{{ subject.name }}</option>
-                                {% endfor %}
-                            </select>
+                            <label for="challenge_title" class="form-label fw-medium">Challenge Title</label>
+                            <input type="text" class="form-control prompt-input" id="challenge_title" name="challenge_title"
+                                required placeholder="e.g., Mind-Blowing Space Facts That Sound Fake But Are 100% Real">
+                            <div class="form-text">Create an engaging, buzzworthy title that captures interest</div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="challenge_description" class="form-label fw-medium">Challenge Description</label>
+                            <textarea class="form-control prompt-input" id="challenge_description" name="challenge_description"
+                                rows="3" placeholder="Describe the theme and scope of this challenge..."></textarea>
                         </div>
                         <div class="mb-4">
                             <label for="publish_date" class="form-label fw-medium">Publish Date</label>
-                            <input type="date" class="form-control prompt-input" id="publish_date" name="publish_date"
-                                required min="{{ today }}" value="{{ today }}">
+                            <input type="date" class="form-control prompt-input" id="publish_date" name="publish_date" required
+                                min="{{ today }}" value="{{ today }}">
                         </div>
-                        <button type="submit" class="btn btn-purple" id="createChallengeBtn">
-                            <i class="fas fa-magic me-2"></i>
-                            Generate Challenge
+                        <button type="submit" class="btn btn-purple" id="generateFrameworkBtn">
+                            <i class="fas fa-wand-magic-sparkles me-2"></i>
+                            Generate Framework
                         </button>
                     </form>
+
+                    <!-- Framework Review Form (initially hidden) -->
+                    <form id="frameworkReviewForm" class="d-none">
+                        <div class="framework-preview mb-4">
+                            <div class="difficulty-section mb-4" id="easyFramework">
+                                <h4 class="h5 mb-3">Easy Difficulty</h4>
+                                <div class="framework-content"></div>
+                            </div>
+                            <div class="difficulty-section mb-4" id="mediumFramework">
+                                <h4 class="h5 mb-3">Medium Difficulty</h4>
+                                <div class="framework-content"></div>
+                            </div>
+                            <div class="difficulty-section mb-4" id="hardFramework">
+                                <h4 class="h5 mb-3">Hard Difficulty</h4>
+                                <div class="framework-content"></div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" id="editFrameworkBtn">
+                                <i class="fas fa-edit me-2"></i>
+                                Edit Framework
+                            </button>
+                            <button type="submit" class="btn btn-purple" id="generateQuestionsBtn">
+                                <i class="fas fa-magic me-2"></i>
+                                Generate Questions
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Loading State -->
+                    <div id="loadingState" class="d-none text-center py-4">
+                        <div class="spinner-border text-purple mb-3" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mb-0" id="loadingMessage">Generating framework...</p>
+                    </div>
                 </div>
             </div>
 
@@ -204,43 +235,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Available Subjects -->
-            <div class="card">
-                <div class="card-body p-4">
-                    <h2 class="d-flex align-items-center gap-2 mb-4">
-                        <i class="fas fa-list text-purple"></i>
-                        <span class="h3 mb-0">Available Subjects</span>
-                    </h2>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="border-0">Subject</th>
-                                    <th class="border-0">Challenges</th>
-                                    <th class="border-0">Total Plays</th>
-                                    <th class="border-0">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for subject in subjects %}
-                                <tr>
-                                    <td>{{ subject.name }}</td>
-                                    <td>{{ subject.challenges|length }}</td>
-                                    <td>{{ subject.total_plays }}</td>
-                                    <td>
-                                        <button class="btn btn-sm btn-outline-danger delete-subject" data-subject-id="{{ subject.id }}"
-                                            data-subject-name="{{ subject.name }}">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 </div>
@@ -274,6 +268,84 @@
     .badge {
         font-weight: 500;
         padding: 0.5em 0.75em;
+    }
+
+    /* Add new styles for the two-step process */
+    .steps-indicator {
+        position: relative;
+        padding: 0 40px;
+    }
+
+    .step {
+        text-align: center;
+        z-index: 1;
+        background: white;
+        padding: 0 10px;
+    }
+
+    .step-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #e5e7eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 8px;
+        color: #6b7280;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .step.active .step-circle {
+        background: #7c3aed;
+        color: white;
+    }
+
+    .step-label {
+        font-size: 0.875rem;
+        color: #6b7280;
+        font-weight: 500;
+    }
+
+    .step.active .step-label {
+        color: #7c3aed;
+    }
+
+    .framework-preview {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 1.5rem;
+    }
+
+    .difficulty-section {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        padding: 1rem;
+    }
+
+    .framework-content {
+        font-size: 0.875rem;
+        color: #4b5563;
+    }
+
+    .framework-content dl {
+        margin: 0;
+    }
+
+    .framework-content dt {
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 0.25rem;
+    }
+
+    .framework-content dd {
+        margin-bottom: 0.75rem;
+    }
+
+    .framework-content dd:last-child {
+        margin-bottom: 0;
     }
 </style>
 {% endblock %}

@@ -47,152 +47,413 @@ def get_system_prompt() -> str:
     
     Remember: Your goal is to challenge players while keeping the game fun and engaging through your unique personality, without revealing answers in the questions themselves."""
 
-def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5, previous_questions=None, subject_description: str = None) -> list[dict]:
-    """
-    Modified to ensure consistent difficulty progression and appropriate challenge levels
-    with prevention of duplicate questions across difficulty levels
-    """
-    if previous_questions is None:
-        previous_questions = set()
-        
+def generate_difficulty_framework(subject_title: str, subject_description: str = None) -> dict:
+    """Generate a difficulty framework for a given subject theme."""
     try:
-        # Commented out jan 5 to increase difficulty levels using new code below this block
-        # difficulty_guidelines = {
-        #     'easy': """
-        #     Difficulty Level: EASY
-        #     - Questions should be basic knowledge and straightforward
-        #     - Use simple vocabulary and clear context
-        #     - Answer choices should be clearly distinct
-        #     - Focus on fundamental concepts
-        #     - Avoid technical terminology
-        #     Example complexity: "Which planet is closest to the Sun?" (Mercury)
-            
-        #     Hint Guidelines:
-        #     - Use simple, straightforward language
-        #     - Point to basic facts or common knowledge
-        #     - Help narrow down the options without giving away the answer
-        #     Example hint: "This planet's surface is extremely hot due to its proximity to the Sun!"
-        #     """,
-        #     'medium': """
-        #     Difficulty Level: MEDIUM
-        #     - Questions should require deeper knowledge
-        #     - Can use more complex vocabulary
-        #     - Answer choices can be more similar
-        #     - Include some specific details
-        #     - Moderate use of technical terms
-        #     Example complexity: "Which NASA mission first landed humans on the Moon?" (Apollo 11)
-            
-        #     Hint Guidelines:
-        #     - Can use more specific terminology
-        #     - Reference related events or facts
-        #     - Guide thinking process without direct answers
-        #     Example hint: "This historic mission took place in the same year as Woodstock!"
-        #     """,
-        #     'hard': """
-        #     Difficulty Level: HARD
-        #     - Questions should require expert knowledge
-        #     - Can use advanced vocabulary and concepts
-        #     - Answer choices can be very similar
-        #     - Include specific details and dates
-        #     - Technical terminology is acceptable
-        #     Example complexity: "What was the orbital inclination of the Apollo 11 mission?" (32.5°)
-            
-        #     Hint Guidelines:
-        #     - Can use technical concepts
-        #     - Reference specific details or relationships
-        #     - Provide context clues that require subject knowledge
-        #     Example hint: "This measurement relates to the angle between the spacecraft's orbit and Earth's equatorial plane."
-        #     """
-        # }
+        prompt = f"""Create a structured difficulty progression framework for this trivia theme:
+        Title: "{subject_title}"
+        {f'Description: {subject_description}' if subject_description else ''}
 
-        difficulty_guidelines = {
-            'easy': """
-            Difficulty Level: EASY
-            - Questions should require moderate knowledge
-            - Can use some complex vocabulary
-            - Answer choices may be somewhat similar
-            - Include basic specific details
-            - Limited use of technical terms
-            Example complexity: "Which NASA mission first landed humans on the Moon?" (Apollo 11)
-            
-            Hint Guidelines:
-            - Can use basic technical terminology
-            - Reference related facts or events
-            - Guide thinking without direct answers
-            Example hint: "This historic mission took place in the summer of 1969!"
-            """,
-            'medium': """
-            Difficulty Level: MEDIUM
-            - Questions should require advanced knowledge
-            - Use complex vocabulary and concepts
-            - Answer choices can be quite similar
-            - Include specific details and dates
-            - Technical terminology is expected
-            Example complexity: "What was the orbital inclination of the Apollo 11 mission?" (32.5°)
-            
-            Hint Guidelines:
-            - Use technical concepts
-            - Reference specific details or relationships
-            - Provide context clues that require subject knowledge
-            Example hint: "This measurement relates to the angle between the spacecraft's orbit and Earth's equatorial plane."
-            """,
-            'hard': """
-            Difficulty Level: HARD
-            - Questions should require expert/specialized knowledge
-            - Use advanced technical vocabulary
-            - Answer choices can be extremely similar
-            - Include precise details, dates, and measurements
-            - Complex technical terminology is expected
-            Example complexity: "What specific trajectory correction maneuver did Apollo 11 use to enter lunar orbit?" (Technical detail)
-            
-            Hint Guidelines:
-            - Use advanced technical concepts
-            - Reference complex relationships and systems
-            - Provide sophisticated context that requires deep subject knowledge
-            Example hint: "This maneuver involved precise calculations of delta-v to achieve the correct orbital parameters."
-            """
-        }
+        For each difficulty level (Easy, Medium, Hard), provide:
+        1. Main focus/approach (what aspects of the theme to explore)
+        2. Knowledge depth (what players should know at this level)
+        3. Topic complexity (how intricate or specialized the content should be)
+        4. Learning value (what insights players should gain)
+        5. Engagement strategy (how to keep it challenging yet achievable)
 
-        # Add uniqueness instruction
-        uniqueness_instruction = """
-        IMPORTANT: These questions must be completely unique and not similar to these previously used questions/answers:
-        {}
+        The framework should ensure:
+        - Natural progression across difficulties
+        - Clear distinction between levels
+        - Maintains the theme's intrigue
+        - Builds knowledge systematically
+        - Creates "aha!" moments at each level
+
+        Return as JSON with this exact structure:
+        {{
+            "easy": {{
+                "focus": "Main theme aspects to cover",
+                "knowledge": "Expected player knowledge level",
+                "complexity": "Topic depth and intricacy",
+                "learning": "Key insights for players",
+                "engagement": "How to make it accessible yet interesting"
+            }},
+            "medium": {{
+                "focus": "...",
+                "knowledge": "...",
+                "complexity": "...",
+                "learning": "...",
+                "engagement": "..."
+            }},
+            "hard": {{
+                "focus": "...",
+                "knowledge": "...",
+                "complexity": "...",
+                "learning": "...",
+                "engagement": "..."
+            }}
+        }}"""
+
+        response = client.chat.completions.create(
+            model="gpt-4o",
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are an expert at creating engaging, well-structured trivia progression frameworks."
+                },
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.7,
+            max_tokens=750,
+            response_format={ "type": "json_object" }
+        )
+
+        try:
+            # Print raw response for debugging
+            print("Raw OpenAI response:")
+            print(response.choices[0].message.content)
+            
+            framework = json.loads(response.choices[0].message.content)
+            
+            # Validate framework structure
+            required_keys = ['easy', 'medium', 'hard']
+            required_subkeys = ['focus', 'knowledge', 'complexity', 'learning', 'engagement']
+            
+            for key in required_keys:
+                if key not in framework:
+                    raise ValueError(f"Missing difficulty level: {key}")
+                for subkey in required_subkeys:
+                    if subkey not in framework[key]:
+                        raise ValueError(f"Missing {subkey} in {key} framework")
+
+            return framework
+
+        except json.JSONDecodeError as e:
+            print(f"JSON parsing error at line {e.lineno}, column {e.colno}")
+            print(f"Error message: {str(e)}")
+            raise
+        except Exception as e:
+            print(f"Validation error: {str(e)}")
+            raise
+
+    except Exception as e:
+        print(f"Error generating difficulty framework: {str(e)}")
+        raise
+
+# def generate_categories(
+#     subject: str, 
+#     difficulty: str = 'medium', 
+#     count: int = 5, 
+#     previous_questions=None, 
+#     subject_description: str = None,
+#     difficulty_framework: dict = None
+# ) -> list[dict]:
+#     """
+#     Modified to ensure consistent difficulty progression and appropriate challenge levels
+#     with prevention of duplicate questions across difficulty levels
+#     """
+#     if previous_questions is None:
+#         previous_questions = set()
         
-        Do not create questions that:
-        1. Ask about the same fact/concept in a different way
-        2. Use the same answer as any previous question
-        3. Cover the same specific event/person/item
-        """.format("\n".join(f"- {q}" for q in previous_questions) if previous_questions else "None yet")
+#     try:
+#         # Use provided framework if available, otherwise fall back to default guidelines
+#         if difficulty_framework and difficulty in difficulty_framework:
+#             framework = difficulty_framework[difficulty]
+#             difficulty_guidelines = {
+#                 difficulty: f"""
+#                 Difficulty Level: {difficulty.upper()}
+#                 - Focus: {framework['focus']}
+#                 - Knowledge Required: {framework['knowledge']}
+#                 - Complexity Level: {framework['complexity']}
+#                 - Learning Goals: {framework['learning']}
+#                 - Engagement Approach: {framework['engagement']}
+                
+#                 Question Guidelines:
+#                 - Match the complexity and knowledge level described above
+#                 - Create engaging questions that align with the focus
+#                 - Ensure answer choices reflect the appropriate difficulty
+#                 - Include hints that match the knowledge level
+#                 """
+#             }
+#         else:
+#             # Existing default difficulty_guidelines dictionary remains as fallback
+#             difficulty_guidelines = {
+#                 'easy': """
+#                 Difficulty Level: EASY
+#                 - Questions should be basic knowledge and straightforward
+#                 - Use simple vocabulary and clear context
+#                 - Answer choices should be clearly distinct
+#                 - Focus on fundamental concepts
+#                 - Avoid technical terminology
+#                 Example complexity: "Which planet is closest to the Sun?" (Mercury)
+                
+#                 Hint Guidelines:
+#                 - Use simple, straightforward language
+#                 - Point to basic facts or common knowledge
+#                 - Help narrow down the options without giving away the answer
+#                 Example hint: "This planet's surface is extremely hot due to its proximity to the Sun!"
+#                 """,
+#                 'medium': """
+#                 Difficulty Level: MEDIUM
+#                 - Questions should require deeper knowledge
+#                 - Can use more complex vocabulary
+#                 - Answer choices can be more similar
+#                 - Include some specific details
+#                 - Moderate use of technical terms
+#                 Example complexity: "Which NASA mission first landed humans on the Moon?" (Apollo 11)
+                
+#                 Hint Guidelines:
+#                 - Can use more specific terminology
+#                 - Reference related events or facts
+#                 - Guide thinking process without direct answers
+#                 Example hint: "This historic mission took place in the same year as Woodstock!"
+#                 """,
+#                 'hard': """
+#                 Difficulty Level: HARD
+#                 - Questions should require expert knowledge
+#                 - Can use advanced vocabulary and concepts
+#                 - Answer choices can be very similar
+#                 - Include specific details and dates
+#                 - Technical terminology is acceptable
+#                 Example complexity: "What was the orbital inclination of the Apollo 11 mission?" (32.5°)
+                
+#                 Hint Guidelines:
+#                 - Can use technical concepts
+#                 - Reference specific details or relationships
+#                 - Provide context clues that require subject knowledge
+#                 Example hint: "This measurement relates to the angle between the spacecraft's orbit and Earth's equatorial plane."
+#                 """
+#             }
+
+#         # Add uniqueness instruction
+#         uniqueness_instruction = """
+#         IMPORTANT: These questions must be completely unique and not similar to these previously used questions/answers:
+#         {}
         
-        # Modify the prompt to include description if provided
+#         Do not create questions that:
+#         1. Ask about the same fact/concept in a different way
+#         2. Use the same answer as any previous question
+#         3. Cover the same specific event/person/item
+#         """.format("\n".join(f"- {q}" for q in previous_questions) if previous_questions else "None yet")
+        
+#         # Modify the prompt to include description if provided
+#         subject_context = f'"{subject}"'
+#         if subject_description:
+#             subject_context += f' ({subject_description})'
+
+#         # Add to the existing prompt
+#         prompt = f"""Generate {count} unique {difficulty.upper()} difficulty categories for "{subject_context}".
+
+#         {difficulty_guidelines[difficulty]}
+
+#         {uniqueness_instruction}
+
+#         Special Requirements for {difficulty.upper()} difficulty:
+#         1. Ensure consistent difficulty level across all questions
+#         2. Questions should be appropriate for progression (easy->medium->hard)
+#         3. No trick questions or misleading information
+#         4. All questions should be factual, accurate, and verifiable
+        
+#         For each category:
+#         1. Create a short, topical name (2-5 words)
+#         2. Write an engaging question in your voice
+#         3. Provide the correct answer
+#         4. Generate 5 highly plausible but incorrect answer choices
+
+#         Return the response as a JSON array of exactly {count} categories, each with:
+#         - name: short topic name
+#         - question: your engaging question
+#         - answer: correct answer
+#         - answer_choices: array of 5 incorrect answers
+
+#         Example format:
+#         {{
+#             "categories": [
+#                 {{
+#                     "name": "Solar System Basics",
+#                     "question": "Which planet is closest to the Sun?",
+#                     "answer": "Mercury",
+#                     "answer_choices": [
+#                         "Venus",
+#                         "Mars",
+#                         "Earth",
+#                         "Jupiter",
+#                         "Saturn"
+#                     ],
+#                     "hint": "This planet's surface temperature is extremely hot due to its proximity to the Sun!"
+#                 }}
+#             ]
+#         }}"""
+
+#         response = client.chat.completions.create(
+#             model="gpt-4o",
+#             messages=[
+#                 {
+#                     "role": "system",
+#                     "content": get_system_prompt()
+#                 },
+#                 {"role": "user", "content": prompt}
+#             ],
+#             temperature=0.7,
+#             max_tokens=800, # Was 1,000 before optimization jan 8
+#             response_format={ "type": "json_object" }
+#         )
+
+#         # Parse and validate response
+#         data = json.loads(response.choices[0].message.content)
+#         categories = data['categories']
+
+#         valid_categories = []
+#         for idx, cat in enumerate(categories, 1):
+#             # Create a simplified version of question for comparison
+#             question_key = f"{cat.get('question', '').lower()} | {cat.get('answer', '').lower()}"
+            
+#             validation_checks = {
+#                 'has_name': bool(cat.get('name')),
+#                 'has_question': bool(cat.get('question')),
+#                 'has_answer': bool(cat.get('answer')),
+#                 'has_choices': bool(cat.get('answer_choices')),
+#                 'correct_num_choices': len(cat.get('answer_choices', [])) == 5,
+#                 'name_length': len(cat.get('name', '')) <= 500,
+#                 'question_length': len(cat.get('question', '')) <= 500,
+#                 'answer_length': len(cat.get('answer', '')) <= 500,
+#                 'has_hint': bool(cat.get('hint')),
+#                 'hint_length': len(cat.get('hint', '')) <= 500,
+#                 'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6,
+#                 'is_unique': question_key not in previous_questions
+#             }
+            
+#             if all(validation_checks.values()):
+#                 valid_categories.append(cat)
+#                 # Add to previous questions set
+#                 previous_questions.add(question_key)
+
+#         if len(valid_categories) < count:
+#             return generate_categories(subject, difficulty, count, previous_questions)  # Recursively try again
+
+#         return valid_categories[:count]
+
+#     except Exception as e:
+#         print(f"Error generating categories: {str(e)}")
+#         raise
+
+def generate_categories(
+    subject: str, 
+    difficulty: str = 'medium', 
+    count: int = 5, 
+    subject_description: str = None,
+    difficulty_framework: dict = None,
+    previous_content: str = None  # New parameter
+) -> list[dict]:
+    """Generate trivia categories with specified difficulty framework"""
+    try:
+        # Use provided framework if available, otherwise fall back to default guidelines
+        print("Using the new framework")
+        if difficulty_framework and difficulty in difficulty_framework:
+            framework = difficulty_framework[difficulty]
+            difficulty_guidelines = {
+                difficulty: f"""
+                Difficulty Level: {difficulty.upper()}
+                - Focus: {framework['focus']}
+                - Knowledge Required: {framework['knowledge']}
+                - Complexity Level: {framework['complexity']}
+                - Learning Goals: {framework['learning']}
+                - Engagement Approach: {framework['engagement']}
+                
+                Question Guidelines:
+                - Match the complexity and knowledge level described above
+                - Create engaging questions that align with the focus
+                - Ensure answer choices reflect the appropriate difficulty
+                - Include hints that match the knowledge level
+                """
+            }
+        else:
+            # Existing default difficulty_guidelines dictionary remains as fallback
+            print("Using the fallback framework")
+            difficulty_guidelines = {
+                'easy': """
+                Difficulty Level: EASY
+                - Questions should be basic knowledge and straightforward
+                - Use simple vocabulary and clear context
+                - Answer choices should be clearly distinct
+                - Focus on fundamental concepts
+                - Avoid technical terminology
+                Example complexity: "Which planet is closest to the Sun?" (Mercury)
+                
+                Hint Guidelines:
+                - Use simple, straightforward language
+                - Point to basic facts or common knowledge
+                - Help narrow down the options without giving away the answer
+                Example hint: "This planet's surface is extremely hot due to its proximity to the Sun!"
+                """,
+                'medium': """
+                Difficulty Level: MEDIUM
+                - Questions should require deeper knowledge
+                - Can use more complex vocabulary
+                - Answer choices can be more similar
+                - Include some specific details
+                - Moderate use of technical terms
+                Example complexity: "Which NASA mission first landed humans on the Moon?" (Apollo 11)
+                
+                Hint Guidelines:
+                - Can use more specific terminology
+                - Reference related events or facts
+                - Guide thinking process without direct answers
+                Example hint: "This historic mission took place in the same year as Woodstock!"
+                """,
+                'hard': """
+                Difficulty Level: HARD
+                - Questions should require expert knowledge
+                - Can use advanced vocabulary and concepts
+                - Answer choices can be very similar
+                - Include specific details and dates
+                - Technical terminology is acceptable
+                Example complexity: "What was the orbital inclination of the Apollo 11 mission?" (32.5°)
+                
+                Hint Guidelines:
+                - Can use technical concepts
+                - Reference specific details or relationships
+                - Provide context clues that require subject knowledge
+                Example hint: "This measurement relates to the angle between the spacecraft's orbit and Earth's equatorial plane."
+                """
+            }
+        
+        # Modify the prompt to include description and previous content
         subject_context = f'"{subject}"'
         if subject_description:
             subject_context += f' ({subject_description})'
 
-        # Add to the existing prompt
+        # Build the complete prompt
         prompt = f"""Generate {count} unique {difficulty.upper()} difficulty categories for "{subject_context}".
 
         {difficulty_guidelines[difficulty]}
 
-        {uniqueness_instruction}
+        {previous_content if previous_content else ''}
 
         Special Requirements for {difficulty.upper()} difficulty:
         1. Ensure consistent difficulty level across all questions
         2. Questions should be appropriate for progression (easy->medium->hard)
         3. No trick questions or misleading information
         4. All questions should be factual, accurate, and verifiable
+        5. DO NOT use any topics or answers from the previous difficulty levels listed above
         
-        For each category:
+        For each category, you MUST provide:
         1. Create a short, topical name (2-5 words)
         2. Write an engaging question in your voice
         3. Provide the correct answer
         4. Generate 5 highly plausible but incorrect answer choices
+        5. A hint that helps guide thinking without giving away the answer
+        
+        IMPORTANT: 
+        - Each category MUST have a hint
+        - Questions must be completely different from any listed above
+        - Even related topics must be avoided (e.g., if "Moon Landing" was used, avoid all Apollo missions)
 
         Return the response as a JSON array of exactly {count} categories, each with:
         - name: short topic name
         - question: your engaging question
         - answer: correct answer
         - answer_choices: array of 5 incorrect answers
+        - hint: helpful hint matching the difficulty level
 
         Example format:
         {{
@@ -223,7 +484,7 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
                 {"role": "user", "content": prompt}
             ],
             temperature=0.7,
-            max_tokens=800, # Was 1,000 before optimization jan 8
+            max_tokens=800,
             response_format={ "type": "json_object" }
         )
 
@@ -231,54 +492,42 @@ def generate_categories(subject: str, difficulty: str = 'medium', count: int = 5
         data = json.loads(response.choices[0].message.content)
         categories = data['categories']
 
-        # Validate categories (commented out jan 8 for speed optimization)
-        # valid_categories = []
-        # for idx, cat in enumerate(categories, 1):
-        #     # Create a simplified version of question for comparison
-        #     question_key = f"{cat.get('question', '').lower()} | {cat.get('answer', '').lower()}"
-            
-        #     validation_checks = {
-        #         'has_name': bool(cat.get('name')),
-        #         'has_question': bool(cat.get('question')),
-        #         'has_answer': bool(cat.get('answer')),
-        #         'has_choices': bool(cat.get('answer_choices')),
-        #         'correct_num_choices': len(cat.get('answer_choices', [])) == 5,
-        #         'name_length': len(cat.get('name', '')) <= 500,
-        #         'question_length': len(cat.get('question', '')) <= 500,
-        #         'answer_length': len(cat.get('answer', '')) <= 500,
-        #         'has_hint': bool(cat.get('hint')),
-        #         'hint_length': len(cat.get('hint', '')) <= 500,
-        #         'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6,
-        #         'is_unique': question_key not in previous_questions
-        #     }
-            
-        #     if all(validation_checks.values()):
-        #         valid_categories.append(cat)
-        #         # Add to previous questions set
-        #         previous_questions.add(question_key)
+        print(f"Received {len(categories)} categories, validating...")
 
-        # if len(valid_categories) < count:
-        #     return generate_categories(subject, difficulty, count, previous_questions)  # Recursively try again
-
-        # return valid_categories[:count]
-        
         valid_categories = []
-        for cat in categories:
-            question_key = f"{cat.get('question', '').lower()} | {cat.get('answer', '').lower()}"
+        for idx, cat in enumerate(categories, 1):
+            validation_checks = {
+                'has_name': bool(cat.get('name')),
+                'has_question': bool(cat.get('question')),
+                'has_answer': bool(cat.get('answer')),
+                'has_choices': bool(cat.get('answer_choices')),
+                'correct_num_choices': len(cat.get('answer_choices', [])) == 5,
+                'name_length': len(cat.get('name', '')) <= 500,
+                'question_length': len(cat.get('question', '')) <= 500,
+                'answer_length': len(cat.get('answer', '')) <= 500,
+                'has_hint': bool(cat.get('hint')),
+                'hint_length': len(cat.get('hint', '')) <= 500,
+                'unique_answers': len(set([cat.get('answer', '')] + cat.get('answer_choices', []))) == 6
+            }
             
-            # Simplified validation
-            if (all(cat.get(field) for field in ['name', 'question', 'answer', 'answer_choices', 'hint']) and
-                len(cat['answer_choices']) == 5 and
-                all(len(cat.get(field, '')) <= 500 for field in ['name', 'question', 'answer', 'hint']) and
-                len(set([cat['answer']] + cat['answer_choices'])) == 6 and
-                question_key not in previous_questions):
-                
+            # Print failed validations
+            failed_checks = [check for check, passed in validation_checks.items() if not passed]
+            if failed_checks:
+                print(f"\nCategory {idx} failed validations:")
+                for check in failed_checks:
+                    print(f"- {check}")
+                print(f"Category data: {cat}")
+            
+            if all(validation_checks.values()):
                 valid_categories.append(cat)
-                previous_questions.add(question_key)
 
-        return valid_categories[:count] if len(valid_categories) >= count else generate_categories(
-            subject, difficulty, count, previous_questions
-        )
+        print(f"\nValidated {len(valid_categories)} of {len(categories)} categories")
+        
+        if len(valid_categories) < count:
+            print(f"Not enough valid categories ({len(valid_categories)}), trying again...")
+            return generate_categories(subject, difficulty, count, subject_description, difficulty_framework)
+
+        return valid_categories[:count]
 
     except Exception as e:
         print(f"Error generating categories: {str(e)}")

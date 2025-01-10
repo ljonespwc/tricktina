@@ -46,188 +46,38 @@
                 </div>
             </div>
 
-            <!-- Today's Challenges -->
+            <!-- Today's Challenge -->
             <div class="card mb-4">
                 <div class="card-body">
-                    <h3 class="h4 mb-4">Start A New Challenge</h3>
+                    <h3 class="h4 mb-4">Today's Challenge</h3>
                     <div class="theme-grid">
-                        <!-- 80s Theme -->
-                        <div class="theme-card theme-80s">
-                            <div class="theme-name">1980s</div>
+                        <div class="theme-card" id="dailyChallenge">
                             {% if todays_challenges %}
                             {% set challenge = todays_challenges[0] %}
-                            <h4 class="h5 mb-2">{{ challenge.subject.name }}</h4>
-                            <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="challenge-title">{{ challenge.subject.name }}</h4>
+                            <div class="button-container">
                                 {% if challenge.id in active_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-secondary btn-sm" disabled>
+                                <button class="btn btn-secondary" disabled>
                                     <i class="fas fa-clock me-2"></i>In Progress
                                 </button>
                                 {% elif challenge.id in completed_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-success btn-sm" disabled>
+                                <button class="btn btn-success" disabled>
                                     <i class="fas fa-check me-2"></i>Completed
                                 </button>
                                 {% elif has_challenge_today %}
-                                <button class="btn btn-light btn-sm" disabled>
+                                <button class="btn btn-light" disabled>
                                     <i class="fas fa-lock me-2"></i>One Challenge Per Day
                                 </button>
                                 {% else %}
-                                <a href="{{ url_for('main.start_challenge', challenge_id=challenge.id) }}" class="btn btn-purple btn-sm">
+                                <a href="{{ url_for('main.start_challenge', challenge_id=challenge.id) }}" class="btn btn-purple">
                                     <i class="fas fa-play me-2"></i>Start Challenge
                                 </a>
                                 {% endif %}
                             </div>
                             {% else %}
-                            <p class="text-muted mb-0">No challenge today</p>
-                            {% endif %}
-                        </div>
-
-                        <!-- 90s theme: -->
-                        <div class="theme-card theme-90s">
-                            <div class="theme-name">1990s</div>
-                            {% if todays_challenges[1:2] %}
-                            {% set challenge = todays_challenges[1] %}
-                            <h4 class="h5 mb-2">{{ challenge.subject.name }}</h4>
-                            <div class="d-flex justify-content-between align-items-center">
-                                {% if challenge.id in active_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-secondary btn-sm" disabled>
-                                    <i class="fas fa-clock me-2"></i>In Progress
-                                </button>
-                                {% elif challenge.id in completed_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-success btn-sm" disabled>
-                                    <i class="fas fa-check me-2"></i>Completed
-                                </button>
-                                {% elif has_challenge_today %}
-                                <button class="btn btn-light btn-sm" disabled>
-                                    <i class="fas fa-lock me-2"></i>One Challenge Per Day
-                                </button>
-                                {% else %}
-                                <a href="{{ url_for('main.start_challenge', challenge_id=challenge.id) }}" class="btn btn-purple btn-sm">
-                                    <i class="fas fa-play me-2"></i>Start Challenge
-                                </a>
-                                {% endif %}
+                            <div class="text-center">
+                                <p class="text-muted mb-0">No challenge available today</p>
                             </div>
-                            {% else %}
-                            <p class="text-muted mb-0">No challenge today</p>
-                            {% endif %}
-                        </div>
-
-                        <!-- Sports Theme -->
-                        <div class="theme-card theme-sports">
-                            <div class="theme-name">Sports</div>
-                            {% if todays_challenges[2:3] %}
-                            {% set challenge = todays_challenges[2] %}
-                            <h4 class="h5 mb-2">{{ challenge.subject.name }}</h4>
-                            <div class="d-flex justify-content-between align-items-center">
-                                {% if challenge.id in active_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-secondary btn-sm" disabled>
-                                    <i class="fas fa-clock me-2"></i>In Progress
-                                </button>
-                                {% elif challenge.id in completed_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-success btn-sm" disabled>
-                                    <i class="fas fa-check me-2"></i>Completed
-                                </button>
-                                {% elif has_challenge_today %}
-                                <button class="btn btn-light btn-sm" disabled>
-                                    <i class="fas fa-lock me-2"></i>One Challenge Per Day
-                                </button>
-                                {% else %}
-                                <a href="{{ url_for('main.start_challenge', challenge_id=challenge.id) }}" class="btn btn-purple btn-sm">
-                                    <i class="fas fa-play me-2"></i>Start Challenge
-                                </a>
-                                {% endif %}
-                            </div>
-                            {% else %}
-                            <p class="text-muted mb-0">No challenge today</p>
-                            {% endif %}
-                        </div>
-
-                        <!-- Science & Tech Theme -->
-                        <div class="theme-card theme-tech">
-                            <div class="theme-name">Science & Tech</div>
-                            {% if todays_challenges[3:4] %}
-                            {% set challenge = todays_challenges[3] %}
-                            <h4 class="h5 mb-2">{{ challenge.subject.name }}</h4>
-                            <div class="d-flex justify-content-between align-items-center">
-                                {% if challenge.id in active_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-secondary btn-sm" disabled>
-                                    <i class="fas fa-clock me-2"></i>In Progress
-                                </button>
-                                {% elif challenge.id in completed_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-success btn-sm" disabled>
-                                    <i class="fas fa-check me-2"></i>Completed
-                                </button>
-                                {% elif has_challenge_today %}
-                                <button class="btn btn-light btn-sm" disabled>
-                                    <i class="fas fa-lock me-2"></i>One Challenge Per Day
-                                </button>
-                                {% else %}
-                                <a href="{{ url_for('main.start_challenge', challenge_id=challenge.id) }}" class="btn btn-purple btn-sm">
-                                    <i class="fas fa-play me-2"></i>Start Challenge
-                                </a>
-                                {% endif %}
-                            </div>
-                            {% else %}
-                            <p class="text-muted mb-0">No challenge today</p>
-                            {% endif %}
-                        </div>
-
-                        <!-- Pop Culture Theme -->
-                        <div class="theme-card theme-pop">
-                            <div class="theme-name">Pop Culture</div>
-                            {% if todays_challenges[4:5] %}
-                            {% set challenge = todays_challenges[4] %}
-                            <h4 class="h5 mb-2">{{ challenge.subject.name }}</h4>
-                            <div class="d-flex justify-content-between align-items-center">
-                                {% if challenge.id in active_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-secondary btn-sm" disabled>
-                                    <i class="fas fa-clock me-2"></i>In Progress
-                                </button>
-                                {% elif challenge.id in completed_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-success btn-sm" disabled>
-                                    <i class="fas fa-check me-2"></i>Completed
-                                </button>
-                                {% elif has_challenge_today %}
-                                <button class="btn btn-light btn-sm" disabled>
-                                    <i class="fas fa-lock me-2"></i>One Challenge Per Day
-                                </button>
-                                {% else %}
-                                <a href="{{ url_for('main.start_challenge', challenge_id=challenge.id) }}" class="btn btn-purple btn-sm">
-                                    <i class="fas fa-play me-2"></i>Start Challenge
-                                </a>
-                                {% endif %}
-                            </div>
-                            {% else %}
-                            <p class="text-muted mb-0">No challenge today</p>
-                            {% endif %}
-                        </div>
-
-                        <!-- Gen Z Theme -->
-                        <div class="theme-card theme-genz">
-                            <div class="theme-name">Gen Z</div>
-                            {% if todays_challenges[5:6] %}
-                            {% set challenge = todays_challenges[5] %}
-                            <h4 class="h5 mb-2">{{ challenge.subject.name }}</h4>
-                            <div class="d-flex justify-content-between align-items-center">
-                                {% if challenge.id in active_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-secondary btn-sm" disabled>
-                                    <i class="fas fa-clock me-2"></i>In Progress
-                                </button>
-                                {% elif challenge.id in completed_challenges|map(attribute='challenge_id')|list %}
-                                <button class="btn btn-success btn-sm" disabled>
-                                    <i class="fas fa-check me-2"></i>Completed
-                                </button>
-                                {% elif has_challenge_today %}
-                                <button class="btn btn-light btn-sm" disabled>
-                                    <i class="fas fa-lock me-2"></i>One Challenge Per Day
-                                </button>
-                                {% else %}
-                                <a href="{{ url_for('main.start_challenge', challenge_id=challenge.id) }}" class="btn btn-purple btn-sm">
-                                    <i class="fas fa-play me-2"></i>Start Challenge
-                                </a>
-                                {% endif %}
-                            </div>
-                            {% else %}
-                            <p class="text-muted mb-0">No challenge today</p>
                             {% endif %}
                         </div>
                     </div>
@@ -385,5 +235,17 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/home.js') }}" type="module"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const dailyChallenge = document.getElementById('dailyChallenge');
+        if (dailyChallenge) {
+            const today = new Date();
+            // Combine month and day for more variation
+            const dayOfYear = today.getMonth() * 31 + today.getDate();
+            const gradientNumber = (dayOfYear % 6) + 1;
+            dailyChallenge.classList.add(`theme-gradient-${gradientNumber}`);
+        }
+    });
+    </script>
+    <script src="{{ url_for('static', filename='js/home.js') }}" type="module"></script>
 {% endblock %}
