@@ -64,7 +64,7 @@
                                 <button class="btn btn-success" disabled>
                                     <i class="fas fa-check me-2"></i>Completed
                                 </button>
-                                {% elif has_challenge_today %}
+                                {% elif has_challenge_today and current_user.role != 'admin' %}
                                 <button class="btn btn-light" disabled>
                                     <i class="fas fa-lock me-2"></i>One Challenge Per Day
                                 </button>
