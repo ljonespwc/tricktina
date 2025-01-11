@@ -1,15 +1,16 @@
 <div class="session-summary">
     {% for attempt in session.attempts|groupby('category_id') %}
+    {% set successful_attempt = attempt.list|selectattr('is_correct')|first %}
     <div class="category-summary mb-3">
         {% set last_attempt = attempt.list|last %}
-        <div class="attempt-card {% if last_attempt.is_correct %}bg-success-subtle{% else %}wrong{% endif %}">
+        <div class="attempt-card {% if successful_attempt %}bg-success-subtle{% else %}wrong{% endif %}">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <p class="mb-1">
                         <strong>{{ last_attempt.category.name }}</strong>
                     </p>
                     <p class="mb-0 small">
-                        {% if last_attempt.is_correct %}
+                        {% if successful_attempt %}
                         <span class="badge bg-success">Correct</span>
                         {% else %}
                         <span class="badge bg-danger">Incorrect</span>
@@ -20,10 +21,10 @@
                     </p>
                 </div>
                 <div>
-                    {% if last_attempt.is_correct %}
+                    {% if successful_attempt %}
                     <div class="text-success">
                         <i class="fas fa-check-circle me-1"></i>
-                        +{{ last_attempt.points_earned }} points
+                        +{{ successful_attempt.points_earned }} points
                     </div>
                     {% else %}
                     <div class="text-muted">

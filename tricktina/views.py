@@ -5,9 +5,26 @@ from .models import db, User, Game, GameSession, Category, Subject, CategoryAtte
 from .utils.game_manager import GameManager
 from .utils.openai_helper import generate_categories, generate_difficulty_framework
 from .utils.filters import timeago
+import os
+from openai import OpenAI
 
 bp = Blueprint('main', __name__)
 game_manager = GameManager()
+
+# Initialize OpenAI client
+client = OpenAI(api_key=os.getenv('OPENAI_API_KEY'))
+
+def validate_api_key(key: str) -> bool:
+    if not key:
+        return False
+    if key == 'your-api-key-here':
+        return False
+    return True
+
+if not validate_api_key(os.getenv('OPENAI_API_KEY')):
+    raise ValueError(
+        'Invalid or missing OpenAI API key. Please set a valid API key in your .env file as OPENAI_API_KEY.'
+    )
 
 @bp.errorhandler(404)
 def not_found_error(error):
@@ -514,63 +531,6 @@ def admin_dashboard():
                          subjects=subjects,
                          upcoming_challenges=upcoming_challenges,
                          private_challenges=private_challenges)
-
-# @bp.route('/admin/subject', methods=['POST'])
-# @login_required
-# def add_subject():
-#     if current_user.role != 'admin':
-#         flash('Unauthorized access', 'error')
-#         return redirect(url_for('main.admin_dashboard'))
-    
-#     name = request.form.get('name')
-#     description = request.form.get('description')
-    
-#     if not name:
-#         flash('Subject name is required', 'error')
-#         return redirect(url_for('main.admin_dashboard'))
-    
-#     try:
-#         subject = Subject(name=name, description=description)
-#         db.session.add(subject)
-#         db.session.commit()
-        
-#         flash('Subject added successfully!', 'success')
-        
-#     except Exception as e:
-#         db.session.rollback()
-#         flash(f'Error adding subject: {str(e)}', 'error')
-    
-#     return redirect(url_for('main.admin_dashboard'))
-
-# @bp.route('/admin/settings', methods=['POST'])
-# @login_required
-# def update_settings():
-#     """Update subject settings"""
-#     if current_user.role != 'admin':
-#         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
-        
-#     subject_id = request.form.get('subject_id', type=int)
-#     max_attempts = request.form.get('max_attempts', type=int)
-    
-#     if not subject_id or not max_attempts or max_attempts < 1:
-#         flash('Invalid settings data', 'error')
-#         return redirect(url_for('main.admin_dashboard'))
-    
-#     try:
-#         subject = Subject.query.get(subject_id)
-#         if not subject:
-#             flash('Subject not found', 'error')
-#             return redirect(url_for('main.admin_dashboard'))
-            
-#         subject.max_attempts = max_attempts
-#         db.session.commit()
-#         flash('Settings updated successfully!', 'success')
-        
-#     except Exception as e:
-#         db.session.rollback()
-#         flash(f'Error updating settings: {str(e)}', 'error')
-    
-#     return redirect(url_for('main.admin_dashboard'))
 
 @bp.route('/stats')
 @login_required
@@ -1156,85 +1116,85 @@ def publish_challenge_privately(challenge_id):
     
     return redirect(url_for('main.admin_dashboard'))
 
-# @bp.route('/admin/subject/<int:subject_id>', methods=['DELETE'])
-# @login_required
-# def delete_subject(subject_id):
-#     if current_user.role != 'admin':
-#         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+@bp.route('/admin/subject/<int:subject_id>', methods=['DELETE'])
+@login_required
+def delete_subject(subject_id):
+    if current_user.role != 'admin':
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     
-#     try:
-#         subject = Subject.query.get_or_404(subject_id)
+    try:
+        subject = Subject.query.get_or_404(subject_id)
         
-#         # Get all games for this subject
-#         games = Game.query.filter_by(subject_id=subject_id).all()
-#         game_ids = [g.id for g in games]
+        # Get all games for this subject
+        games = Game.query.filter_by(subject_id=subject_id).all()
+        game_ids = [g.id for g in games]
         
-#         # Get all challenges for this subject
-#         challenges = Challenge.query.filter_by(subject_id=subject_id).all()
-#         challenge_ids = [c.id for c in challenges]
+        # Get all challenges for this subject
+        challenges = Challenge.query.filter_by(subject_id=subject_id).all()
+        challenge_ids = [c.id for c in challenges]
 
-#         if game_ids:
-#             # First, update challenge_progress records to remove session references
-#             ChallengeProgress.query.filter(
-#                 db.or_(
-#                     ChallengeProgress.easy_session_id.in_(
-#                         GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
-#                     ),
-#                     ChallengeProgress.medium_session_id.in_(
-#                         GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
-#                     ),
-#                     ChallengeProgress.hard_session_id.in_(
-#                         GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
-#                     )
-#                 )
-#             ).update({
-#                 'easy_session_id': None,
-#                 'medium_session_id': None,
-#                 'hard_session_id': None
-#             }, synchronize_session=False)
+        if game_ids:
+            # First, update challenge_progress records to remove session references
+            ChallengeProgress.query.filter(
+                db.or_(
+                    ChallengeProgress.easy_session_id.in_(
+                        GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
+                    ),
+                    ChallengeProgress.medium_session_id.in_(
+                        GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
+                    ),
+                    ChallengeProgress.hard_session_id.in_(
+                        GameSession.query.filter(GameSession.game_id.in_(game_ids)).with_entities(GameSession.id)
+                    )
+                )
+            ).update({
+                'easy_session_id': None,
+                'medium_session_id': None,
+                'hard_session_id': None
+            }, synchronize_session=False)
 
-#             # Delete in this order:
-#             # 1. Category attempts
-#             CategoryAttempt.query.filter(
-#                 CategoryAttempt.category_id.in_(
-#                     Category.query.filter(Category.game_id.in_(game_ids)).with_entities(Category.id)
-#                 )
-#             ).delete(synchronize_session=False)
+            # Delete in this order:
+            # 1. Category attempts
+            CategoryAttempt.query.filter(
+                CategoryAttempt.category_id.in_(
+                    Category.query.filter(Category.game_id.in_(game_ids)).with_entities(Category.id)
+                )
+            ).delete(synchronize_session=False)
             
-#             # 2. Categories
-#             Category.query.filter(Category.game_id.in_(game_ids)).delete(synchronize_session=False)
+            # 2. Categories
+            Category.query.filter(Category.game_id.in_(game_ids)).delete(synchronize_session=False)
             
-#             # 3. Game sessions
-#             GameSession.query.filter(GameSession.game_id.in_(game_ids)).delete(synchronize_session=False)
+            # 3. Game sessions
+            GameSession.query.filter(GameSession.game_id.in_(game_ids)).delete(synchronize_session=False)
 
-#         if challenge_ids:
-#             # 4. Challenge progress (delete before challenge games and challenges)
-#             ChallengeProgress.query.filter(
-#                 ChallengeProgress.challenge_id.in_(challenge_ids)
-#             ).delete(synchronize_session=False)
+        if challenge_ids:
+            # 4. Challenge progress (delete before challenge games and challenges)
+            ChallengeProgress.query.filter(
+                ChallengeProgress.challenge_id.in_(challenge_ids)
+            ).delete(synchronize_session=False)
             
-#             # 5. Challenge games
-#             ChallengeGame.query.filter(
-#                 ChallengeGame.challenge_id.in_(challenge_ids)
-#             ).delete(synchronize_session=False)
+            # 5. Challenge games
+            ChallengeGame.query.filter(
+                ChallengeGame.challenge_id.in_(challenge_ids)
+            ).delete(synchronize_session=False)
             
-#             # 6. Challenges
-#             Challenge.query.filter(Challenge.id.in_(challenge_ids)).delete(synchronize_session=False)
+            # 6. Challenges
+            Challenge.query.filter(Challenge.id.in_(challenge_ids)).delete(synchronize_session=False)
 
-#         if game_ids:
-#             # 7. Games
-#             Game.query.filter(Game.id.in_(game_ids)).delete(synchronize_session=False)
+        if game_ids:
+            # 7. Games
+            Game.query.filter(Game.id.in_(game_ids)).delete(synchronize_session=False)
 
-#         # Finally delete the subject
-#         db.session.delete(subject)
-#         db.session.commit()
+        # Finally delete the subject
+        db.session.delete(subject)
+        db.session.commit()
         
-#         return jsonify({'success': True})
+        return jsonify({'success': True})
         
-    # except Exception as e:
-    #     db.session.rollback()
-    #     print(f"Error deleting subject: {str(e)}")
-    #     return jsonify({'success': False, 'error': str(e)}), 500
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting subject: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/admin/challenge/<int:challenge_id>', methods=['DELETE'])
 @login_required
@@ -1638,3 +1598,56 @@ def get_session_timing(session_id):
         'first_attempt_at': session.first_attempt_at.isoformat() if session.first_attempt_at else None,
         'completion_time': session.completion_time
     })
+
+# def get_tina_attempt_feedback(data):
+#     """Generate Tina's feedback for an attempt"""
+#     prompt = f"""You are Tina, a witty AI game host. Give a short, {'congratulatory' if data['is_correct'] else 'encouraging'} message for a player who just {'correctly' if data['is_correct'] else 'incorrectly'} answered a question on attempt #{data['attempt_number']}.
+#     {'They have ' + str(data['attempts_remaining']) + ' attempts remaining.' if not data['is_correct'] else ''}
+#     Be brief, playful, and engaging. One or two sentences maximum."""
+
+#     response = client.chat.completions.create(
+#         model="gpt-3.5-turbo",
+#         messages=[{"role": "user", "content": prompt}],
+#         temperature=0.7,
+#         max_tokens=60
+#     )
+#     return response.choices[0].message.content
+
+# def get_tina_level_transition(data):
+#     """Generate Tina's message for level advancement"""
+#     prompt = f"""You are Tina, a witty AI game host. The player scored {data['score']} points on {data['from_level']} difficulty and is advancing to {data['to_level']}.
+#     Give a brief, encouraging message about stepping up to the challenge. Be playful but brief. One or two sentences maximum."""
+
+#     response = client.chat.completions.create(
+#         model="gpt-3.5-turbo",
+#         messages=[{"role": "user", "content": prompt}],
+#         temperature=0.7,
+#         max_tokens=60
+#     )
+#     return response.choices[0].message.content
+
+# def get_tina_time_comment(data):
+#     """Generate Tina's comment about completion time"""
+#     prompt = f"""You are Tina, a witty AI game host. The player completed the {data['difficulty']} challenge in {data['completion_time']} seconds.
+#     Give a very brief, playful comment about their speed. One sentence only."""
+
+#     response = client.chat.completions.create(
+#         model="gpt-3.5-turbo",
+#         messages=[{"role": "user", "content": prompt}],
+#         temperature=0.7,
+#         max_tokens=40
+#     )
+#     return response.choices[0].message.content
+
+# @bp.route('/tina/feedback/<feedback_type>', methods=['POST'])
+# def get_tina_feedback(feedback_type):
+#     data = request.get_json()
+    
+#     if feedback_type == 'attempt':
+#         message = get_tina_attempt_feedback(data)
+#     elif feedback_type == 'level':
+#         message = get_tina_level_transition(data)
+#     elif feedback_type == 'time':
+#         message = get_tina_time_comment(data)
+    
+#     return jsonify({'message': message})

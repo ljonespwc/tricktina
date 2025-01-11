@@ -52,6 +52,11 @@ class AdminManager {
             button.addEventListener('click', (e) => this.handlePrivateChallengeDelete(e));
         });
 
+        // Delete subject buttons
+        document.querySelectorAll('.delete-subject').forEach(button => {
+            button.addEventListener('click', (e) => this.handleDeleteSubject(e));
+        });
+
         // Publish buttons
         document.querySelectorAll('form[data-publish-form]').forEach(form => {
             form.addEventListener('submit', (e) => this.handlePublish(e));
@@ -254,6 +259,50 @@ class AdminManager {
         } catch (error) {
             console.error('Error deleting challenge:', error);
             this.showError(error.message || 'Failed to delete challenge');
+            this.setLoading(button, false);
+        }
+    }
+
+    async handleDeleteSubject(e) {
+        const button = e.currentTarget;
+        const subjectId = button.dataset.subjectId;
+        const subjectName = button.dataset.subjectName;
+
+        console.log(`Attempting to delete subject: ${subjectName} (ID: ${subjectId})`);
+        
+        if (!confirm(`Are you sure you want to delete the subject "${subjectName}"?\n\nThis will permanently delete:\n- All challenges using this subject\n- All games and categories\n- All game sessions and attempts\n\nThis action cannot be undone.`)) {
+            return;
+        }
+
+        try {
+            // Show loading state
+            this.setLoading(button, true);
+
+            const response = await fetch(`/admin/subject/${subjectId}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to delete subject');
+            }
+
+            // Remove the table row with animation
+            const row = button.closest('tr');
+            row.style.transition = 'opacity 0.5s';
+            row.style.opacity = '0';
+            setTimeout(() => row.remove(), 500);
+
+            // Show success message
+            this.showSuccess(`Subject "${subjectName}" deleted successfully`);
+
+        } catch (error) {
+            console.error('Error deleting subject:', error);
+            this.showError(error.message || 'Failed to delete subject');
             this.setLoading(button, false);
         }
     }
