@@ -150,9 +150,19 @@ def authorize():
 
 @bp.route('/logout')
 def logout():
+    # Clear Flask-Login
     logout_user()
-    session.clear()  # Clear all session data
-    return redirect(url_for('main.home'))
+    
+    # Clear session data
+    session.clear()
+    
+    # Clear remember me cookie
+    response = redirect(url_for('main.home'))
+    response.delete_cookie('remember_token')  # Flask-Login's remember me cookie
+    response.delete_cookie('session')         # Flask session cookie
+    
+    flash('You have been logged out successfully.', 'success')
+    return response
 
 @bp.route('/verify-magic-link/<token>')
 def verify_magic_link(token):
