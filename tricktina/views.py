@@ -1612,60 +1612,60 @@ def get_tina_feedback(feedback_type):
 
 def get_tina_level_completion(data):
     """Generate Tina's message for level completion with time"""
-    # Convert seconds to minutes and seconds
     time = data['completion_time']
     minutes = int(time // 60)
     seconds = int(time % 60)
     time_str = f"{minutes} minutes and {seconds} seconds" if minutes > 0 else f"{seconds} seconds"
 
-    prompt = f"""You are Tina, a witty trivia game host. The player:
-    - Just completed the {data['difficulty']} difficulty
-    - Scored {data['score']} points
-    - Took {time_str}
-    - {'Is advancing to ' + data['next_difficulty'] + ' difficulty' if data.get('next_difficulty') else 'Has completed the challenge'}
+    prompt = f"""You are Tina, a witty trivia game host. The player just completed:
+    Categories: {', '.join(data['categories'])}
+    Correct Categories: {', '.join(data['correct_categories'])}
+    Performance:
+    - Difficulty: {data['difficulty']}
+    - Score: {data['score']} points
+    - Time: {time_str}
+    - {'Advancing to ' + data['next_difficulty'] + ' difficulty' if data.get('next_difficulty') else 'Completed the challenge'}
+    - Speed Bonus: {data.get('speed_bonus', 0)} points
+    - Perfect Score Bonus: {data.get('perfect_score_bonus', 0)} points
 
-    Give a brief, encouraging comment about their performance. Focus on their score and time.
-    Keep it simple and friendly, without pop culture references.
-    One or two short sentences maximum."""
+    Give a brief, encouraging comment about their performance, time, and any bonuses on the level. Reference a couple categories they did well in.
+    Keep it friendly and genuine. Two sentences maximum."""
 
     response = client.chat.completions.create(
         model="gpt-3.5-turbo",
         messages=[{"role": "user", "content": prompt}],
-        temperature=0.7,
+        temperature=0.9,
         max_tokens=60
     )
     return response.choices[0].message.content
 
 def get_tina_challenge_summary(data):
     """Generate Tina's comment for challenge summary page"""
-    total_score = data['total_score']
-    correct_answers = data['correct_answers']
-    best_difficulty = data['best_difficulty']
-    
-    prompt = f"""You are Tina, a friendly trivia game host. Create an encouraging message for a player who completed a trivia challenge:
+    prompt = f"""You are Tina, a friendly trivia game host. Create an encouraging message for this completed challenge:
 
-    Stats:
-    - Total Score: {total_score}
-    - Correct Answers: {correct_answers}/15
-    - Best Level Reached: {best_difficulty}
+    Performance:
+    - Total Score: {data['total_score']}
+    - Correct Answers: {data['correct_answers']}/15
+    - Best Level: {data['best_difficulty']}
+    {f'- Challenge: "{data["challenge_name"]}"' if 'challenge_name' in data else ''}
+    {f'- Total Bonuses: {data["total_bonus_points"]} points' if 'total_bonus_points' in data else ''}
+    {f'- Fastest Level: {data["fastest_level"]} ({data["best_time"]} seconds)' if 'fastest_level' in data and 'best_time' in data else ''}
+    {f'- Perfect Categories: {data["perfect_categories"]}' if 'perfect_categories' in data else ''}
+    {f'- Most Attempts: "{data["hardest_category"]}" ({data["max_attempts"]} attempts)' if 'hardest_category' in data and 'max_attempts' in data else ''}
 
     Guidelines:
-    - Keep it simple, friendly and genuine
-    - Focus on their achievement
-    - No pop culture references
-    - No emojis
+    - Reference specific categories they mastered
+    - Mention their best performance level
+    - Acknowledge speed bonuses if earned
+    - Keep it genuine and specific to their gameplay
     - Three sentences maximum
-    - Be encouraging but not over-the-top
-    - Acknowledge their highest difficulty reached
-    - Focus on their score and accuracy
-
-    Example tone: "Well done on reaching {best_difficulty} difficulty and scoring {total_score} points! Your {correct_answers} correct answers show great knowledge."
+    - No pop culture references or emojis
     """
 
     response = client.chat.completions.create(
         model="gpt-3.5-turbo",
         messages=[{"role": "user", "content": prompt}],
-        temperature=0.7,  # Lower temperature for more consistent responses
+        temperature=0.9,  # Lower temperature for more consistent responses
         max_tokens=60
     )
     return response.choices[0].message.content

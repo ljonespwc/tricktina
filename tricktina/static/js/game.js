@@ -1101,7 +1101,12 @@ class GameManager {
                 difficulty: this.currentDifficulty,
                 score: data.total_points,
                 completion_time: gameCompleteData.timing_data?.completion_time || 0,
-                next_difficulty: canAdvance && difficulty !== 'hard' ? nextDifficulty : null
+                next_difficulty: canAdvance && difficulty !== 'hard' ? nextDifficulty : null,
+                challenge_name: document.querySelector('h1').textContent,
+                categories: Array.from(document.querySelectorAll('.category-card')).map(card => card.querySelector('h3').textContent),
+                correct_categories: Array.from(document.querySelectorAll('.category-card.complete')).map(card => card.querySelector('h3').textContent),
+                speed_bonus: gameCompleteData.bonus_data?.speed_bonus,
+                perfect_score_bonus: gameCompleteData.bonus_data?.perfect_score_bonus
             });
 
             // Update modal content
