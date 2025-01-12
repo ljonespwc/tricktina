@@ -327,16 +327,24 @@ class GameManager {
         // Set hint text
         this.hintText.textContent = hintText;
 
-        // Show panel with slide-up animation
-        this.hintPanel.classList.add('show');
-
-        // Add subtle highlight effect
-        this.hintText.style.animation = 'highlight 2s ease-in-out';
+        // First make it visible
+        this.hintPanel.style.display = 'block';
+        
+        // Use setTimeout to ensure the transition works
+        // (can't transition from display: none)
+        setTimeout(() => {
+            this.hintPanel.classList.add('show');
+        }, 10);
     }
 
     dismissHint() {
         if (!this.hintPanel) return;
         this.hintPanel.classList.remove('show');
+        
+        // Wait for transition to complete before hiding
+        setTimeout(() => {
+            this.hintPanel.style.display = 'none';
+        }, 300); // Match the transition duration
     }
 
     async handleCopyShare() {
@@ -400,6 +408,12 @@ class GameManager {
         card.classList.add('active');
 
         this.currentCategory = card.dataset.categoryId;
+
+        // Only reset hint panel for new questions (not completed/defeated ones)
+        if (!isCompleted && !isDefeated && this.hintPanel) {
+            this.hintPanel.style.display = 'none';
+            this.hintPanel.classList.remove('show');
+        }
 
         try {
             const response = await fetch(`/game/${this.gameId}/category/${this.currentCategory}`);
@@ -829,6 +843,26 @@ class GameManager {
             categoryCard.classList.add('complete');
             categoryCard.classList.remove('active');
             categoryCard.querySelector('.hint-button')?.remove();
+            
+            // Add completion badge immediately
+            const cardBody = categoryCard.querySelector('.card-body > div');
+            if (cardBody) {
+                const badgeHtml = `
+                    <span class="badge bg-success">
+                        <i class="fas fa-check me-1"></i>Complete
+                    </span>
+                `;
+                cardBody.insertAdjacentHTML('beforeend', badgeHtml);
+                
+                // Add stats
+                const statsHtml = `
+                    <div class="mt-2 small text-muted">
+                        <div>Points: ${data.points}</div>
+                        <div>Attempts: ${data.attempts}</div>
+                    </div>
+                `;
+                categoryCard.querySelector('.card-body').insertAdjacentHTML('beforeend', statsHtml);
+            }
         }
 
         // Update total points in header
