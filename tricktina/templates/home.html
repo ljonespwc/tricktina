@@ -202,7 +202,7 @@
             {% endif %}
         </div>
 
-        <!-- Leaderboard -->
+        <!-- Leaderboard Column -->
         <div class="col-lg-4">
             <div class="card">
                 <div class="card-body">
@@ -211,14 +211,28 @@
                             <i class="fas fa-trophy text-warning"></i>
                             <span class="h3 mb-0">Top Players</span>
                         </h2>
-                        <div class="btn-group btn-group-sm">
-                            <button class="btn btn-outline-purple {% if request.args.get('filter', 'global') == 'global' %}active{% endif %}"
-                                data-filter="global">Global</button>
-                            <button class="btn btn-outline-purple {% if request.args.get('filter') == 'team' %}active{% endif %}"
-                                data-filter="team">Friends</button>
+                        <div class="d-flex flex-column gap-2">
+                            <!-- Filter Buttons -->
+                            <div class="btn-group btn-group-sm">
+                                <button
+                                    class="btn btn-outline-purple {% if request.args.get('filter', 'global') == 'global' %}active{% endif %}"
+                                    data-filter="global">Global</button>
+                                <button
+                                    class="btn btn-outline-purple {% if request.args.get('filter') == 'team' %}active{% endif %}"
+                                    data-filter="team">Friends</button>
+                            </div>
+                            <!-- Time Span Links -->
+                            <div class="btn-group btn-group-sm">
+                                <button
+                                    class="btn btn-outline-secondary btn-sm {% if request.args.get('span', 'all-time') == 'all-time' %}active{% endif %}"
+                                    data-span="all-time">All Time</button>
+                                <button
+                                    class="btn btn-outline-secondary btn-sm {% if request.args.get('span') == '7-day' %}active{% endif %}"
+                                    data-span="7-day">7 Days</button>
+                            </div>
                         </div>
                     </div>
-
+        
                     <div id="global-leaderboard" class="leaderboard-list">
                         <!-- Leaderboard content will be dynamically inserted -->
                         <div class="text-center p-4">
@@ -231,7 +245,6 @@
             </div>
         </div>
     </div>
-</div>
 {% endblock %}
 
 {% block scripts %}

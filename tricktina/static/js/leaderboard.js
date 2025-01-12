@@ -5,21 +5,30 @@ export class LeaderboardManager {
         this.pollInterval = pollInterval;
         this.currentData = null;
         this.intervalId = null;
-        this.currentFilter = 'global';
-        this.initializeFilters();
+        
+        // MODIFY: Get both filter and span from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        this.currentFilter = urlParams.get('filter') || 'global';
+        this.currentSpan = urlParams.get('span') || 'all-time';  // ADD THIS LINE
+        
+        // REPLACE initializeFilters() with initializeControls()
+        this.initializeControls();
     }
 
-    initializeFilters() {
-        const filterButtons = this.container.closest('.card').querySelectorAll('[data-filter]');
-        filterButtons.forEach(button => {
+    initializeControls() {
+        const card = this.container.closest('.card');
+        
+        // Filter buttons (similar to before but cleaner)
+        card.querySelectorAll('[data-filter]').forEach(button => {
             button.addEventListener('click', () => {
-                // Update active state
-                filterButtons.forEach(btn => btn.classList.remove('active'));
-                button.classList.add('active');
-                
-                // Update filter and refresh data
-                this.currentFilter = button.dataset.filter;
-                this.fetchAndUpdate();
+                this.updateSelection('filter', button.dataset.filter);
+            });
+        });
+
+        // Add time span buttons
+        card.querySelectorAll('[data-span]').forEach(button => {
+            button.addEventListener('click', () => {
+                this.updateSelection('span', button.dataset.span);
             });
         });
     }
@@ -41,15 +50,41 @@ export class LeaderboardManager {
         }
     }
 
+    updateSelection(type, value) {
+        const card = this.container.closest('.card');
+        
+        // Update active states
+        card.querySelectorAll(`[data-${type}]`).forEach(btn => {
+            btn.classList.remove('active');
+        });
+        card.querySelector(`[data-${type}="${value}"]`).classList.add('active');
+        
+        // Update current value
+        if (type === 'filter') this.currentFilter = value;
+        if (type === 'span') this.currentSpan = value;
+        
+        // Update URL without reload
+        const url = new URL(window.location);
+        url.searchParams.set(type, value);
+        window.history.pushState({}, '', url);
+        
+        // Fetch new data
+        this.fetchAndUpdate();
+    }
+
     async fetchAndUpdate() {
         try {
-            // Use game-specific endpoint if gameId is provided
             let endpoint = this.gameId 
                 ? `/game/${this.gameId}/leaderboard`
                 : '/leaderboard';
                 
-            // Add filter parameter
-            endpoint += `?filter=${this.currentFilter}`;
+            // MODIFY: Include both filter and span parameters
+            const params = new URLSearchParams({
+                filter: this.currentFilter,
+                span: this.currentSpan
+            });
+            
+            endpoint += `?${params.toString()}`;
                 
             const response = await fetch(endpoint);
             const newData = await response.json();

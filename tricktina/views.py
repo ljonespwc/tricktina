@@ -755,8 +755,9 @@ def track_shared_game_played(game_id):
 
 @bp.route('/leaderboard')
 def global_leaderboard():
-    """Get global or team leaderboard"""
+    """Get global or team leaderboard with time span filtering"""
     filter_type = request.args.get('filter', 'global')
+    time_span = request.args.get('span', 'all-time')
     
     base_query = db.session.query(
         User,
@@ -770,12 +771,13 @@ def global_leaderboard():
             0
         )
         ).label('points')
-    ).join(
-        GameSession
-    ).group_by(
-        User.id, User.name, User.email, User.profile_pic, 
-        User.last_login, User.role, User.auth_type, User.referral_code
-    )
+    ).join(GameSession)
+    
+    # Add time span filter
+    if time_span == '7-day':
+        seven_days_ago = datetime.utcnow() - timedelta(days=7)
+        base_query = base_query.filter(GameSession.completed_at >= seven_days_ago)
+    
     # Add team filtering if requested
     if filter_type == 'team' and current_user.is_authenticated:
         team_members = current_user.get_team_network()
