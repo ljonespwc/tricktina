@@ -23,6 +23,28 @@ class User(UserMixin, db.Model):
     game_sessions = db.relationship('GameSession', backref='player', lazy=True)
     
     @property
+    def next_challenge_available_at(self) -> Optional[datetime.datetime]:
+        """Get timestamp when user can play their next challenge"""
+        last_challenge = ChallengeProgress.query.filter_by(
+            user_id=self.id
+        ).order_by(ChallengeProgress.started_at.desc()).first()
+        
+        if not last_challenge:
+            return None
+            
+        # Set eligibility time to 3AM local time the next day
+        next_day = last_challenge.started_at.date() + datetime.timedelta(days=1)
+        return datetime.datetime.combine(next_day, datetime.time(hour=3, minute=0))
+
+    @property
+    def can_start_new_challenge(self) -> bool:
+        """Check if user can start a new challenge"""
+        next_available = self.next_challenge_available_at
+        if not next_available:
+            return True
+        return datetime.datetime.utcnow() >= next_available
+    
+    @property
     def completed_games_count(self):
         """Get count of completed games for this user"""
         return GameSession.query.filter_by(

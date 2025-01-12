@@ -64,6 +64,11 @@
                                 <button class="btn btn-success" disabled>
                                     <i class="fas fa-check me-2"></i>Completed
                                 </button>
+                                {% elif not can_play %}
+                                <button class="btn btn-light" disabled>
+                                    <i class="fas fa-clock me-2"></i>
+                                    Next Challenge Available {{ next_available|timeago }}
+                                </button>
                                 {% elif has_challenge_today and current_user.role != 'admin' %}
                                 <button class="btn btn-light" disabled>
                                     <i class="fas fa-lock me-2"></i>One Challenge Per Day

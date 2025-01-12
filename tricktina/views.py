@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, session
 from flask_login import login_required, current_user
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta, date, time
 from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress, TriviaTeam, TempGeneratedCategories
 from .utils.game_manager import GameManager
 from .utils.openai_helper import generate_categories, generate_difficulty_framework
@@ -35,6 +35,48 @@ def internal_error(error):
     db.session.rollback()
     return render_template('errors/500.html'), 500
 
+# @bp.route('/')
+# def home():
+#     if current_user.is_authenticated:
+#         today = date.today()
+        
+#         # Get today's published challenge (just one)
+#         todays_challenge = Challenge.query.filter(
+#             Challenge.publish_date == today,
+#             Challenge.status == 'published'
+#         ).order_by(
+#             Challenge.created_at  # Get earliest created one first
+#             # Or could use Challenge.id for same effect
+#         ).first()  # Only get one
+        
+#         # Wrap in list to maintain template compatibility
+#         todays_challenges = [todays_challenge] if todays_challenge else []
+        
+#         # Rest remains the same
+#         active_challenges = ChallengeProgress.query.filter_by(
+#             user_id=current_user.id,
+#             completed=False
+#         ).order_by(ChallengeProgress.started_at.desc()).all()
+
+#         completed_challenges = ChallengeProgress.query.filter_by(
+#             user_id=current_user.id,
+#             completed=True
+#         ).order_by(ChallengeProgress.completed_at.desc()).all()
+
+#         has_challenge_today = any(
+#             (c.completed_at and c.completed_at.date() == today) or
+#             (c.started_at and c.started_at.date() == today)
+#             for c in active_challenges + completed_challenges
+#         )
+
+#         return render_template('home.html',
+#                              todays_challenges=todays_challenges,
+#                              active_challenges=active_challenges,
+#                              completed_challenges=completed_challenges,
+#                              has_challenge_today=has_challenge_today)
+
+#     return render_template('home.html')
+
 @bp.route('/')
 def home():
     if current_user.is_authenticated:
@@ -46,13 +88,12 @@ def home():
             Challenge.status == 'published'
         ).order_by(
             Challenge.created_at  # Get earliest created one first
-            # Or could use Challenge.id for same effect
         ).first()  # Only get one
         
         # Wrap in list to maintain template compatibility
         todays_challenges = [todays_challenge] if todays_challenge else []
         
-        # Rest remains the same
+        # Get user's challenges
         active_challenges = ChallengeProgress.query.filter_by(
             user_id=current_user.id,
             completed=False
@@ -63,6 +104,21 @@ def home():
             completed=True
         ).order_by(ChallengeProgress.completed_at.desc()).all()
 
+        # Get user's last challenge start time
+        last_challenge = ChallengeProgress.query.filter_by(
+            user_id=current_user.id
+        ).order_by(ChallengeProgress.started_at.desc()).first()
+
+        if last_challenge:
+            # Set next available time to 3AM local time the next day
+            next_day = last_challenge.started_at.date() + timedelta(days=1)
+            next_available = datetime.combine(next_day, time(hour=3, minute=0))
+            can_play = datetime.utcnow() >= next_available
+        else:
+            next_available = None
+            can_play = True
+
+        # Keep has_challenge_today for backward compatibility
         has_challenge_today = any(
             (c.completed_at and c.completed_at.date() == today) or
             (c.started_at and c.started_at.date() == today)
@@ -73,7 +129,9 @@ def home():
                              todays_challenges=todays_challenges,
                              active_challenges=active_challenges,
                              completed_challenges=completed_challenges,
-                             has_challenge_today=has_challenge_today)
+                             has_challenge_today=has_challenge_today,
+                             can_play=can_play,
+                             next_available=next_available)
 
     return render_template('home.html')
 

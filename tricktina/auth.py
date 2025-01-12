@@ -45,7 +45,6 @@ google = oauth.register(
     jwks_uri='https://www.googleapis.com/oauth2/v3/certs'
 )
 
-
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
     next_page = request.args.get('next')
@@ -78,7 +77,6 @@ def login_google():
     
     redirect_uri = url_for('auth.authorize', _external=True)
     return google.authorize_redirect(redirect_uri)
-
 
 @bp.route('/authorize')
 def authorize():
@@ -131,7 +129,8 @@ def authorize():
                     db.session.add(team_connection)
         
         db.session.commit()
-        login_user(user)
+        session.permanent = True  # Make the session permanent
+        login_user(user, remember=True)  # Set remember=True
         
         # Check for stored next URL in session
         next_page = session.get('next')
@@ -149,13 +148,11 @@ def authorize():
         flash('Failed to authenticate with Google', 'error')
         return redirect(url_for('main.home'))
 
-
 @bp.route('/logout')
 def logout():
     logout_user()
     session.clear()  # Clear all session data
     return redirect(url_for('main.home'))
-
 
 @bp.route('/verify-magic-link/<token>')
 def verify_magic_link(token):
@@ -190,7 +187,8 @@ def verify_magic_link(token):
         magic_link.used = True
         db.session.commit()
         
-        login_user(user)
+        session.permanent = True  # Make the session permanent
+        login_user(user, remember=True)  # Set remember=True
         
         # Check for stored next URL in session
         next_page = session.get('next')
