@@ -813,63 +813,72 @@ def track_shared_game_played(game_id):
 
 @bp.route('/leaderboard')
 def global_leaderboard():
-    """Get global or team leaderboard with time span filtering"""
-    filter_type = request.args.get('filter', 'global')
-    time_span = request.args.get('span', 'all-time')
-    
-    base_query = db.session.query(
-        User,
-        (db.func.sum(GameSession.total_points) + 
-        db.func.coalesce(
-            db.session.query(db.func.sum(ChallengeProgress.no_hints_bonus))
-            .filter(
-                ChallengeProgress.user_id == User.id,
-                ChallengeProgress.completed == True
-            ).scalar_subquery(),
-            0
+    """Get global or team leaderboard"""
+    try:
+        filter_type = request.args.get('filter', 'global')
+        time_span = request.args.get('span', 'all-time')
+        
+        print(f"Leaderboard request - Filter: {filter_type}, Span: {time_span}, User: {current_user.id if current_user.is_authenticated else 'anonymous'}")  # Debug log
+        
+        base_query = db.session.query(
+            User,
+            (db.func.sum(GameSession.total_points) + 
+            db.func.coalesce(
+                db.session.query(db.func.sum(ChallengeProgress.no_hints_bonus))
+                .filter(
+                    ChallengeProgress.user_id == User.id,
+                    ChallengeProgress.completed == True
+                ).scalar_subquery(),
+                0
+            )
+            ).label('points')
+        ).join(
+            GameSession
+        ).group_by(
+            User.id, User.name, User.email, User.profile_pic, 
+            User.last_login, User.role, User.auth_type, User.referral_code
         )
-        ).label('points')
-    ).join(GameSession)
-    
-    # Add time span filter
-    if time_span == '7-day':
-        seven_days_ago = datetime.utcnow() - timedelta(days=7)
-        base_query = base_query.filter(GameSession.completed_at >= seven_days_ago)
-    
-    # Add team filtering if requested
-    if filter_type == 'team' and current_user.is_authenticated:
-        team_members = current_user.get_team_network()
-        team_members.append(current_user.id)
-        base_query = base_query.filter(User.id.in_(team_members))
 
-    leaderboard = base_query.group_by(
-        User.id
-    ).order_by(
-        db.func.sum(GameSession.total_points).desc()
-    ).limit(20).all()
-    
-    leaderboard_data = [{
-        'name': player.name,
-        'profile_pic': player.profile_pic,
-        'points': int(points or 0),
-        'rank': idx + 1,
-        'is_current_user': current_user.is_authenticated and player.id == current_user.id
-    } for idx, (player, points) in enumerate(leaderboard)]
+        # Add team filtering if requested
+        if filter_type == 'team' and current_user.is_authenticated:
+            team_members = current_user.get_team_network()
+            team_members.append(current_user.id)
+            base_query = base_query.filter(User.id.in_(team_members))
 
-    # If authenticated user isn't in top 20, get their rank
-    if current_user.is_authenticated and not any(d['is_current_user'] for d in leaderboard_data):
-        user_rank = base_query.having(User.id == current_user.id).first()
-        if user_rank:
-            rank_query = base_query.having(db.func.sum(GameSession.total_points) > user_rank[1]).count() + 1
-            leaderboard_data.append({
-                'name': current_user.name,
-                'profile_pic': current_user.profile_pic,
-                'points': int(user_rank[1] or 0),
-                'rank': rank_query,
-                'is_current_user': True
-            })
-    
-    return jsonify(leaderboard_data)
+        leaderboard = base_query.group_by(
+            User.id
+        ).order_by(
+            db.func.sum(GameSession.total_points).desc()
+        ).limit(20).all()
+        
+        leaderboard_data = [{
+            'name': player.name,
+            'profile_pic': player.profile_pic,
+            'points': int(points or 0),
+            'rank': idx + 1,
+            'is_current_user': current_user.is_authenticated and player.id == current_user.id
+        } for idx, (player, points) in enumerate(leaderboard)]
+
+        # If authenticated user isn't in top 20, get their rank
+        if current_user.is_authenticated and not any(d['is_current_user'] for d in leaderboard_data):
+            user_rank = base_query.having(User.id == current_user.id).first()
+            if user_rank:
+                rank_query = base_query.having(db.func.sum(GameSession.total_points) > user_rank[1]).count() + 1
+                leaderboard_data.append({
+                    'name': current_user.name,
+                    'profile_pic': current_user.profile_pic,
+                    'points': int(user_rank[1] or 0),
+                    'rank': rank_query,
+                    'is_current_user': True
+                })
+        
+        return jsonify(leaderboard_data)
+        
+    except Exception as e:
+        print(f"Leaderboard error: {str(e)}")  # Debug log
+        import traceback
+        print(traceback.format_exc())  # Full stack trace
+        return jsonify({'error': str(e)}), 500
 
 @bp.route('/admin/challenge/questions/<difficulty>', methods=['POST'])
 @login_required

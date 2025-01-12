@@ -78,23 +78,50 @@ export class LeaderboardManager {
                 ? `/game/${this.gameId}/leaderboard`
                 : '/leaderboard';
                 
-            // MODIFY: Include both filter and span parameters
             const params = new URLSearchParams({
                 filter: this.currentFilter,
                 span: this.currentSpan
             });
             
             endpoint += `?${params.toString()}`;
+            
+            console.log('Fetching leaderboard:', endpoint);  // Debug log
                 
             const response = await fetch(endpoint);
-            const newData = await response.json();
+            const text = await response.text();  // Get raw response text
             
-            if (this.hasDataChanged(newData)) {
-                this.currentData = newData;
-                this.updateDOM();
+            try {
+                const newData = JSON.parse(text);  // Try to parse JSON
+                
+                if (!response.ok) {
+                    throw new Error(newData.error || 'Failed to fetch leaderboard');
+                }
+                
+                if (this.hasDataChanged(newData)) {
+                    this.currentData = newData;
+                    this.updateDOM();
+                }
+            } catch (parseError) {
+                console.error('Response parsing error:', {
+                    text: text,
+                    error: parseError
+                });
+                throw parseError;
             }
         } catch (error) {
             console.error('Error fetching leaderboard:', error);
+            // Show error in leaderboard container
+            if (this.container) {
+                this.container.innerHTML = `
+                    <div class="text-center text-muted p-4">
+                        <i class="fas fa-exclamation-circle mb-2 fs-3"></i>
+                        <p class="mb-0">Unable to load leaderboard</p>
+                        <button class="btn btn-sm btn-outline-secondary mt-2" onclick="window.location.reload()">
+                            <i class="fas fa-sync me-1"></i>Retry
+                        </button>
+                    </div>
+                `;
+            }
         }
     }
 
