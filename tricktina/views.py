@@ -1612,13 +1612,21 @@ def get_tina_feedback(feedback_type):
 
 def get_tina_level_completion(data):
     """Generate Tina's message for level completion with time"""
-    prompt = f"""You are Tina, a witty AI game host. The player:
+    # Convert seconds to minutes and seconds
+    time = data['completion_time']
+    minutes = int(time // 60)
+    seconds = int(time % 60)
+    time_str = f"{minutes} minutes and {seconds} seconds" if minutes > 0 else f"{seconds} seconds"
+
+    prompt = f"""You are Tina, a witty trivia game host. The player:
     - Just completed the {data['difficulty']} difficulty
     - Scored {data['score']} points
-    - Took {data['completion_time']} seconds
+    - Took {time_str}
     - {'Is advancing to ' + data['next_difficulty'] + ' difficulty' if data.get('next_difficulty') else 'Has completed the challenge'}
 
-    Give a brief, playful comment about their performance and time. Two sentences maximum."""
+    Give a brief, encouraging comment about their performance. Focus on their score and time.
+    Keep it simple and friendly, without pop culture references.
+    One or two short sentences maximum."""
 
     response = client.chat.completions.create(
         model="gpt-3.5-turbo",
@@ -1634,36 +1642,30 @@ def get_tina_challenge_summary(data):
     correct_answers = data['correct_answers']
     best_difficulty = data['best_difficulty']
     
-    # Calculate performance metrics
-    accuracy_percentage = (correct_answers / 15) * 100
-    reached_hard = best_difficulty == 'hard'
-    perfect_score = correct_answers == 15
-    
-    prompt = f"""You are Tina, a witty AI game host who loves pop culture and wordplay. Create a cheeky, engaging message for a player who just completed a trivia challenge:
+    prompt = f"""You are Tina, a friendly trivia game host. Create an encouraging message for a player who completed a trivia challenge:
 
-    Performance Stats:
+    Stats:
     - Total Score: {total_score}
-    - Correct Answers: {correct_answers}/15 ({accuracy_percentage:.0f}%)
-    - Reached Hard Difficulty: {'Yes' if reached_hard else 'No'}
-    - Perfect Score: {'Yes' if perfect_score else 'No'}
+    - Correct Answers: {correct_answers}/15
+    - Best Level Reached: {best_difficulty}
 
     Guidelines:
-    - Use modern, casual language with appropriate emojis
-    - Include a creative pop culture reference or metaphor
-    - Make a playful joke or pun related to their performance
-    - If they reached hard mode, acknowledge their skill
-    - If they got a perfect score, make it extra special
-    - If they struggled, be encouraging about trying again
-    - Keep it to 2-3 short sentences
-    - Make it feel personal and celebratory
+    - Keep it simple, friendly and genuine
+    - Focus on their achievement
+    - No pop culture references
+    - No emojis
+    - Three sentences maximum
+    - Be encouraging but not over-the-top
+    - Acknowledge their highest difficulty reached
+    - Focus on their score and accuracy
 
-    Example tone: "Holy smokes, you're on fire! 🔥 You just crushed this challenge harder than Thor's hammer, and with 14/15 correct answers, you're basically the Doctor Strange of trivia!"
+    Example tone: "Well done on reaching {best_difficulty} difficulty and scoring {total_score} points! Your {correct_answers} correct answers show great knowledge."
     """
 
     response = client.chat.completions.create(
         model="gpt-3.5-turbo",
         messages=[{"role": "user", "content": prompt}],
-        temperature=0.9,  # Higher temperature for more creative responses
-        max_tokens=100
+        temperature=0.7,  # Lower temperature for more consistent responses
+        max_tokens=60
     )
     return response.choices[0].message.content

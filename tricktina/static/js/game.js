@@ -1100,7 +1100,7 @@ class GameManager {
                 type: 'level',
                 difficulty: this.currentDifficulty,
                 score: data.total_points,
-                completion_time: data.timing_data?.completion_time || 0,
+                completion_time: gameCompleteData.timing_data?.completion_time || 0,
                 next_difficulty: canAdvance && difficulty !== 'hard' ? nextDifficulty : null
             });
 
