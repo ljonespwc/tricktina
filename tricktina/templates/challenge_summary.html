@@ -265,30 +265,21 @@
 <!-- Create a new partial template: includes/_session_summary.html -->
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        // Find all filter button groups
-        document.querySelectorAll('.btn-group').forEach(group => {
-            const buttons = group.querySelectorAll('[data-filter]');
-            buttons.forEach(button => {
-                button.addEventListener('click', async (e) => {
-                    // Update active state
-                    buttons.forEach(btn => btn.classList.remove('active'));
-                    button.classList.add('active');
-
-                    // Get current URL and update filter parameter
-                    const url = new URL(window.location.href);
-                    url.searchParams.set('filter', button.dataset.filter);
-
-                    // Reload page with new filter
-                    window.location.href = url.toString();
-                });
-            });
-        });
-    });
-</script>
 <script src="{{ url_for('static', filename='js/challenge-comparison.js') }}" type="module"></script>
-<script>
+<script type="module">
+    import { TinaChat } from "{{ url_for('static', filename='js/tina-chat.js') }}";
+
+    // Variables needed for Tina's message
+    const challengeId = "{{ progress.challenge_id }}";
+    const totalScore = {{ progress.total_score }};
+    const correctAnswers = {{ 
+        (progress.easy_session.attempts | selectattr('is_correct') | list | length if progress.easy_session else 0) +
+        (progress.medium_session.attempts | selectattr('is_correct') | list | length if progress.medium_session else 0) +
+            (progress.hard_session.attempts | selectattr('is_correct') | list | length if progress.hard_session else 0)
+    }};
+    const bestDifficulty = "{{ 'hard' if progress.hard_session else 'medium' if progress.medium_session else 'easy' if progress.easy_session else 'none' }}";
+
+    // Social sharing functions
     function shareOnFacebook() {
         const text = "I scored {{ progress.total_score }} points in {{ progress.challenge.subject.name }} on Tricky Tina's Trivia Challenge. Can you beat that?";
         const url = "{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, ref=current_user.referral_code, _external=True) }}";
@@ -301,8 +292,23 @@
         window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
     }
 
-    // Add clipboard functionality
+    // Combined DOMContentLoaded event handler
     document.addEventListener('DOMContentLoaded', () => {
+        // Filter button functionality
+        document.querySelectorAll('.btn-group').forEach(group => {
+            const buttons = group.querySelectorAll('[data-filter]');
+            buttons.forEach(button => {
+                button.addEventListener('click', async (e) => {
+                    buttons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('filter', button.dataset.filter);
+                    window.location.href = url.toString();
+                });
+            });
+        });
+
+        // Copy link functionality
         const copyButton = document.getElementById('copyShareLink');
         const shareUrl = document.getElementById('shareUrl');
 
@@ -310,13 +316,10 @@
             copyButton.addEventListener('click', async () => {
                 try {
                     await navigator.clipboard.writeText(shareUrl.value);
-
-                    // Visual feedback
                     const originalContent = copyButton.innerHTML;
                     copyButton.classList.add('btn-copy-success');
                     copyButton.innerHTML = '<i class="fas fa-check"></i>';
 
-                    // Small confetti
                     confetti({
                         particleCount: 30,
                         spread: 40,
@@ -324,13 +327,11 @@
                         zIndex: 2000
                     });
 
-                    // Reset button after 2 seconds
                     setTimeout(() => {
                         copyButton.classList.remove('btn-copy-success');
                         copyButton.innerHTML = originalContent;
                     }, 2000);
 
-                    // Update tooltip
                     const tooltip = bootstrap.Tooltip.getInstance(copyButton);
                     if (tooltip) {
                         tooltip.setContent({ '.tooltip-inner': 'Copied!' });
@@ -338,13 +339,31 @@
                             tooltip.setContent({ '.tooltip-inner': 'Copy to clipboard' });
                         }, 2000);
                     }
-
                 } catch (err) {
                     console.error('Failed to copy:', err);
                 }
             });
         }
+
+        // Tina's summary message
+        async function showTinaSummary() {
+            if (!localStorage.getItem(`tina_summary_${challengeId}`)) {
+                const tinaChat = new TinaChat();
+                await tinaChat.showMessage({
+                    type: 'challenge_summary',
+                    total_score: totalScore,
+                    correct_answers: correctAnswers,
+                    best_difficulty: bestDifficulty
+                });
+                localStorage.setItem(`tina_summary_${challengeId}`, 'shown');
+            }
+        }
+
+        showTinaSummary().catch(error => {
+            console.error('Error showing Tina summary:', error);
+        });
     });
 </script>
+<script src="{{ url_for('static', filename='js/challenge-comparison.js') }}" type="module"></script>
 {% endblock %}
 {% endblock %}

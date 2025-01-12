@@ -1599,55 +1599,71 @@ def get_session_timing(session_id):
         'completion_time': session.completion_time
     })
 
-# def get_tina_attempt_feedback(data):
-#     """Generate Tina's feedback for an attempt"""
-#     prompt = f"""You are Tina, a witty AI game host. Give a short, {'congratulatory' if data['is_correct'] else 'encouraging'} message for a player who just {'correctly' if data['is_correct'] else 'incorrectly'} answered a question on attempt #{data['attempt_number']}.
-#     {'They have ' + str(data['attempts_remaining']) + ' attempts remaining.' if not data['is_correct'] else ''}
-#     Be brief, playful, and engaging. One or two sentences maximum."""
-
-#     response = client.chat.completions.create(
-#         model="gpt-3.5-turbo",
-#         messages=[{"role": "user", "content": prompt}],
-#         temperature=0.7,
-#         max_tokens=60
-#     )
-#     return response.choices[0].message.content
-
-# def get_tina_level_transition(data):
-#     """Generate Tina's message for level advancement"""
-#     prompt = f"""You are Tina, a witty AI game host. The player scored {data['score']} points on {data['from_level']} difficulty and is advancing to {data['to_level']}.
-#     Give a brief, encouraging message about stepping up to the challenge. Be playful but brief. One or two sentences maximum."""
-
-#     response = client.chat.completions.create(
-#         model="gpt-3.5-turbo",
-#         messages=[{"role": "user", "content": prompt}],
-#         temperature=0.7,
-#         max_tokens=60
-#     )
-#     return response.choices[0].message.content
-
-# def get_tina_time_comment(data):
-#     """Generate Tina's comment about completion time"""
-#     prompt = f"""You are Tina, a witty AI game host. The player completed the {data['difficulty']} challenge in {data['completion_time']} seconds.
-#     Give a very brief, playful comment about their speed. One sentence only."""
-
-#     response = client.chat.completions.create(
-#         model="gpt-3.5-turbo",
-#         messages=[{"role": "user", "content": prompt}],
-#         temperature=0.7,
-#         max_tokens=40
-#     )
-#     return response.choices[0].message.content
-
-# @bp.route('/tina/feedback/<feedback_type>', methods=['POST'])
-# def get_tina_feedback(feedback_type):
-#     data = request.get_json()
+@bp.route('/tina/feedback/<feedback_type>', methods=['POST'])
+def get_tina_feedback(feedback_type):
+    data = request.get_json()
     
-#     if feedback_type == 'attempt':
-#         message = get_tina_attempt_feedback(data)
-#     elif feedback_type == 'level':
-#         message = get_tina_level_transition(data)
-#     elif feedback_type == 'time':
-#         message = get_tina_time_comment(data)
+    if feedback_type == 'level':
+        message = get_tina_level_completion(data)
+    elif feedback_type == 'challenge_summary':
+        message = get_tina_challenge_summary(data)
     
-#     return jsonify({'message': message})
+    return jsonify({'message': message})
+
+def get_tina_level_completion(data):
+    """Generate Tina's message for level completion with time"""
+    prompt = f"""You are Tina, a witty AI game host. The player:
+    - Just completed the {data['difficulty']} difficulty
+    - Scored {data['score']} points
+    - Took {data['completion_time']} seconds
+    - {'Is advancing to ' + data['next_difficulty'] + ' difficulty' if data.get('next_difficulty') else 'Has completed the challenge'}
+
+    Give a brief, playful comment about their performance and time. Two sentences maximum."""
+
+    response = client.chat.completions.create(
+        model="gpt-3.5-turbo",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.7,
+        max_tokens=60
+    )
+    return response.choices[0].message.content
+
+def get_tina_challenge_summary(data):
+    """Generate Tina's comment for challenge summary page"""
+    total_score = data['total_score']
+    correct_answers = data['correct_answers']
+    best_difficulty = data['best_difficulty']
+    
+    # Calculate performance metrics
+    accuracy_percentage = (correct_answers / 15) * 100
+    reached_hard = best_difficulty == 'hard'
+    perfect_score = correct_answers == 15
+    
+    prompt = f"""You are Tina, a witty AI game host who loves pop culture and wordplay. Create a cheeky, engaging message for a player who just completed a trivia challenge:
+
+    Performance Stats:
+    - Total Score: {total_score}
+    - Correct Answers: {correct_answers}/15 ({accuracy_percentage:.0f}%)
+    - Reached Hard Difficulty: {'Yes' if reached_hard else 'No'}
+    - Perfect Score: {'Yes' if perfect_score else 'No'}
+
+    Guidelines:
+    - Use modern, casual language with appropriate emojis
+    - Include a creative pop culture reference or metaphor
+    - Make a playful joke or pun related to their performance
+    - If they reached hard mode, acknowledge their skill
+    - If they got a perfect score, make it extra special
+    - If they struggled, be encouraging about trying again
+    - Keep it to 2-3 short sentences
+    - Make it feel personal and celebratory
+
+    Example tone: "Holy smokes, you're on fire! 🔥 You just crushed this challenge harder than Thor's hammer, and with 14/15 correct answers, you're basically the Doctor Strange of trivia!"
+    """
+
+    response = client.chat.completions.create(
+        model="gpt-3.5-turbo",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.9,  # Higher temperature for more creative responses
+        max_tokens=100
+    )
+    return response.choices[0].message.content

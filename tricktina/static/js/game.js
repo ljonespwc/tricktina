@@ -1,4 +1,5 @@
 import { showError, escapeHtml } from './utils.js';
+import { TinaChat } from './tina-chat.js';
 
 class GameManager {
     constructor() {
@@ -10,6 +11,7 @@ class GameManager {
         this.remainingPoints = 100;
         this.maxAttempts = 3;
         this.questionModal = new bootstrap.Modal(document.getElementById('gameQuestionModal'));
+        this.tina = new TinaChat();
         this.difficultyDeductions = {
             'easy': 10,
             'medium': 20,
@@ -1049,6 +1051,8 @@ class GameManager {
 
             // Different completion messages based on performance
             let modalTitle, modalMessage;
+            const nextDifficulty = difficulty === 'easy' ? 'medium' : 'hard';
+
             if (difficulty === 'hard') {
                 modalTitle = 'Challenge Complete!';
                 modalMessage = `Congratulations! You've completed the hardest difficulty with ${completedCategories}/5 correct!`;
@@ -1056,6 +1060,15 @@ class GameManager {
                 modalTitle = 'Level Complete!';
                 modalMessage = `You completed this level with ${completedCategories}/5 correct. ${canAdvance ? "You've qualified for the next level!" : "4 correct answers needed to advance."}`;
             }
+
+            // Add Tina's level completion comment
+            await this.tina.showMessage({
+                type: 'level',
+                difficulty: this.currentDifficulty,
+                score: data.total_points,
+                completion_time: data.timing_data?.completion_time || 0,
+                next_difficulty: canAdvance && difficulty !== 'hard' ? nextDifficulty : null
+            });
 
             // Update modal content
             document.getElementById('gameCompleteTitle').textContent = modalTitle;
