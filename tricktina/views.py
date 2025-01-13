@@ -860,9 +860,10 @@ def global_leaderboard():
             User.last_login, User.role, User.auth_type, User.referral_code
         ).order_by(
             db.func.sum(GameSession.total_points).desc()
-        ).limit(20)
+        )
 
-        leaderboard = base_query.all()
+        # Get top 20 BEFORE checking user rank
+        leaderboard = base_query.limit(20).all()
         
         leaderboard_data = [{
             'name': player.name,
@@ -872,25 +873,31 @@ def global_leaderboard():
             'is_current_user': current_user.is_authenticated and player.id == current_user.id
         } for idx, (player, points) in enumerate(leaderboard)]
 
-        # If authenticated user isn't in top 20, get their rank
+        # If authenticated user isn't in top 20, get their rank from the UNLIMITED query
         if current_user.is_authenticated and not any(d['is_current_user'] for d in leaderboard_data):
-            user_rank = base_query.having(User.id == current_user.id).first()
+            user_rank_query = base_query.having(User.id == current_user.id)  # No limit here
+            user_rank = user_rank_query.first()
+            
             if user_rank:
-                rank_query = base_query.having(db.func.sum(GameSession.total_points) > user_rank[1]).count() + 1
+                # Count how many scores are higher than the user's
+                rank_count = base_query.having(
+                    db.func.sum(GameSession.total_points) > user_rank[1]
+                ).count()
+                
                 leaderboard_data.append({
                     'name': current_user.name,
                     'profile_pic': current_user.profile_pic,
                     'points': int(user_rank[1] or 0),
-                    'rank': rank_query,
+                    'rank': rank_count + 1,
                     'is_current_user': True
                 })
         
         return jsonify(leaderboard_data)
         
     except Exception as e:
-        print(f"Leaderboard error: {str(e)}")  # Debug log
+        print(f"Leaderboard error: {str(e)}")
         import traceback
-        print(traceback.format_exc())  # Full stack trace
+        print(traceback.format_exc())
         return jsonify({'error': str(e)}), 500
 
 @bp.route('/admin/challenge/questions/<difficulty>', methods=['POST'])
