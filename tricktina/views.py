@@ -398,6 +398,61 @@ def play_game(game_id):
                          challenge_leaderboard=challenge_leaderboard,
                          active_category_id=None)
 
+# @bp.route('/game/attempt', methods=['POST'])
+# @login_required
+# def make_attempt():
+#     try:
+#         data = request.get_json()
+#         category_id = data.get('category_id')
+#         selected_answer = data.get('selected_answer')
+#         attempt_number = data.get('attempt_number')
+        
+#         if not all([category_id, selected_answer, attempt_number]):
+#             return jsonify({
+#                 'success': False,
+#                 'error': 'Missing required fields'
+#             }), 400
+        
+#         # Validate attempt number
+#         if not (1 <= attempt_number <= 6):
+#             return jsonify({
+#                 'success': False,
+#                 'error': 'Invalid attempt number'
+#             }), 400
+
+#         result = game_manager.submit_attempt(
+#             category_id=category_id,
+#             selected_answer=selected_answer,
+#             attempt_number=attempt_number
+#         )
+        
+#         # If this was the final category, calculate bonuses and include timing data
+#         if result.get('game_completed'):
+#             session = GameSession.query.get(result['session_id'])
+#             game_manager.calculate_and_award_bonuses(session)
+            
+#             # Refresh bonus data after calculation
+#             result['bonus_data'] = {
+#                 'perfect_score_bonus': session.perfect_score_bonus,
+#                 'speed_bonus': session.speed_bonus,
+#                 'total_bonus_points': session.total_bonus_points
+#             }
+            
+#             # Add timing data if available
+#             if session and session.first_attempt_at:
+#                 result['timing_data'] = {
+#                     'first_attempt': session.first_attempt_at.isoformat(),
+#                     'completion_time': (datetime.utcnow() - session.first_attempt_at).total_seconds()
+#                 }
+            
+#         return jsonify(result)
+        
+#     except Exception as e:
+#         return jsonify({
+#             'success': False,
+#             'error': str(e)
+#         }), 500
+
 @bp.route('/game/attempt', methods=['POST'])
 @login_required
 def make_attempt():
@@ -405,25 +460,54 @@ def make_attempt():
         data = request.get_json()
         category_id = data.get('category_id')
         selected_answer = data.get('selected_answer')
-        attempt_number = data.get('attempt_number')
+        # We no longer need attempt_number from client
         
-        if not all([category_id, selected_answer, attempt_number]):
+        if not all([category_id, selected_answer]):
             return jsonify({
                 'success': False,
                 'error': 'Missing required fields'
             }), 400
-        
-        # Validate attempt number
-        if not (1 <= attempt_number <= 6):
+
+        # Get category and validate
+        category = Category.query.get(category_id)
+        if not category:
             return jsonify({
                 'success': False,
-                'error': 'Invalid attempt number'
+                'error': 'Invalid category'
             }), 400
+
+        # Get current session
+        session = GameSession.query.filter_by(
+            game_id=category.game_id,
+            user_id=current_user.id,
+            completed=False
+        ).first()
+        
+        if not session:
+            return jsonify({
+                'success': False,
+                'error': 'No active session found'
+            }), 400
+
+        # Count existing attempts and validate
+        existing_attempts = CategoryAttempt.query.filter_by(
+            session_id=session.id,
+            category_id=category_id
+        ).count()
+        
+        if existing_attempts >= 3:
+            return jsonify({
+                'success': False, 
+                'error': 'Maximum attempts reached'
+            }), 400
+            
+        # Calculate real attempt number
+        attempt_number = existing_attempts + 1
 
         result = game_manager.submit_attempt(
             category_id=category_id,
             selected_answer=selected_answer,
-            attempt_number=attempt_number
+            attempt_number=attempt_number  # Server-calculated number
         )
         
         # If this was the final category, calculate bonuses and include timing data
