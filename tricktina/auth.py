@@ -113,6 +113,9 @@ def authorize():
                 auth_type='google'
             )
             db.session.add(user)
+            
+        # Add to SendGrid list for new users
+        add_to_sendgrid_list(user.email, user.name)
         
         user.last_login = datetime.utcnow()
         
@@ -193,6 +196,9 @@ def verify_magic_link(token):
                 auth_type='magic_link'
             )
             db.session.add(user)
+            
+        # Add to SendGrid list for new users
+        add_to_sendgrid_list(user.email, user.name)
         
         user.last_login = datetime.utcnow()
         magic_link.used = True
@@ -248,24 +254,24 @@ def request_magic_link():
         db.session.add(magic_link)
         db.session.commit()
         
-        # Send magic link email
+        # Send magic link email using SendGrid
         login_url = url_for('auth.verify_magic_link', 
                            token=token, 
                            _external=True)
         
-        msg = Message(
-            'Your Tricky Tina Trivia login link...',
-            sender=('Tricky Tina', 'noreply@trickytina.com'),
-            recipients=[email]
-        )
-        msg.html = render_template(
+        html_content = render_template(
             'email/magic_link.html',
             name=name,
             login_url=login_url
         )
-        mail.send(msg)
         
-        flash('Check your email for a login link!', 'info')
+        send_email(
+            to_email=email,
+            subject='Your Tricky Tina Trivia login link...',
+            html_content=html_content
+        )
+        
+        flash('Check your email inbox (and possibly your spam folder) for a login link!', 'info')
         
     except Exception as e:
         print(f"Error generating magic link: {str(e)}")
