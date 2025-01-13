@@ -23,6 +23,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from . import oauth
 from .models import User, MagicLink, TriviaTeam, db
 from .extensions import mail
+from .utils.sendgrid_helper import add_to_sendgrid_list, send_email
 
 # Blueprint configuration
 bp = Blueprint('auth', __name__, url_prefix='/auth')
