@@ -1,5 +1,5 @@
 from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail, Email
+from sendgrid.helpers.mail import Mail, Email, Asm
 import os
 import json
 from flask import current_app
@@ -27,10 +27,9 @@ def add_to_sendgrid_list(email: str, name: str = None):
             current_app.logger.error(f"SendGrid error details: {json.dumps(error_body, indent=2)}")
         return None
 
-def send_email(to_email: str, subject: str, html_content: str):
+def send_email(to_email: str, subject: str, html_content: str, from_name: str = "Tricky Tina Trivia"):
     """Send an email using SendGrid"""
     from_email = os.getenv('SENDGRID_FROM_EMAIL')
-    from_name = "Tricky Tina"
     
     message = Mail(
         from_email=Email(from_email, from_name),
@@ -38,6 +37,10 @@ def send_email(to_email: str, subject: str, html_content: str):
         subject=subject,
         html_content=html_content
     )
+
+    # Add ASM using proper SendGrid object
+    asm = Asm(group_id=95940, groups_to_display=[95940])
+    message.asm = asm
 
     try:
         sg = SendGridAPIClient(os.getenv('SENDGRID_API_KEY'))

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, date, time
 from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress, TriviaTeam, TempGeneratedCategories
 from .utils.game_manager import GameManager
 from .utils.openai_helper import generate_categories, generate_difficulty_framework
+from .utils.sendgrid_helper import send_email
 from .utils.filters import timeago
 import os
 from openai import OpenAI
@@ -1980,3 +1981,62 @@ def get_tina_challenge_summary(data):
         max_tokens=60
     )
     return response.choices[0].message.content
+
+@bp.route('/admin/subscriber-count')
+@login_required
+def get_subscriber_count():
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    try:
+        # Get count of active users
+        user_count = User.query.count()
+        return jsonify({'count': user_count})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@bp.route('/admin/send-challenge-notification', methods=['POST'])
+@login_required
+def send_challenge_notification():
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    try:
+        # Get today's published challenge
+        today = date.today()
+        challenge = Challenge.query.filter(
+            Challenge.publish_date == today,
+            Challenge.status == 'published'
+        ).order_by(Challenge.created_at).first()
+        
+        if not challenge:
+            return jsonify({'error': 'No published challenge found for today'}), 400
+
+        # Get all users
+        users = User.query.all()
+        sent_count = 0
+        
+        for user in users:
+            try:
+                send_email(
+                    to_email=user.email,
+                    subject=f"TODAY... {challenge.subject.name}",  # Use challenge name
+                    from_name="Tricky Tina Trivia",  # Custom from name
+                    html_content=render_template(
+                        'email/challenge_notification.html',
+                        name=user.name,
+                        challenge_name=challenge.subject.name
+                    )
+                )
+                sent_count += 1
+            except Exception as e:
+                print(f"Error sending to {user.email}: {str(e)}")
+                continue
+                
+        return jsonify({
+            'success': True,
+            'sent_count': sent_count
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500

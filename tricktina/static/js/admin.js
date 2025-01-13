@@ -69,6 +69,13 @@ class AdminManager {
             });
         });
 
+        // Add notification form binding
+        const notificationForm = document.getElementById('notificationForm');
+        if (notificationForm) {
+            notificationForm.addEventListener('submit', (e) => this.handleSendNotification(e));
+            this.updateSubscriberCount();  // Initial count
+        }
+
         if (this.frameworkReviewForm) {
             this.frameworkReviewForm.addEventListener('submit', (e) => this.handleQuestionGenerate(e));
         }
@@ -85,6 +92,51 @@ class AdminManager {
             if (tab) {
                 new bootstrap.Tab(tab).show();
             }
+        }
+    }
+
+    async updateSubscriberCount() {
+        try {
+            const response = await fetch('/admin/subscriber-count');
+            const data = await response.json();
+            const countElement = document.getElementById('subscriberCount');
+            if (countElement) {
+                countElement.textContent = `${data.count} subscribers`;
+            }
+        } catch (error) {
+            console.error('Error fetching subscriber count:', error);
+        }
+    }
+
+    async handleSendNotification(e) {
+        e.preventDefault();
+        const button = document.getElementById('sendNotificationBtn');  // Direct ID reference
+        
+        try {
+            this.setLoading(button, true);
+            
+            const response = await fetch('/admin/send-challenge-notification', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to send notifications');
+            }
+
+            this.showSuccess(`Challenge notifications sent to ${data.sent_count} players!`);
+            this.updateSubscriberCount();
+            
+        } catch (error) {
+            console.error('Error sending notifications:', error);
+            this.showError(error.message || 'Failed to send notifications');
+        } finally {
+            this.setLoading(button, false);  // Should definitely reset now
+            button.disabled = false;  // Explicitly enable the button
+            button.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Challenge Notification';  // Reset content
         }
     }
 
