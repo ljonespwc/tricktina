@@ -76,6 +76,11 @@ class AdminManager {
             this.updateSubscriberCount();  // Initial count
         }
 
+        const generatePreviewBtn = document.getElementById('generatePreviewBtn');
+        if (generatePreviewBtn) {
+            generatePreviewBtn.addEventListener('click', () => this.handleGeneratePreview());
+        }
+
         if (this.frameworkReviewForm) {
             this.frameworkReviewForm.addEventListener('submit', (e) => this.handleQuestionGenerate(e));
         }
@@ -92,6 +97,37 @@ class AdminManager {
             if (tab) {
                 new bootstrap.Tab(tab).show();
             }
+        }
+    }
+
+    async handleGeneratePreview() {
+        const button = document.getElementById('generatePreviewBtn');
+        const descriptionElement = document.getElementById('challengeDescription');
+        
+        try {
+            this.setLoading(button, true);
+            
+            const response = await fetch('/admin/generate-preview', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to generate preview');
+            }
+
+            descriptionElement.textContent = data.description;
+            
+        } catch (error) {
+            console.error('Error generating preview:', error);
+            this.showError(error.message || 'Failed to generate preview');
+        } finally {
+            this.setLoading(button, false);
+            button.disabled = false;  // Explicitly enable the button
+            button.innerHTML = '<i class="fas fa-wand-magic-sparkles me-1"></i>Generate Preview';  // Reset content
         }
     }
 

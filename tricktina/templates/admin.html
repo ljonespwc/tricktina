@@ -251,10 +251,23 @@
                         </div>
                     </div>
 
-                    <form id="notificationForm" class="mb-3">
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label">Preview</label>
+                            <button type="button" class="btn btn-sm btn-outline-purple" id="generatePreviewBtn">
+                                <i class="fas fa-wand-magic-sparkles me-1"></i>Generate Preview
+                            </button>
+                        </div>
+                        <div class="border rounded p-3 bg-light" id="previewContent">
+                            <h5 class="mb-2">New Tricky Tina Challenge Available!</h5>
+                            <p class="mb-0 text-muted" id="challengeDescription">Click 'Generate Preview' to create a description...
+                            </p>
+                        </div>
+                    </div>
+
+                    <form id="notificationForm">
                         <button type="submit" class="btn btn-purple" id="sendNotificationBtn">
-                            <i class="fas fa-paper-plane me-2"></i>
-                            Send Challenge Notification
+                            <i class="fas fa-paper-plane me-2"></i>Send Challenge Notification
                         </button>
                     </form>
                 </div>

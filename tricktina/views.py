@@ -2040,3 +2040,66 @@ def send_challenge_notification():
         
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+@bp.route('/admin/generate-preview', methods=['POST'])
+@login_required
+def generate_preview():
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    try:
+        # Get today's published challenge
+        today = date.today()
+        challenge = Challenge.query.filter(
+            Challenge.publish_date == today,
+            Challenge.status == 'published'
+        ).order_by(Challenge.created_at).first()
+        
+        if not challenge:
+            return jsonify({'error': 'No published challenge found for today'}), 400
+
+        # Get categories for context
+        categories = Category.query.join(Game).join(ChallengeGame).filter(
+            ChallengeGame.challenge_id == challenge.id,
+            Game.difficulty == 'medium'  # Use medium difficulty for balanced context
+        ).all()
+
+        # Create prompt for GPT
+        category_examples = "\n".join([
+            f"- {cat.name}: {cat.question}" 
+            for cat in categories[:3]  # Use first 3 categories as examples
+        ])
+
+        prompt = f"""Create a compelling two-sentence description for today's trivia challenge:
+        
+        Challenge Theme: {challenge.subject.name}
+        
+        Sample Categories:
+        {category_examples}
+        
+        Make it witty and intriguing, mentioning the theme but not specific questions.
+        First sentence should hook them, second should tease the variety of topics.
+        Use Tricky Tina's playful, encouraging tone.
+        """
+
+        # Get GPT response
+        response = client.chat.completions.create(
+            model="gpt-3.5-turbo",
+            messages=[
+                {"role": "system", "content": "You are Tricky Tina, a witty and engaging trivia host."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.7,
+            max_tokens=150
+        )
+
+        description = response.choices[0].message.content.strip()
+        
+        return jsonify({
+            'success': True,
+            'description': description
+        })
+        
+    except Exception as e:
+        print(f"Error generating preview: {str(e)}")
+        return jsonify({'error': str(e)}), 500
