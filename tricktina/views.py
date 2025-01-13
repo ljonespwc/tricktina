@@ -60,7 +60,7 @@ def home():
         completed_challenges = ChallengeProgress.query.filter_by(
             user_id=current_user.id,
             completed=True
-        ).order_by(ChallengeProgress.completed_at.desc()).all()
+        ).order_by(ChallengeProgress.completed_at.desc()).limit(7).all()
 
         # Check if user has already started/completed today's challenge
         has_challenge_today = False
