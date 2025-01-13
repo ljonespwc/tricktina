@@ -108,25 +108,6 @@ class GameManager:
         except Exception as e:
             db.session.rollback()
             raise
-
-    def cleanup_abandoned_sessions(self, user_id: str):
-        """Clean up any abandoned game sessions"""
-        try:
-            # Find abandoned sessions (no attempts and created more than 1 hour ago)
-            abandoned_sessions = GameSession.query.filter(
-                GameSession.user_id == user_id,
-                GameSession.completed == False,
-                GameSession.started_at < datetime.utcnow() - timedelta(hours=1),
-                ~GameSession.attempts.any()  # No attempts made
-            ).all()
-            
-            for session in abandoned_sessions:
-                db.session.delete(session)
-            
-            db.session.commit()
-        except Exception as e:
-            db.session.rollback()
-            current_app.logger.error(f"Error cleaning up sessions: {str(e)}")
     
     def set_share_type(self, game_id: int, share_type: str) -> Game:
         """Set the sharing type for a game"""

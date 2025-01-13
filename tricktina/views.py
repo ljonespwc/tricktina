@@ -300,9 +300,6 @@ def play_game(game_id):
         flash('Please start this challenge from the home page.', 'error')
         return redirect(url_for('main.home'))
     
-    # Clean up abandoned sessions
-    game_manager.cleanup_abandoned_sessions(current_user.id)
-    
     # Get or create session
     try:
         session = GameSession.query.filter_by(
@@ -1386,31 +1383,50 @@ def complete_difficulty(progress_id):
             user_id=current_user.id
         ).order_by(GameSession.started_at.desc()).first_or_404()
 
-        # Calculate and award bonuses
-        # game_manager.calculate_and_award_bonuses(session) LANCE
-
         # Mark session as completed
         session.completed = True
         session.completed_at = datetime.utcnow()
             
-        # Update progress with session ID and scores
+        # ADDED: Get and update ALL completed sessions for this challenge
+        completed_sessions = GameSession.query.join(Game).join(ChallengeGame).filter(
+            GameSession.user_id == current_user.id,
+            ChallengeGame.challenge_id == progress.challenge_id,
+            GameSession.completed == True
+        ).all()
+        
+        # ADDED: Update session IDs and scores for ALL completed difficulties
+        for completed_session in completed_sessions:
+            if completed_session.difficulty == 'easy':
+                progress.easy_session_id = completed_session.id
+                progress.easy_score = completed_session.total_points
+                progress.easy_correct = len([a for a in completed_session.attempts if a.is_correct])
+            elif completed_session.difficulty == 'medium':
+                progress.medium_session_id = completed_session.id
+                progress.medium_score = completed_session.total_points
+                progress.medium_correct = len([a for a in completed_session.attempts if a.is_correct])
+            elif completed_session.difficulty == 'hard':
+                progress.hard_session_id = completed_session.id
+                progress.hard_score = completed_session.total_points
+                progress.hard_correct = len([a for a in completed_session.attempts if a.is_correct])
+
+        # Update current session's specific data
         if difficulty == 'easy':
             progress.easy_session_id = session.id
-            progress.easy_score = points + session.total_bonus_points  # Include bonuses
+            progress.easy_score = points + session.total_bonus_points
             progress.easy_correct = correct_count
             if correct_count < 4:
                 progress.completed = True
                 progress.completed_at = datetime.utcnow()
         elif difficulty == 'medium':
             progress.medium_session_id = session.id
-            progress.medium_score = points + session.total_bonus_points  # Include bonuses
+            progress.medium_score = points + session.total_bonus_points
             progress.medium_correct = correct_count
             if correct_count < 4:
                 progress.completed = True
                 progress.completed_at = datetime.utcnow()
         elif difficulty == 'hard':
             progress.hard_session_id = session.id
-            progress.hard_score = points + session.total_bonus_points  # Include bonuses
+            progress.hard_score = points + session.total_bonus_points
             progress.hard_correct = correct_count
             progress.completed = True
             progress.completed_at = datetime.utcnow()
