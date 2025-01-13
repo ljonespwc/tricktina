@@ -453,6 +453,7 @@ def play_game(game_id):
 #             'error': str(e)
 #         }), 500
 
+# ADDED: Anti-spoofing changes for the above route (Isaac's hack)
 @bp.route('/game/attempt', methods=['POST'])
 @login_required
 def make_attempt():
@@ -1511,17 +1512,119 @@ def advance_difficulty(progress_id):
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+# @bp.route('/challenge/progress/<int:progress_id>/complete', methods=['POST'])
+# @login_required
+# def complete_difficulty(progress_id):
+#     try:
+#         data = request.get_json()
+#         difficulty = data.get('difficulty')
+#         points = data.get('points')
+#         correct_count = data.get('correct_count')
+        
+#         if not all([difficulty, points is not None, correct_count is not None]):
+#             return jsonify({'success': False, 'error': 'Missing required data'}), 400
+            
+#         progress = ChallengeProgress.query.get_or_404(progress_id)
+        
+#         # Verify ownership
+#         if progress.user_id != current_user.id:
+#             return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+
+#         # First find the template challenge game to get the original game
+#         template_challenge_game = ChallengeGame.query.filter_by(
+#             challenge_id=progress.challenge_id,
+#             difficulty=difficulty
+#         ).first_or_404()
+        
+#         # Then find the user's specific game instance
+#         user_game = Game.query.filter_by(
+#             creator_id=current_user.id,
+#             original_game_id=template_challenge_game.game_id
+#         ).first_or_404()
+        
+#         # Get the user's game session
+#         session = GameSession.query.filter_by(
+#             game_id=user_game.id,
+#             user_id=current_user.id
+#         ).order_by(GameSession.started_at.desc()).first_or_404()
+
+#         # Mark session as completed
+#         session.completed = True
+#         session.completed_at = datetime.utcnow()
+            
+#         # ADDED: Get and update ALL completed sessions for this challenge
+#         completed_sessions = GameSession.query.join(Game).join(ChallengeGame).filter(
+#             GameSession.user_id == current_user.id,
+#             ChallengeGame.challenge_id == progress.challenge_id,
+#             GameSession.completed == True
+#         ).all()
+        
+#         # ADDED: Update session IDs and scores for ALL completed difficulties
+#         for completed_session in completed_sessions:
+#             if completed_session.difficulty == 'easy':
+#                 progress.easy_session_id = completed_session.id
+#                 progress.easy_score = completed_session.total_points
+#                 progress.easy_correct = len([a for a in completed_session.attempts if a.is_correct])
+#             elif completed_session.difficulty == 'medium':
+#                 progress.medium_session_id = completed_session.id
+#                 progress.medium_score = completed_session.total_points
+#                 progress.medium_correct = len([a for a in completed_session.attempts if a.is_correct])
+#             elif completed_session.difficulty == 'hard':
+#                 progress.hard_session_id = completed_session.id
+#                 progress.hard_score = completed_session.total_points
+#                 progress.hard_correct = len([a for a in completed_session.attempts if a.is_correct])
+
+#         # Update current session's specific data
+#         if difficulty == 'easy':
+#             progress.easy_session_id = session.id
+#             progress.easy_score = points + session.total_bonus_points
+#             progress.easy_correct = correct_count
+#             if correct_count < 4:
+#                 progress.completed = True
+#                 progress.completed_at = datetime.utcnow()
+#         elif difficulty == 'medium':
+#             progress.medium_session_id = session.id
+#             progress.medium_score = points + session.total_bonus_points
+#             progress.medium_correct = correct_count
+#             if correct_count < 4:
+#                 progress.completed = True
+#                 progress.completed_at = datetime.utcnow()
+#         elif difficulty == 'hard':
+#             progress.hard_session_id = session.id
+#             progress.hard_score = points + session.total_bonus_points
+#             progress.hard_correct = correct_count
+#             progress.completed = True
+#             progress.completed_at = datetime.utcnow()
+            
+#         db.session.commit()
+        
+#         return jsonify({
+#             'success': True,
+#             'total_score': progress.total_score,
+#             'bonus_data': {
+#                 'perfect_score_bonus': session.perfect_score_bonus,
+#                 'speed_bonus': session.speed_bonus,
+#                 'total_bonus_points': session.total_bonus_points,
+#                 'no_hints_bonus': progress.no_hints_bonus if progress.completed else 0
+#             },
+#             'correct_count': correct_count,
+#             'challenge_completed': progress.completed
+#         })
+        
+#     except Exception as e:
+#         db.session.rollback()
+#         return jsonify({'success': False, 'error': str(e)}), 500
+
+# ADDED: Anti-spoofing route changes for the above route
 @bp.route('/challenge/progress/<int:progress_id>/complete', methods=['POST'])
 @login_required
 def complete_difficulty(progress_id):
     try:
         data = request.get_json()
         difficulty = data.get('difficulty')
-        points = data.get('points')
-        correct_count = data.get('correct_count')
         
-        if not all([difficulty, points is not None, correct_count is not None]):
-            return jsonify({'success': False, 'error': 'Missing required data'}), 400
+        if not difficulty:
+            return jsonify({'success': False, 'error': 'Missing difficulty'}), 400
             
         progress = ChallengeProgress.query.get_or_404(progress_id)
         
@@ -1547,6 +1650,17 @@ def complete_difficulty(progress_id):
             user_id=current_user.id
         ).order_by(GameSession.started_at.desc()).first_or_404()
 
+        # Calculate actual values from database
+        correct_count = CategoryAttempt.query.filter_by(
+            session_id=session.id,
+            is_correct=True
+        ).count()
+
+        points = sum(
+            attempt.points_earned 
+            for attempt in CategoryAttempt.query.filter_by(session_id=session.id)
+        )
+
         # Mark session as completed
         session.completed = True
         session.completed_at = datetime.utcnow()
@@ -1560,18 +1674,23 @@ def complete_difficulty(progress_id):
         
         # ADDED: Update session IDs and scores for ALL completed difficulties
         for completed_session in completed_sessions:
+            session_correct_count = CategoryAttempt.query.filter_by(
+                session_id=completed_session.id,
+                is_correct=True
+            ).count()
+            
             if completed_session.difficulty == 'easy':
                 progress.easy_session_id = completed_session.id
                 progress.easy_score = completed_session.total_points
-                progress.easy_correct = len([a for a in completed_session.attempts if a.is_correct])
+                progress.easy_correct = session_correct_count
             elif completed_session.difficulty == 'medium':
                 progress.medium_session_id = completed_session.id
                 progress.medium_score = completed_session.total_points
-                progress.medium_correct = len([a for a in completed_session.attempts if a.is_correct])
+                progress.medium_correct = session_correct_count
             elif completed_session.difficulty == 'hard':
                 progress.hard_session_id = completed_session.id
                 progress.hard_score = completed_session.total_points
-                progress.hard_correct = len([a for a in completed_session.attempts if a.is_correct])
+                progress.hard_correct = session_correct_count
 
         # Update current session's specific data
         if difficulty == 'easy':
