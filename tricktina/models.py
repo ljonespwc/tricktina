@@ -21,6 +21,7 @@ class User(UserMixin, db.Model):
     referral_code = db.Column(db.String(8), unique=True, nullable=True)
     created_games = db.relationship('Game', backref='creator', lazy=True, foreign_keys='Game.creator_id')
     game_sessions = db.relationship('GameSession', backref='player', lazy=True)
+    share_profile = db.Column(db.Boolean, nullable=True, default=True)
     
     @property
     def next_challenge_available_at(self) -> Optional[datetime.datetime]:

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="header-gradient text-white mb-5">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-4">Player Profile</h1>
+    </div>
+</header>
+
+<div class="container">
+    <div class="row g-4">
+        <!-- Profile Info Card -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-user text-purple"></i>
+                        <span class="h3 mb-0">Profile Information</span>
+                    </h2>
+                    <form id="profileForm">
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" value="{{ current_user.email }}"
+                                disabled>
+                        </div>
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="name" value="{{ current_user.name }}" required>
+                        </div>
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="shareProfile" {% if
+                                    current_user.share_profile %}checked{% endif %}>
+                                <label class="form-check-label" for="shareProfile">
+                                    Share my profile with other players
+                                </label>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-purple" id="saveProfileBtn">
+                            <i class="fas fa-save me-2"></i>Save Changes
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Challenge History Card -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-history text-purple"></i>
+                        <span class="h3 mb-0">Challenge History</span>
+                    </h2>
+                    <div class="challenge-list">
+                        {% for challenge in completed_challenges %}
+                        <div
+                            class="challenge-item d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <div>
+                                <h5 class="mb-1">{{ challenge.challenge.subject.name }}</h5>
+                                <small class="text-muted">Completed {{ challenge.completed_at|timeago }}</small>
+                            </div>
+                            <span class="badge bg-purple">{{ challenge.total_score }} points</span>
+                        </div>
+                        {% else %}
+                        <div class="text-center text-muted p-4">
+                            <i class="fas fa-trophy mb-2 fs-3"></i>
+                            <p class="mb-0">No completed challenges yet</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-chart-bar text-purple"></i>
+                        <span class="h3 mb-0">Stats</span>
+                    </h2>
+                    <div class="stats-list">
+                        <div class="stat-item mb-4">
+                            <label class="text-muted mb-1">Average Score</label>
+                            <h3 class="mb-0">{{ "%.1f"|format(average_score) }} points</h3>
+                        </div>
+                        <div class="stat-item mb-4">
+                            <label class="text-muted mb-1">Trivia Team Size</label>
+                            <h3 class="mb-0">{{ friend_count }} friends</h3>
+                        </div>
+                        <div class="stat-item">
+                            <label class="text-muted mb-1">Team Points Earned</label>
+                            <h3 class="mb-0">Coming soon!</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Friends List Card -->
+            <div class="card">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-users text-purple"></i>
+                        <span class="h3 mb-0">Trivia Team</span>
+                    </h2>
+                    <div class="friends-list">
+                        {% for friend in friends %}
+                        <div class="friend-item d-flex align-items-center gap-2 py-2 border-bottom">
+                            {% if friend.profile_pic %}
+                            <img src="{{ friend.profile_pic }}" class="rounded-circle" width="32" height="32" alt="">
+                            {% else %}
+                            <i class="fas fa-user-circle text-muted fs-4"></i>
+                            {% endif %}
+                            <span>{{ friend.name }}</span>
+                        </div>
+                        {% else %}
+                        <div class="text-center text-muted p-4">
+                            <i class="fas fa-user-friends mb-2 fs-3"></i>
+                            <p class="mb-0">No team members yet</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profile.js') }}" type="module"></script>
+{% endblock %}

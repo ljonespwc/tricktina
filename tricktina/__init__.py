@@ -31,6 +31,9 @@ def create_app(config_class=Config):
     from .auth import bp as auth_bp
     app.register_blueprint(auth_bp)
 
+    from .profile import bp as profile_bp  # Add this line
+    app.register_blueprint(profile_bp)     # Add this line
+
     # Register template filters
     from .utils.filters import timeago
     app.jinja_env.filters['timeago'] = timeago

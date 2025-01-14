@@ -672,92 +672,92 @@
             }
         }
 
-.tina-chat-bubble {
-    position: fixed;
-    z-index: 1050;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 16px;
-    max-width: min(400px, 90vw);  /* Responsive width */
-    background: white;
-    border-radius: 16px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s ease;
-    opacity: 0;
-    transform: translateY(20px);
-    
-    /* Desktop positioning */
-    bottom: 24px;
-    right: 24px;
-    
-    /* Mobile positioning */
-    @media (max-width: 768px) {
-        bottom: auto;
-        top: 24px;  /* Show at top on mobile */
-        left: 16px;
-        right: 16px;
-    }
-}
+        .tina-chat-bubble {
+            position: fixed;
+            z-index: 1050;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px;
+            max-width: min(400px, 90vw);  /* Responsive width */
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(20px);
+            
+            /* Desktop positioning */
+            bottom: 24px;
+            right: 24px;
+            
+            /* Mobile positioning */
+            @media (max-width: 768px) {
+                bottom: auto;
+                top: 24px;  /* Show at top on mobile */
+                left: 16px;
+                right: 16px;
+            }
+        }
 
-.tina-chat-bubble.show {
-    opacity: 1;
-    transform: translateY(0);
-}
+        .tina-chat-bubble.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
 
-.tina-chat-avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    display: none;  /* Hidden by default */
-}
+        .tina-chat-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: none;  /* Hidden by default */
+        }
 
-.tina-chat-bubble.show .tina-chat-avatar {
-    display: block;  /* Only show when message is visible */
-}
+        .tina-chat-bubble.show .tina-chat-avatar {
+            display: block;  /* Only show when message is visible */
+        }
 
-.chat-message {
-    flex-grow: 1;
-    font-size: 0.95rem;
-    line-height: 1.4;
-    color: #1f2937;
-    padding-right: 24px;  /* Space for close button */
-}
+        .chat-message {
+            flex-grow: 1;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            color: #1f2937;
+            padding-right: 24px;  /* Space for close button */
+        }
 
-.close-chat {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    padding: 4px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    opacity: 0.5;
-    transition: opacity 0.2s;
-}
+        .close-chat {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            padding: 4px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
 
-.close-chat:hover {
-    opacity: 1;
-}
+        .close-chat:hover {
+            opacity: 1;
+        }
 
-.hint-section {
-    opacity: 0;
-    transform: translateY(-10px);
-    transition: all 0.3s ease;
-}
+        .hint-section {
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+        }
 
-.hint-section.show {
-    opacity: 1;
-    transform: translateY(0);
-}
+        .hint-section.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
 
-.hint-bubble {
-    background: linear-gradient(to right, #fff, #f8f5ff);
-    border-left: 4px solid #7c3aed;
-    padding: 12px 16px;
-    border-radius: 12px;
-}
+        .hint-bubble {
+            background: linear-gradient(to right, #fff, #f8f5ff);
+            border-left: 4px solid #7c3aed;
+            padding: 12px 16px;
+            border-radius: 12px;
+        }
 
     </style>
     {% endblock %}
@@ -779,7 +779,9 @@
                     </li>
                     {% endif %}
                     <li class="nav-item">
-                        <!-- Navigation items will go here for My Games -->
+                        <a class="nav-link" href="{{ url_for('profile.view') }}">
+                            <i class="fas fa-user me-1"></i>Profile
+                        </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#funstructionsModal">
