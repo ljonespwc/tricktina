@@ -1,5 +1,12 @@
 {% extends "base.html" %}
 
+{% block meta %}
+<!-- Minimal meta tags to prevent link previews -->
+<meta property="og:title" content="Tricky Tina's Challenge">
+<meta property="og:type" content="website">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% endblock %}
+
 {% block content %}
 <header class="header-gradient text-white mb-5">
     <div class="container">

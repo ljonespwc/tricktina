@@ -1957,11 +1957,16 @@ def generate_share_text(challenge_id):
 
                 lines.append(f"{time_str} {''.join(squares)} {diff_label}")
 
-        # Get the share URL and modify it
+        # Get the share URL and modify it, ensuring proper slash
         share_url = url_for('main.start_challenge', 
             challenge_id=challenge_id, 
             ref=current_user.referral_code, 
             _external=True)
+        
+        # Ensure the URL starts with https:// or http://
+        if not share_url.startswith(('http://', 'https://')):
+            share_url = f"https://{share_url}"
+            
         modified_url = share_url.replace('/', '/\u200b')  # Insert zero-width space
 
         # Add footer with modified URL on its own line
@@ -1970,7 +1975,7 @@ def generate_share_text(challenge_id):
         lines.append(f"🏆 {progress.total_score} Points • {date_str}")
         lines.append("")  # Empty line
         lines.append(f"Take the same challenge as me:")
-        lines.append(modified_url)
+        lines.append(share_url)  # Use unmodified URL here for proper clicking/copying
 
         return jsonify({
             'success': True,
