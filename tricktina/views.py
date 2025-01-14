@@ -255,7 +255,11 @@ def view_challenge_summary(progress_id):
                 GameSession.id == ChallengeProgress.hard_session_id
             )
         ).filter(
-            ChallengeProgress.challenge_id == progress.challenge_id
+            ChallengeProgress.challenge_id == progress.challenge_id,
+            db.or_(
+                User.share_profile == True,
+                User.id == current_user.id
+            )
         ).group_by(
             User.id
         ).order_by(
@@ -927,6 +931,13 @@ def global_leaderboard():
             ).label('points')
         ).join(
             GameSession
+        )
+        
+        base_query = base_query.filter(
+            db.or_(
+                User.share_profile == True,
+                User.id == current_user.id if current_user.is_authenticated else False
+            )
         )
 
         # Add time span filter

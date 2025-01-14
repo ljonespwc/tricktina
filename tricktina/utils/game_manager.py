@@ -517,7 +517,12 @@ class GameManager:
                     GameSession.id == ChallengeProgress.hard_session_id
                 )
             ).filter(
-                ChallengeProgress.challenge_id == challenge_id
+                ChallengeProgress.challenge_id == challenge_id,
+                db.or_(
+                    User.share_profile == True,
+                    User.id == current_user.id,  # Always show current user
+                    User.id == user_id  # Show challenge owner
+                )
             )
 
             if filter_type == 'team' and user_id:
