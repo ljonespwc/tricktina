@@ -679,7 +679,9 @@
             align-items: flex-start;
             gap: 12px;
             padding: 16px;
-            max-width: min(400px, 90vw);  /* Responsive width */
+            max-width: min(500px, 95vw);
+            max-height: none;
+            overflow: visible;
             background: white;
             border-radius: 16px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -723,6 +725,9 @@
             line-height: 1.4;
             color: #1f2937;
             padding-right: 24px;  /* Space for close button */
+            overflow: visible;           /* Ensure text isn't cut off */
+            white-space: normal;         /* Allow text to wrap */
+            word-wrap: break-word;       /* Break long words if needed */
         }
 
         .close-chat {
