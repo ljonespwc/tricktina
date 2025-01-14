@@ -8,6 +8,9 @@ from .utils.sendgrid_helper import send_email
 from .utils.filters import timeago
 import os
 from openai import OpenAI
+from PIL import Image, ImageDraw, ImageFont
+from io import BytesIO
+from flask import send_file
 
 bp = Blueprint('main', __name__)
 game_manager = GameManager()
@@ -403,61 +406,6 @@ def play_game(game_id):
                          challenge_leaderboard=challenge_leaderboard,
                          active_category_id=None)
 
-# @bp.route('/game/attempt', methods=['POST'])
-# @login_required
-# def make_attempt():
-#     try:
-#         data = request.get_json()
-#         category_id = data.get('category_id')
-#         selected_answer = data.get('selected_answer')
-#         attempt_number = data.get('attempt_number')
-        
-#         if not all([category_id, selected_answer, attempt_number]):
-#             return jsonify({
-#                 'success': False,
-#                 'error': 'Missing required fields'
-#             }), 400
-        
-#         # Validate attempt number
-#         if not (1 <= attempt_number <= 6):
-#             return jsonify({
-#                 'success': False,
-#                 'error': 'Invalid attempt number'
-#             }), 400
-
-#         result = game_manager.submit_attempt(
-#             category_id=category_id,
-#             selected_answer=selected_answer,
-#             attempt_number=attempt_number
-#         )
-        
-#         # If this was the final category, calculate bonuses and include timing data
-#         if result.get('game_completed'):
-#             session = GameSession.query.get(result['session_id'])
-#             game_manager.calculate_and_award_bonuses(session)
-            
-#             # Refresh bonus data after calculation
-#             result['bonus_data'] = {
-#                 'perfect_score_bonus': session.perfect_score_bonus,
-#                 'speed_bonus': session.speed_bonus,
-#                 'total_bonus_points': session.total_bonus_points
-#             }
-            
-#             # Add timing data if available
-#             if session and session.first_attempt_at:
-#                 result['timing_data'] = {
-#                     'first_attempt': session.first_attempt_at.isoformat(),
-#                     'completion_time': (datetime.utcnow() - session.first_attempt_at).total_seconds()
-#                 }
-            
-#         return jsonify(result)
-        
-#     except Exception as e:
-#         return jsonify({
-#             'success': False,
-#             'error': str(e)
-#         }), 500
-
 # ADDED: Anti-spoofing changes for the above route (Isaac's hack)
 @bp.route('/game/attempt', methods=['POST'])
 @login_required
@@ -841,75 +789,6 @@ def track_shared_game_played(game_id):
             'error': str(e)
         }), 500
 
-# @bp.route('/leaderboard')
-# def global_leaderboard():
-#     """Get global or team leaderboard"""
-#     try:
-#         filter_type = request.args.get('filter', 'global')
-#         time_span = request.args.get('span', 'all-time')
-        
-#         print(f"Leaderboard request - Filter: {filter_type}, Span: {time_span}, User: {current_user.id if current_user.is_authenticated else 'anonymous'}")  # Debug log
-        
-#         base_query = db.session.query(
-#             User,
-#             (db.func.sum(GameSession.total_points) + 
-#             db.func.coalesce(
-#                 db.session.query(db.func.sum(ChallengeProgress.no_hints_bonus))
-#                 .filter(
-#                     ChallengeProgress.user_id == User.id,
-#                     ChallengeProgress.completed == True
-#                 ).scalar_subquery(),
-#                 0
-#             )
-#             ).label('points')
-#         ).join(
-#             GameSession
-#         ).group_by(
-#             User.id, User.name, User.email, User.profile_pic, 
-#             User.last_login, User.role, User.auth_type, User.referral_code
-#         )
-
-#         # Add team filtering if requested
-#         if filter_type == 'team' and current_user.is_authenticated:
-#             team_members = current_user.get_team_network()
-#             team_members.append(current_user.id)
-#             base_query = base_query.filter(User.id.in_(team_members))
-
-#         leaderboard = base_query.group_by(
-#             User.id
-#         ).order_by(
-#             db.func.sum(GameSession.total_points).desc()
-#         ).limit(20).all()
-        
-#         leaderboard_data = [{
-#             'name': player.name,
-#             'profile_pic': player.profile_pic,
-#             'points': int(points or 0),
-#             'rank': idx + 1,
-#             'is_current_user': current_user.is_authenticated and player.id == current_user.id
-#         } for idx, (player, points) in enumerate(leaderboard)]
-
-#         # If authenticated user isn't in top 20, get their rank
-#         if current_user.is_authenticated and not any(d['is_current_user'] for d in leaderboard_data):
-#             user_rank = base_query.having(User.id == current_user.id).first()
-#             if user_rank:
-#                 rank_query = base_query.having(db.func.sum(GameSession.total_points) > user_rank[1]).count() + 1
-#                 leaderboard_data.append({
-#                     'name': current_user.name,
-#                     'profile_pic': current_user.profile_pic,
-#                     'points': int(user_rank[1] or 0),
-#                     'rank': rank_query,
-#                     'is_current_user': True
-#                 })
-        
-#         return jsonify(leaderboard_data)
-        
-#     except Exception as e:
-#         print(f"Leaderboard error: {str(e)}")  # Debug log
-#         import traceback
-#         print(traceback.format_exc())  # Full stack trace
-#         return jsonify({'error': str(e)}), 500
-
 @bp.route('/leaderboard')
 def global_leaderboard():
     """Get global or team leaderboard"""
@@ -1219,14 +1098,6 @@ def regenerate_challenge_game(challenge_id):
             challenge_id=challenge_id,
             difficulty=difficulty
         ).first_or_404()
-
-        # # Collect existing questions from other difficulties
-        # previous_questions = set()
-        # for other_game in ChallengeGame.query.filter_by(challenge_id=challenge_id).all():
-        #     if other_game.difficulty != difficulty:  # Skip the difficulty we're regenerating
-        #         for category in other_game.game.categories:
-        #             question_key = f"{category.question.lower()} | {category.answer.lower()}"
-        #             previous_questions.add(question_key)
         
         # Generate new categories
         new_categories = generate_categories(
@@ -1523,109 +1394,6 @@ def advance_difficulty(progress_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
-
-# @bp.route('/challenge/progress/<int:progress_id>/complete', methods=['POST'])
-# @login_required
-# def complete_difficulty(progress_id):
-#     try:
-#         data = request.get_json()
-#         difficulty = data.get('difficulty')
-#         points = data.get('points')
-#         correct_count = data.get('correct_count')
-        
-#         if not all([difficulty, points is not None, correct_count is not None]):
-#             return jsonify({'success': False, 'error': 'Missing required data'}), 400
-            
-#         progress = ChallengeProgress.query.get_or_404(progress_id)
-        
-#         # Verify ownership
-#         if progress.user_id != current_user.id:
-#             return jsonify({'success': False, 'error': 'Unauthorized'}), 403
-
-#         # First find the template challenge game to get the original game
-#         template_challenge_game = ChallengeGame.query.filter_by(
-#             challenge_id=progress.challenge_id,
-#             difficulty=difficulty
-#         ).first_or_404()
-        
-#         # Then find the user's specific game instance
-#         user_game = Game.query.filter_by(
-#             creator_id=current_user.id,
-#             original_game_id=template_challenge_game.game_id
-#         ).first_or_404()
-        
-#         # Get the user's game session
-#         session = GameSession.query.filter_by(
-#             game_id=user_game.id,
-#             user_id=current_user.id
-#         ).order_by(GameSession.started_at.desc()).first_or_404()
-
-#         # Mark session as completed
-#         session.completed = True
-#         session.completed_at = datetime.utcnow()
-            
-#         # ADDED: Get and update ALL completed sessions for this challenge
-#         completed_sessions = GameSession.query.join(Game).join(ChallengeGame).filter(
-#             GameSession.user_id == current_user.id,
-#             ChallengeGame.challenge_id == progress.challenge_id,
-#             GameSession.completed == True
-#         ).all()
-        
-#         # ADDED: Update session IDs and scores for ALL completed difficulties
-#         for completed_session in completed_sessions:
-#             if completed_session.difficulty == 'easy':
-#                 progress.easy_session_id = completed_session.id
-#                 progress.easy_score = completed_session.total_points
-#                 progress.easy_correct = len([a for a in completed_session.attempts if a.is_correct])
-#             elif completed_session.difficulty == 'medium':
-#                 progress.medium_session_id = completed_session.id
-#                 progress.medium_score = completed_session.total_points
-#                 progress.medium_correct = len([a for a in completed_session.attempts if a.is_correct])
-#             elif completed_session.difficulty == 'hard':
-#                 progress.hard_session_id = completed_session.id
-#                 progress.hard_score = completed_session.total_points
-#                 progress.hard_correct = len([a for a in completed_session.attempts if a.is_correct])
-
-#         # Update current session's specific data
-#         if difficulty == 'easy':
-#             progress.easy_session_id = session.id
-#             progress.easy_score = points + session.total_bonus_points
-#             progress.easy_correct = correct_count
-#             if correct_count < 4:
-#                 progress.completed = True
-#                 progress.completed_at = datetime.utcnow()
-#         elif difficulty == 'medium':
-#             progress.medium_session_id = session.id
-#             progress.medium_score = points + session.total_bonus_points
-#             progress.medium_correct = correct_count
-#             if correct_count < 4:
-#                 progress.completed = True
-#                 progress.completed_at = datetime.utcnow()
-#         elif difficulty == 'hard':
-#             progress.hard_session_id = session.id
-#             progress.hard_score = points + session.total_bonus_points
-#             progress.hard_correct = correct_count
-#             progress.completed = True
-#             progress.completed_at = datetime.utcnow()
-            
-#         db.session.commit()
-        
-#         return jsonify({
-#             'success': True,
-#             'total_score': progress.total_score,
-#             'bonus_data': {
-#                 'perfect_score_bonus': session.perfect_score_bonus,
-#                 'speed_bonus': session.speed_bonus,
-#                 'total_bonus_points': session.total_bonus_points,
-#                 'no_hints_bonus': progress.no_hints_bonus if progress.completed else 0
-#             },
-#             'correct_count': correct_count,
-#             'challenge_completed': progress.completed
-#         })
-        
-#     except Exception as e:
-#         db.session.rollback()
-#         return jsonify({'success': False, 'error': str(e)}), 500
 
 # ADDED: Anti-spoofing route changes for the above route
 @bp.route('/challenge/progress/<int:progress_id>/complete', methods=['POST'])
@@ -2006,52 +1774,6 @@ def get_subscriber_count():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-# @bp.route('/admin/send-challenge-notification', methods=['POST'])
-# @login_required
-# def send_challenge_notification():
-#     if current_user.role != 'admin':
-#         return jsonify({'error': 'Unauthorized'}), 403
-        
-#     try:
-#         # Get today's published challenge
-#         today = date.today()
-#         challenge = Challenge.query.filter(
-#             Challenge.publish_date == today,
-#             Challenge.status == 'published'
-#         ).order_by(Challenge.created_at).first()
-        
-#         if not challenge:
-#             return jsonify({'error': 'No published challenge found for today'}), 400
-
-#         # Get all users
-#         users = User.query.all()
-#         sent_count = 0
-        
-#         for user in users:
-#             try:
-#                 send_email(
-#                     to_email=user.email,
-#                     subject=f"TODAY... {challenge.subject.name}",  # Use challenge name
-#                     from_name="Tricky Tina Trivia",  # Custom from name
-#                     html_content=render_template(
-#                         'email/challenge_notification.html',
-#                         name=user.name,
-#                         challenge_name=challenge.subject.name
-#                     )
-#                 )
-#                 sent_count += 1
-#             except Exception as e:
-#                 print(f"Error sending to {user.email}: {str(e)}")
-#                 continue
-                
-#         return jsonify({
-#             'success': True,
-#             'sent_count': sent_count
-#         })
-        
-#     except Exception as e:
-#         return jsonify({'error': str(e)}), 500
-
 @bp.route('/admin/send-challenge-notification', methods=['POST'])
 @login_required
 def send_challenge_notification():
@@ -2167,4 +1889,94 @@ def generate_preview():
         
     except Exception as e:
         print(f"Error generating preview: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+@bp.route('/challenge/<int:challenge_id>/share-text')
+@login_required
+def generate_share_text(challenge_id):
+    try:
+        # Get challenge progress
+        progress = ChallengeProgress.query.filter_by(
+            challenge_id=challenge_id,
+            user_id=current_user.id
+        ).first_or_404()
+
+        # Get challenge details
+        challenge = Challenge.query.get_or_404(challenge_id)
+
+        # Build share text
+        lines = []
+        
+        # Add challenge name
+        lines.append(f"{challenge.subject.name}")
+        lines.append("")  # Empty line
+
+        # Process each difficulty
+        for diff in ['hard', 'medium', 'easy']:
+            session = getattr(progress, f'{diff}_session')
+            if session:
+                # Get all categories for this session's game
+                categories = Category.query.filter_by(
+                    game_id=session.game_id
+                ).order_by(Category.order).all()
+                
+                squares = []
+                
+                # Process each category
+                for category in categories:
+                    # Get attempts for this category, ordered by attempt number
+                    attempts = CategoryAttempt.query.filter_by(
+                        session_id=session.id,
+                        category_id=category.id
+                    ).order_by(CategoryAttempt.attempt_number).all()
+                    
+                    # Find first correct attempt or mark as X
+                    correct_attempt = next((a for a in attempts if a.is_correct), None)
+                    if correct_attempt:
+                        squares.append({
+                            1: '🟩',  # First attempt - green
+                            2: '🟨',  # Second attempt - yellow
+                            3: '🟥'   # Third attempt - red
+                        }[correct_attempt.attempt_number])
+                    else:
+                        # Only mark as X if they used all attempts
+                        if any(a.attempt_number >= 3 for a in attempts):
+                            squares.append('❌')
+                        else:
+                            squares.append('❌')  # Temporary - should never happen
+                
+                # Get completion time
+                completion_time = session.completion_time
+                time_str = f"{int(completion_time // 60)}:{int(completion_time % 60):02d}" if completion_time else "—:—"
+
+                diff_label = {
+                    'hard': 'HARD',
+                    'medium': 'MEDIUM',
+                    'easy': 'EASY'
+                }[diff]
+
+                lines.append(f"{time_str} {''.join(squares)} {diff_label}")
+
+        # Get the share URL and modify it
+        share_url = url_for('main.start_challenge', 
+            challenge_id=challenge_id, 
+            ref=current_user.referral_code, 
+            _external=True)
+        modified_url = share_url.replace('/', '/\u200b')  # Insert zero-width space
+
+        # Add footer with modified URL on its own line
+        lines.append("")  # Empty line
+        date_str = datetime.now().strftime('%b %d %Y')
+        lines.append(f"🏆 {progress.total_score} Points • {date_str}")
+        lines.append("")  # Empty line
+        lines.append(f"Take the same challenge as me:")
+        lines.append(modified_url)
+
+        return jsonify({
+            'success': True,
+            'share_text': '\n'.join(lines)
+        })
+
+    except Exception as e:
+        print(f"Error generating share text: {str(e)}")
         return jsonify({'error': str(e)}), 500
