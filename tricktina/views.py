@@ -1939,8 +1939,9 @@ def generate_share_text(challenge_id):
         # Build share text
         lines = []
         
-        # Add challenge name
-        lines.append(f"My results on Tricky Tina Trivia Challenge, '{challenge.subject.name}'")
+        # Add challenge date
+        date_str = datetime.now().strftime('%b %d %Y')
+        lines.append(f"Tricky Tina Trivia Challenge • {date_str}")
         lines.append("")  # Empty line
 
         # Process each difficulty
@@ -2003,10 +2004,9 @@ def generate_share_text(challenge_id):
 
         # Add footer with modified URL on its own line
         lines.append("")  # Empty line
-        date_str = datetime.now().strftime('%b %d %Y')
-        lines.append(f"🏆 {progress.total_score} Points • {date_str}")
+        lines.append(f"🏆 {progress.total_score} Points")
         lines.append("")  # Empty line
-        lines.append(f"Take the same challenge:")
+        lines.append(f"{challenge.subject.name}:")
         lines.append(share_url)  # Use unmodified URL here for proper clicking/copying
 
         return jsonify({
