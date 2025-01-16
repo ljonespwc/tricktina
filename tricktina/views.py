@@ -839,7 +839,16 @@ def global_leaderboard():
             User.id, User.name, User.email, User.profile_pic, 
             User.last_login, User.role, User.auth_type, User.referral_code
         ).order_by(
-            db.func.sum(GameSession.total_points).desc()
+            # Order by the complete points calculation
+            (db.func.sum(GameSession.total_points) + 
+            db.func.coalesce(
+                db.session.query(db.func.sum(ChallengeProgress.no_hints_bonus))
+                .filter(
+                    ChallengeProgress.user_id == User.id,
+                    ChallengeProgress.completed == True
+                ).scalar_subquery(),
+                0
+            )).desc()
         )
 
         # Get top 20 BEFORE checking user rank
@@ -861,7 +870,15 @@ def global_leaderboard():
             if user_rank:
                 # Count how many scores are higher than the user's
                 rank_count = base_query.having(
-                    db.func.sum(GameSession.total_points) > user_rank[1]
+                    (db.func.sum(GameSession.total_points) + 
+                    db.func.coalesce(
+                        db.session.query(db.func.sum(ChallengeProgress.no_hints_bonus))
+                        .filter(
+                            ChallengeProgress.user_id == User.id,
+                            ChallengeProgress.completed == True
+                        ).scalar_subquery(),
+                        0
+                    )) > user_rank[1]
                 ).count()
                 
                 leaderboard_data.append({
