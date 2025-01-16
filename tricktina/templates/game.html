@@ -112,8 +112,8 @@
             <div class="text-center mt-4" id="challengeProgressContainer"
                 style="display: {{ 'block' if challenge_progress.completed else 'none' }}">
                 <a href="{{ url_for('main.view_challenge_summary', progress_id=challenge_progress.id) }}"
-                    class="btn btn-outline-purple">
-                    <i class="fas fa-chart-bar me-1"></i>See Your Full Challenge Results!
+                    class="btn btn-lg btn-purple">
+                    <i class="fas fa-chart-bar me-2"></i>See Your Full Challenge Results!
                 </a>
             </div>
         </div>
@@ -261,8 +261,6 @@
                     <!-- Advancement button will be inserted here by JavaScript -->
                 </div>
                 <div class="mt-3">
-                    <a href="{{ url_for('main.view_challenge_summary', progress_id=challenge_progress.id) }}"
-                        class="btn btn-outline-purple">View Challenge Progress</a>
                     <button type="button" class="btn btn-purple" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>

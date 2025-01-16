@@ -1095,20 +1095,6 @@ class GameManager {
                 modalMessage = `You completed this level with ${completedCategories}/5 correct. ${canAdvance ? "You've qualified for the next level!" : "4 correct answers needed to advance."}`;
             }
 
-            // Add Tina's level completion comment
-            await this.tina.showMessage({
-                type: 'level',
-                difficulty: this.currentDifficulty,
-                score: data.total_points,
-                completion_time: gameCompleteData.timing_data?.completion_time || 0,
-                next_difficulty: canAdvance && difficulty !== 'hard' ? nextDifficulty : null,
-                challenge_name: document.querySelector('h1').textContent,
-                categories: Array.from(document.querySelectorAll('.category-card')).map(card => card.querySelector('h3').textContent),
-                correct_categories: Array.from(document.querySelectorAll('.category-card.complete')).map(card => card.querySelector('h3').textContent),
-                speed_bonus: gameCompleteData.bonus_data?.speed_bonus,
-                perfect_score_bonus: gameCompleteData.bonus_data?.perfect_score_bonus
-            });
-
             // Update modal content
             document.getElementById('gameCompleteTitle').textContent = modalTitle;
             document.getElementById('gameCompleteMessage').textContent = modalMessage;
@@ -1148,6 +1134,16 @@ class GameManager {
                 document.getElementById('finalScore').textContent = grandTotal;
             }
 
+            // Show completion modal
+            this.gameCompleteModal.show();
+
+            // Trigger confetti
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+
             // Show the challenge progress button if this is the final game
             // (either hard difficulty OR didn't qualify to advance)
             const isLastGame = difficulty === 'hard' || !canAdvance;
@@ -1167,14 +1163,18 @@ class GameManager {
                 this.showAdvancementButton(nextDifficulty);
             }
 
-            // Show completion modal
-            this.gameCompleteModal.show();
-
-            // Trigger confetti
-            confetti({
-                particleCount: 100,
-                spread: 70,
-                origin: { y: 0.6 }
+            // Add Tina's level completion comment
+            this.tina.showMessage({
+                type: 'level',
+                difficulty: this.currentDifficulty,
+                score: data.total_points,
+                completion_time: gameCompleteData.timing_data?.completion_time || 0,
+                next_difficulty: canAdvance && difficulty !== 'hard' ? nextDifficulty : null,
+                challenge_name: document.querySelector('h1').textContent,
+                categories: Array.from(document.querySelectorAll('.category-card')).map(card => card.querySelector('h3').textContent),
+                correct_categories: Array.from(document.querySelectorAll('.category-card.complete')).map(card => card.querySelector('h3').textContent),
+                speed_bonus: gameCompleteData.bonus_data?.speed_bonus,
+                perfect_score_bonus: gameCompleteData.bonus_data?.perfect_score_bonus
             });
 
         } catch (error) {
@@ -1215,8 +1215,8 @@ class GameManager {
                 throw new Error(data.error || 'Failed to complete difficulty level');
             }
 
-            // Update challenge total in header
-            const challengeTotalBadge = document.querySelector('.badge.bg-purple');
+            // Update challenge total in header with more specific selector
+            const challengeTotalBadge = document.querySelector('.header-gradient .badge.bg-purple');
             if (challengeTotalBadge && data.total_score !== undefined) {
                 challengeTotalBadge.innerHTML = `<i class="fas fa-star me-1"></i>Challenge Total: ${data.total_score} points`;
             }
