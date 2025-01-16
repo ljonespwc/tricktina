@@ -10,6 +10,8 @@ class AdminManager {
     initializeElements() {
         // Forms
         this.createChallengeForm = document.getElementById('createChallengeForm');
+        this.votableChallengeForm = document.getElementById('addVotableChallengeForm');
+        this.votableChallengesList = document.getElementById('votableChallengesList');
         
         // Date picker - set minimum to today
         this.publishDateInput = document.getElementById('publish_date');
@@ -37,14 +39,24 @@ class AdminManager {
             this.frameworkForm.addEventListener('submit', (e) => this.handleFrameworkGenerate(e));
         }
 
+        // Votable challenge entry
+        if (this.votableChallengeForm) {
+            this.votableChallengeForm.addEventListener('submit', (e) => this.handleAddVotableChallenge(e));
+        }
+
         // Regenerate buttons
         document.querySelectorAll('form[data-regenerate-form]').forEach(form => {
             form.addEventListener('submit', (e) => this.handleRegenerate(e));
         });
 
-        // Challenge deletion
+        // Regular challenge delete
         document.querySelectorAll('.delete-challenge').forEach(button => {
             button.addEventListener('click', (e) => this.handleChallengeDelete(e));
+        });
+
+        // Votable challenge delete
+        document.querySelectorAll('.delete-votable-challenge').forEach(button => {
+            button.addEventListener('click', (e) => this.handleVotableChallengeDelete(e));
         });
     
         // Private Challenge deletion
@@ -97,6 +109,85 @@ class AdminManager {
             if (tab) {
                 new bootstrap.Tab(tab).show();
             }
+        }
+    }
+
+    async handleAddVotableChallenge(e) {
+        e.preventDefault();
+        const form = e.target;
+        const submitButton = form.querySelector('button[type="submit"]');
+
+        try {
+            this.setLoading(submitButton, true);
+
+            const formData = new FormData(form);
+            const response = await fetch('/votes/admin/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    title: formData.get('title'),
+                    description: formData.get('description')
+                })
+            });
+
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.error || 'Failed to add votable challenge');
+            }
+
+            // Success
+            form.reset();
+            this.showSuccess('Challenge added to voting pool!');
+            
+            // Reload to show updated list
+            location.reload();
+
+        } catch (error) {
+            console.error('Error adding votable challenge:', error);
+            this.showError(error.message || 'Failed to add votable challenge');
+        } finally {
+            this.setLoading(submitButton, false);
+        }
+    }
+
+    async handleVotableChallengeDelete(e) {
+        const button = e.currentTarget;
+        const challengeId = button.dataset.challengeId;
+        const challengeTitle = button.dataset.challengeTitle;
+
+        if (!confirm(`Delete "${challengeTitle}" from the voting pool?\n\nThis will also remove all votes for this challenge.`)) {
+            return;
+        }
+
+        try {
+            this.setLoading(button, true);
+
+            const response = await fetch(`/votes/admin/delete/${challengeId}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.error || 'Failed to delete challenge');
+            }
+
+            // Remove the table row with animation
+            const row = button.closest('tr');
+            row.style.transition = 'opacity 0.5s';
+            row.style.opacity = '0';
+            setTimeout(() => row.remove(), 500);
+
+            this.showSuccess('Challenge deleted from voting pool');
+
+        } catch (error) {
+            console.error('Error deleting votable challenge:', error);
+            this.showError(error.message || 'Failed to delete challenge');
+            this.setLoading(button, false);
         }
     }
 

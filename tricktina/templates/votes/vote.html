@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="header-gradient text-white mb-5">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">Vote on Next Week's Challenges</h1>
+        <div class="d-flex justify-content-center align-items-center gap-3">
+            <span class="badge bg-purple fs-5">
+                <i class="fas fa-vote-yea me-2"></i>{{ current_user.available_votes }} votes available
+            </span>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <div class="row g-4">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Info Alert -->
+            <div class="alert alert-info d-flex align-items-center gap-3 mb-4">
+                <i class="fas fa-info-circle fs-4"></i>
+                <div>
+                    <strong>How voting works:</strong>
+                    <ul class="mb-0 small">
+                        <li>Earn 1 vote for each challenge you complete</li>
+                        <li>Earn 5 bonus votes when someone joins using your referral link</li>
+                        <li>Voting closes Monday at 12am UTC</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Next Week's Challenges -->
+            <div class="card mb-4">
+                <div class="card-header bg-purple text-white d-flex justify-content-between align-items-center">
+                    <h3 class="h5 mb-0">Coming Next Week</h3>
+                    <div class="small">
+                        <i class="fas fa-clock me-1"></i>Voting closes {{ voting_closes.strftime('%A, %B %d') }} at 12am UTC
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if challenges %}
+                    {% for challenge in challenges %}
+                    <div class="vote-card mb-3" data-challenge-id="{{ challenge.id }}">
+                        <div class="d-flex justify-content-between align-items-start gap-3 p-3 bg-light rounded">
+                            <div class="flex-grow-1">
+                                <h4 class="h5 mb-2">{{ challenge.title }}</h4>
+                                <p class="text-muted mb-0 small description">{{ challenge.description }}</p>
+                            </div>
+                            <div class="d-flex flex-column align-items-end">
+                                <div class="vote-controls mb-2">
+                                    <button class="btn btn-sm btn-outline-purple decrease-vote" {% if not user_votes.get(challenge.id, 0)
+                                        %}disabled{% endif %}>
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+                                    <span class="mx-2 vote-count fw-medium">{{ user_votes.get(challenge.id, 0) }}</span>
+                                    <button class="btn btn-sm btn-outline-purple increase-vote" {% if not current_user.available_votes
+                                        %}disabled{% endif %}>
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="text-muted small">
+                                    <i class="fas fa-poll me-1"></i><span class="total-votes">{{ challenge.votes_count }}</span> total votes
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="text-center text-muted p-4">
+                        <i class="fas fa-vote-yea mb-2 fs-3"></i>
+                        <p class="mb-0">No challenges available for voting yet.</p>
+                        <p class="small mb-0">Check back soon!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Top Voters -->
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="h4 mb-4">Votes Submitted</h3>
+                    <div class="leaderboard-list">
+                        {% for user, stats in top_voters %}
+                        <div class="leaderboard-item d-flex justify-content-between align-items-center mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold text-muted">#{{ loop.index }}</span>
+                                {% if user.profile_pic %}
+                                <img src="{{ user.profile_pic }}" class="rounded-circle" width="24" height="24" alt="">
+                                {% else %}
+                                <i class="fas fa-user-circle text-muted"></i>
+                                {% endif %}
+                                <span class="fw-medium">{{ user.name }}</span>
+                            </div>
+                            <span class="badge bg-purple">{{ stats }} votes</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vote.js') }}" type="module"></script>
+{% endblock %}

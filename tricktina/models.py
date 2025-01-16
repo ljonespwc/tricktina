@@ -1,6 +1,6 @@
 from . import db, login_manager
 from flask_login import UserMixin
-from sqlalchemy import DateTime
+from sqlalchemy import DateTime, func
 import datetime
 import secrets
 from typing import Optional
@@ -21,7 +21,36 @@ class User(UserMixin, db.Model):
     referral_code = db.Column(db.String(8), unique=True, nullable=True)
     created_games = db.relationship('Game', backref='creator', lazy=True, foreign_keys='Game.creator_id')
     game_sessions = db.relationship('GameSession', backref='player', lazy=True)
+    votes = db.relationship('Vote', backref='voter', lazy=True)
     share_profile = db.Column(db.Boolean, nullable=True, default=True)
+    available_votes = db.Column(db.Integer, nullable=True, default=0)
+    
+    def award_completion_votes(self, is_first_completion: bool = False):
+        """Award votes for completing a challenge"""
+        # Standard completion vote
+        self.available_votes += 1
+        
+        # If this is their first completion and they were referred
+        if is_first_completion:
+            referral = TriviaTeam.query.filter_by(referred_id=self.id).first()
+            if referral:
+                # Award bonus votes to both referrer and referee
+                self.available_votes += 4  # +4 more for referee (5 total)
+                referrer = User.query.get(referral.referrer_id)
+                if referrer:
+                    referrer.available_votes += 5
+                    db.session.add(referrer)
+        
+        db.session.add(self)
+        db.session.commit()
+
+    def get_vote_stats(self):
+        """Get user's voting statistics"""
+        return {
+            'available_votes': self.available_votes,
+            'total_votes_cast': db.session.query(func.sum(Vote.vote_count)).filter_by(user_id=self.id).scalar() or 0,
+            'challenges_voted_on': Vote.query.filter_by(user_id=self.id).count()
+        }
     
     @property
     def next_challenge_available_at(self) -> Optional[datetime.datetime]:
@@ -80,6 +109,75 @@ class User(UserMixin, db.Model):
         super(User, self).__init__(**kwargs)
         if self.referral_code is None:
             self.referral_code = self.generate_referral_code()
+            
+class VotableChallenge(db.Model):
+    __tablename__ = 'votable_challenges'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.String(500))
+    created_by = db.Column(db.String(255), db.ForeignKey('users.id'), nullable=False)
+    created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
+    status = db.Column(db.String(20), default='active')  # active, selected, expired
+    votes = db.relationship('Vote', backref='challenge', lazy=True)
+    
+    __table_args__ = (
+        db.CheckConstraint(
+            status.in_(['active', 'selected', 'expired']), 
+            name='valid_challenge_status'
+        ),
+    )
+    
+    @property
+    def votes_count(self):
+        """Get total votes for this challenge"""
+        return db.session.query(func.sum(Vote.vote_count)).filter_by(challenge_id=self.id).scalar() or 0
+    
+    @staticmethod
+    def get_next_monday() -> datetime.datetime:
+        """Get next Monday at midnight UTC"""
+        today = datetime.datetime.utcnow().date()
+        days_ahead = (7 - today.weekday()) % 7  # 0 = Monday, so this gives days until next Monday
+        if days_ahead == 0:  # If today is Monday, go to next Monday
+            days_ahead = 7
+        next_monday = today + datetime.timedelta(days=days_ahead)
+        return datetime.datetime.combine(next_monday, datetime.time(0, 0))
+    
+    @property
+    def is_voting_open(self) -> bool:
+        """Check if voting is still open"""
+        return (
+            self.status == 'active' and 
+            datetime.datetime.utcnow() < self.get_next_monday()
+        )
+    
+    @classmethod
+    def get_active_challenges(cls):
+        """Get all active challenges available for voting"""
+        return cls.query.filter_by(status='active')\
+            .outerjoin(Vote)\
+            .group_by(
+                cls.id,
+                cls.title,
+                cls.description,
+                cls.created_by,
+                cls.created_at,
+                cls.status
+            )\
+            .order_by(func.coalesce(func.sum(Vote.vote_count), 0).desc())\
+            .all()
+        
+class Vote(db.Model):
+    __tablename__ = 'votes'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.String(255), db.ForeignKey('users.id'), nullable=False)
+    challenge_id = db.Column(db.Integer, db.ForeignKey('votable_challenges.id'), nullable=False)
+    vote_count = db.Column(db.Integer, default=1)
+    created_at = db.Column(DateTime, default=datetime.datetime.utcnow)
+    
+    __table_args__ = (
+        db.UniqueConstraint('user_id', 'challenge_id', name='unique_user_challenge_vote'),
+        db.CheckConstraint('vote_count > 0', name='positive_vote_count'),
+    )
     
 class TriviaTeam(db.Model):
     __tablename__ = 'trivia_teams'

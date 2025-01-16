@@ -784,6 +784,12 @@
                     </li>
                     {% endif %}
                     <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('votes.index') }}">
+                            <i class="fas fa-vote-yea me-1"></i>Vote
+                            <span class="badge rounded-pill bg-purple">{{ current_user.available_votes }}</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('profile.view') }}">
                             <i class="fas fa-user me-1"></i>Profile
                         </a>

@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, session
 from flask_login import login_required, current_user
 from datetime import datetime, timedelta, date, time
-from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress, TriviaTeam, TempGeneratedCategories
+from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress, TriviaTeam, TempGeneratedCategories, VotableChallenge
 from .utils.game_manager import GameManager
 from .utils.openai_helper import generate_categories, generate_difficulty_framework
 from .utils.sendgrid_helper import send_email
@@ -544,6 +544,9 @@ def admin_dashboard():
     
     subjects = Subject.query.all()
     
+    # Get votable challenges for the admin interface
+    votable_challenges = VotableChallenge.query.order_by(VotableChallenge.created_at.desc()).all()
+    
     # Get upcoming challenges with their original template games only
     upcoming_challenges = db.session.query(Challenge)\
         .filter(Challenge.publish_date >= date.today())\
@@ -566,7 +569,8 @@ def admin_dashboard():
     return render_template('admin.html',
                          subjects=subjects,
                          upcoming_challenges=upcoming_challenges,
-                         private_challenges=private_challenges)
+                         private_challenges=private_challenges,
+                         votable_challenges=votable_challenges)
 
 @bp.route('/stats')
 @login_required
@@ -1395,7 +1399,6 @@ def advance_difficulty(progress_id):
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
-# ADDED: Anti-spoofing route changes for the above route
 @bp.route('/challenge/progress/<int:progress_id>/complete', methods=['POST'])
 @login_required
 def complete_difficulty(progress_id):
@@ -1493,6 +1496,18 @@ def complete_difficulty(progress_id):
             progress.hard_correct = correct_count
             progress.completed = True
             progress.completed_at = datetime.utcnow()
+            
+        # Add vote awarding logic here
+        if progress.completed:  # Only award votes when challenge is fully completed
+            # Check if this is user's first ever challenge completion
+            is_first_completion = not ChallengeProgress.query.filter(
+                ChallengeProgress.user_id == current_user.id,
+                ChallengeProgress.completed == True,
+                ChallengeProgress.id != progress_id  # Exclude current progress
+            ).first()
+
+            # Award votes
+            current_user.award_completion_votes(is_first_completion=is_first_completion)
             
         db.session.commit()
         

@@ -255,12 +255,11 @@
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label">Preview</label>
                             <button type="button" class="btn btn-sm btn-outline-purple" id="generatePreviewBtn">
-                                <i class="fas fa-wand-magic-sparkles me-1"></i>Generate Preview
+                                <i class="fas fa-wand-magic-sparkles me-1"></i>Generate Preview (New Challenge)
                             </button>
                         </div>
                         <div class="border rounded p-3 bg-light" id="previewContent">
-                            <h5 class="mb-2">New Tricky Tina Challenge Available!</h5>
-                            <p class="mb-0 text-muted" id="challengeDescription">Click 'Generate Preview' to create a description...
+                            <p class="mb-0 text-muted" id="challengeDescription">Click 'Generate Preview' to create a description for the new challenge...
                             </p>
                         </div>
                     </div>
@@ -274,7 +273,7 @@
             </div>
 
             <!-- Available Subjects -->
-            <div class="card">
+            <div class="card mb-4">
                 <div class="card-body p-4">
                     <h2 class="d-flex align-items-center gap-2 mb-4">
                         <i class="fas fa-list text-purple"></i>
@@ -309,6 +308,77 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Votable Challenges Management -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="d-flex align-items-center gap-2 mb-4">
+                        <i class="fas fa-vote-yea text-purple"></i>
+                        <span class="h3 mb-0">Manage Votable Challenges</span>
+                    </h2>
+
+                    <!-- Add Challenge Form -->
+                    <form id="addVotableChallengeForm">
+                        <div class="mb-4">
+                            <label for="challenge_title" class="form-label fw-medium">Challenge Title</label>
+                            <input type="text" class="form-control prompt-input" id="challenge_title" name="title" required
+                                placeholder="e.g., Mind-Blowing Space Facts That Sound Fake But Are 100% Real">
+                            <div class="form-text">Create an engaging, buzzworthy title that captures votes</div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="challenge_description" class="form-label fw-medium">Description</label>
+                            <textarea class="form-control prompt-input" id="challenge_description" name="description" rows="2"
+                                placeholder="Brief description of what players will learn..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-purple">
+                            <i class="fas fa-plus me-2"></i>Add to Voting Pool
+                        </button>
+                    </form>
+
+                    <!-- List of Current Votable Challenges -->
+                    <div class="mt-5">
+                        <h3 class="h4 mb-3">Current Voting Pool</h3>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Title</th>
+                                        <th>Current Votes</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="votableChallengesList">
+                                    {% for challenge in votable_challenges %}
+                                    <tr>
+                                        <td>
+                                            <div>{{ challenge.title }}</div>
+                                            <small class="text-muted">{{ challenge.description }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-purple">{{ challenge.votes_count }} votes</span>
+                                        </td>
+                                        <td>
+                                            <span
+                                                class="badge {% if challenge.status == 'active' %}bg-success{% elif challenge.status == 'selected' %}bg-info{% else %}bg-secondary{% endif %}">
+                                                {{ challenge.status|title }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-danger delete-votable-challenge" data-challenge-id="{{ challenge.id }}"
+                                                data-challenge-title="{{ challenge.title }}">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
 </div>

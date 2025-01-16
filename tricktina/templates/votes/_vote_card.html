@@ -1,0 +1,24 @@
+<div class="vote-card mb-3" data-challenge-id="{{ challenge.id }}">
+    <div class="d-flex justify-content-between align-items-start gap-3 p-3 bg-light rounded">
+        <div>
+            <h4 class="h5 mb-2">{{ challenge.title }}</h4>
+            <p class="text-muted mb-0 small">{{ challenge.description }}</p>
+        </div>
+        <div class="d-flex flex-column align-items-end">
+            <div class="vote-controls mb-2">
+                <button class="btn btn-sm btn-outline-purple decrease-vote" {% if not user_votes.get(challenge.id, 0)
+                    %}disabled{% endif %}>
+                    <i class="fas fa-minus"></i>
+                </button>
+                <span class="mx-2 vote-count">{{ user_votes.get(challenge.id, 0) }}</span>
+                <button class="btn btn-sm btn-outline-purple increase-vote" {% if not current_user.available_votes
+                    %}disabled{% endif %}>
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+            <div class="text-muted small">
+                <i class="fas fa-poll me-1"></i>{{ challenge.votes_count }} total votes
+            </div>
+        </div>
+    </div>
+</div>
