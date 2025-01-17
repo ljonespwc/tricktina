@@ -1460,39 +1460,13 @@ def complete_difficulty(progress_id):
             attempt.points_earned 
             for attempt in CategoryAttempt.query.filter_by(session_id=session.id)
         )
-
+        
+        # LANCE: TRY TO FIX SESSION ID ISSUE
         # Mark session as completed
         session.completed = True
         session.completed_at = datetime.utcnow()
-            
-        # ADDED: Get and update ALL completed sessions for this challenge
-        completed_sessions = GameSession.query.join(Game).join(ChallengeGame).filter(
-            GameSession.user_id == current_user.id,
-            ChallengeGame.challenge_id == progress.challenge_id,
-            GameSession.completed == True
-        ).all()
-        
-        # ADDED: Update session IDs and scores for ALL completed difficulties
-        for completed_session in completed_sessions:
-            session_correct_count = CategoryAttempt.query.filter_by(
-                session_id=completed_session.id,
-                is_correct=True
-            ).count()
-            
-            if completed_session.difficulty == 'easy':
-                progress.easy_session_id = completed_session.id
-                progress.easy_score = completed_session.total_points
-                progress.easy_correct = session_correct_count
-            elif completed_session.difficulty == 'medium':
-                progress.medium_session_id = completed_session.id
-                progress.medium_score = completed_session.total_points
-                progress.medium_correct = session_correct_count
-            elif completed_session.difficulty == 'hard':
-                progress.hard_session_id = completed_session.id
-                progress.hard_score = completed_session.total_points
-                progress.hard_correct = session_correct_count
 
-        # Update current session's specific data
+        # Update current session's specific data FIRST
         if difficulty == 'easy':
             progress.easy_session_id = session.id
             progress.easy_score = points + session.total_bonus_points
@@ -1513,6 +1487,91 @@ def complete_difficulty(progress_id):
             progress.hard_correct = correct_count
             progress.completed = True
             progress.completed_at = datetime.utcnow()
+
+        # THEN get and update any missing session IDs from previous difficulties
+        completed_sessions = GameSession.query.join(Game).join(ChallengeGame).filter(
+            GameSession.user_id == current_user.id,
+            ChallengeGame.challenge_id == progress.challenge_id,
+            GameSession.completed == True,
+            GameSession.id != session.id  # Exclude current session
+        ).all()
+        
+        # Fill in any missing session IDs
+        for completed_session in completed_sessions:
+            if completed_session.difficulty == 'easy' and not progress.easy_session_id:
+                progress.easy_session_id = completed_session.id
+                progress.easy_score = completed_session.total_points
+                progress.easy_correct = CategoryAttempt.query.filter_by(
+                    session_id=completed_session.id,
+                    is_correct=True
+                ).count()
+            elif completed_session.difficulty == 'medium' and not progress.medium_session_id:
+                progress.medium_session_id = completed_session.id
+                progress.medium_score = completed_session.total_points
+                progress.medium_correct = CategoryAttempt.query.filter_by(
+                    session_id=completed_session.id,
+                    is_correct=True
+                ).count()
+            elif completed_session.difficulty == 'hard' and not progress.hard_session_id:
+                progress.hard_session_id = completed_session.id
+                progress.hard_score = completed_session.total_points
+                progress.hard_correct = CategoryAttempt.query.filter_by(
+                    session_id=completed_session.id,
+                    is_correct=True
+                ).count()
+
+        # # Mark session as completed
+        # session.completed = True
+        # session.completed_at = datetime.utcnow()
+            
+        # # ADDED: Get and update ALL completed sessions for this challenge
+        # completed_sessions = GameSession.query.join(Game).join(ChallengeGame).filter(
+        #     GameSession.user_id == current_user.id,
+        #     ChallengeGame.challenge_id == progress.challenge_id,
+        #     GameSession.completed == True
+        # ).all()
+        
+        # # ADDED: Update session IDs and scores for ALL completed difficulties
+        # for completed_session in completed_sessions:
+        #     session_correct_count = CategoryAttempt.query.filter_by(
+        #         session_id=completed_session.id,
+        #         is_correct=True
+        #     ).count()
+            
+        #     if completed_session.difficulty == 'easy':
+        #         progress.easy_session_id = completed_session.id
+        #         progress.easy_score = completed_session.total_points
+        #         progress.easy_correct = session_correct_count
+        #     elif completed_session.difficulty == 'medium':
+        #         progress.medium_session_id = completed_session.id
+        #         progress.medium_score = completed_session.total_points
+        #         progress.medium_correct = session_correct_count
+        #     elif completed_session.difficulty == 'hard':
+        #         progress.hard_session_id = completed_session.id
+        #         progress.hard_score = completed_session.total_points
+        #         progress.hard_correct = session_correct_count
+
+        # # Update current session's specific data
+        # if difficulty == 'easy':
+        #     progress.easy_session_id = session.id
+        #     progress.easy_score = points + session.total_bonus_points
+        #     progress.easy_correct = correct_count
+        #     if correct_count < 4:
+        #         progress.completed = True
+        #         progress.completed_at = datetime.utcnow()
+        # elif difficulty == 'medium':
+        #     progress.medium_session_id = session.id
+        #     progress.medium_score = points + session.total_bonus_points
+        #     progress.medium_correct = correct_count
+        #     if correct_count < 4:
+        #         progress.completed = True
+        #         progress.completed_at = datetime.utcnow()
+        # elif difficulty == 'hard':
+        #     progress.hard_session_id = session.id
+        #     progress.hard_score = points + session.total_bonus_points
+        #     progress.hard_correct = correct_count
+        #     progress.completed = True
+        #     progress.completed_at = datetime.utcnow()
             
         # Add vote awarding logic here
         if progress.completed:  # Only award votes when challenge is fully completed
