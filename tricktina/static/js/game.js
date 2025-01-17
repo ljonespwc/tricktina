@@ -183,12 +183,21 @@ class GameManager {
             </button>
         `;
         
-        this.advancementContainer.innerHTML = buttonHtml;
-        
-        // Add click handler
-        const advancementButton = this.advancementContainer.querySelector('.advancement-button');
-        if (advancementButton) {
-            advancementButton.addEventListener('click', () => this.handleAdvancement(nextDifficulty));
+        // Add to the main game area, after the categories grid
+        const categoriesGrid = document.querySelector('.categories-grid');
+        if (categoriesGrid) {
+            this.advancementContainer.innerHTML = buttonHtml;
+            
+            // Add click handler
+            const advancementButton = this.advancementContainer.querySelector('.advancement-button');
+            if (advancementButton) {
+                advancementButton.addEventListener('click', () => this.handleAdvancement(nextDifficulty));
+            }
+
+            // Log for debugging
+            console.log(`Advancement button created for ${nextDifficulty} difficulty`);
+        } else {
+            console.error('Categories grid not found');
         }
     }
 
@@ -1095,6 +1104,11 @@ class GameManager {
                 modalMessage = `You completed this level with ${completedCategories}/5 correct. ${canAdvance ? "You've qualified for the next level!" : "4 correct answers needed to advance."}`;
             }
 
+            // Show advancement button IMMEDIATELY if eligible
+            if (canAdvance && difficulty !== 'hard') {
+                this.showAdvancementButton(nextDifficulty);
+            }
+
             // Update modal content
             document.getElementById('gameCompleteTitle').textContent = modalTitle;
             document.getElementById('gameCompleteMessage').textContent = modalMessage;
@@ -1154,13 +1168,12 @@ class GameManager {
                 }
             }
 
-            // Mark current difficulty as completed using server-provided values
-            await this.completeCurrentDifficulty(data.total_points, completedCategories, progressId, difficulty);
-
-            // Show advancement button if eligible
-            if (canAdvance && difficulty !== 'hard') {
-                const nextDifficulty = difficulty === 'easy' ? 'medium' : 'hard';
-                this.showAdvancementButton(nextDifficulty);
+            try {
+                // Mark current difficulty as completed using server-provided values
+                await this.completeCurrentDifficulty(data.total_points, completedCategories, progressId, difficulty);
+            } catch (error) {
+                console.error('Error completing difficulty:', error);
+                showError('Failed to save completion status');
             }
 
             // Add Tina's level completion comment
