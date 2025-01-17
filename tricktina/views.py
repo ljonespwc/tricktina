@@ -1980,7 +1980,7 @@ def generate_share_text(challenge_id):
                 
                 # Get completion time
                 completion_time = session.completion_time
-                time_str = f"{int(completion_time // 60)}:{int(completion_time % 60):02d}" if completion_time else "—:—"
+                # time_str = f"{int(completion_time // 60)}:{int(completion_time % 60):02d}" if completion_time else "—:—"
 
                 diff_label = {
                     'hard': 'HARD',
@@ -1988,7 +1988,7 @@ def generate_share_text(challenge_id):
                     'easy': 'EASY'
                 }[diff]
 
-                lines.append(f"{time_str} {''.join(squares)} {diff_label}")
+                lines.append(f"{''.join(squares)} {diff_label}")
 
         # Get the share URL and modify it, ensuring proper slash
         share_url = url_for('main.start_challenge', 
