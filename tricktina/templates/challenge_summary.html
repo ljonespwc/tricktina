@@ -2,9 +2,18 @@
 
 {% block meta %}
 <!-- Minimal meta tags to prevent link previews -->
-<meta property="og:title" content="Tricky Tina's Challenge">
+{# <meta property="og:title" content="Tricky Tina's Challenge">
 <meta property="og:type" content="website">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"> #}
+
+<meta property="og:title" content="{{ progress.challenge.subject.name }}">
+<meta property="og:type" content="article">
+<meta property="og:description"
+    content="I scored {{ progress.total_score }} points on Tricky Tina's Trivia Challenge! Can you beat my score?">
+<meta property="og:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
+<meta property="og:url"
+    content="{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, ref=current_user.referral_code, _external=True) }}">
+<meta property="og:site_name" content="Tricky Tina's Trivia Challenge">
 {% endblock %}
 
 {% block content %}
