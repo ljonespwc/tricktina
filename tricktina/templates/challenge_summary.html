@@ -2,15 +2,9 @@
 
 {% block meta %}
 <!-- Minimal meta tags to prevent link previews -->
-{# <meta property="og:title" content="Tricky Tina's Challenge">
+<meta property="og:title" content="Tricky Tina's Challenge">
 <meta property="og:type" content="website">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"> #}
-
-<meta property="og:title" content="Tricky Tina Trivia Challenge" />
-<meta property="og:description" content="Join the challenge and test your trivia skills!" />
-<meta property="og:url" content="{{ url_for('main.start_challenge', challenge_id=challenge.id, _external=True) }}" />
-<meta property="og:type" content="website" />
-<meta property="og:image" content="{{ url_for('static', filename='images/challenge.png', _external=True) }}" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% endblock %}
 
 {% block content %}
