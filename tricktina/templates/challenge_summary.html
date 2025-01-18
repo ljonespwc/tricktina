@@ -2,9 +2,15 @@
 
 {% block meta %}
 <!-- Minimal meta tags to prevent link previews -->
-<meta property="og:title" content="Tricky Tina's Challenge">
+{# <meta property="og:title" content="Tricky Tina's Challenge">
 <meta property="og:type" content="website">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"> #}
+
+<meta property="og:title" content="Tricky Tina Trivia Challenge" />
+<meta property="og:description" content="Join the challenge and test your trivia skills!" />
+<meta property="og:url" content="{{ url_for('main.start_challenge', challenge_id=challenge.id, _external=True) }}" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="{{ url_for('static', filename='images/challenge.png', _external=True) }}" />
 {% endblock %}
 
 {% block content %}
@@ -309,7 +315,7 @@
 
 <!-- Make social sharing functions global -->
 <script>
-    // Define social sharing functions in global scope
+    /* Define social sharing functions in global scope
     window.shareOnFacebook = function () {
         const shareText = document.querySelector('.share-text')?.textContent;
         if (!shareText) return;
@@ -322,7 +328,28 @@
             `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(shareText)}`,
             '_blank'
         );
-    }
+    } */
+
+    window.shareOnFacebook = function () {
+            const shareText = document.querySelector('.share-text')?.textContent;
+            if (!shareText) return;
+
+            // Split the shareText into lines
+            const lines = shareText.split('\n');
+
+            // Assume the last line is the URL and remove it
+            const url = lines.pop(); // Remove the URL from shareText
+            const textWithoutUrl = lines.join('\n');
+
+            // Get the base URL for the challenge
+            const challengeUrl = "{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, ref=current_user.referral_code, _external=True) }}";
+
+            // Open Facebook share dialog without the URL in the quote
+            window.open(
+                `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(challengeUrl)}&quote=${encodeURIComponent(textWithoutUrl)}`,
+                '_blank'
+            );
+        }
 
     window.shareOnTwitter = function () {
         const shareText = document.querySelector('.share-text')?.textContent;
