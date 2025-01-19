@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <h1 class="mb-4">Data Deletion Instructions</h1>
+
+    <div class="card">
+        <div class="card-body">
+            <section class="mb-4">
+                <h2 class="h5 mb-3">How to Delete Your Data</h2>
+                <p>You have two options to delete your data from Tricky Tina's Trivia Challenge:</p>
+
+                <div class="mb-4">
+                    <h3 class="h6">Option 1: Account Settings</h3>
+                    <ol class="mb-3">
+                        <li>Log into your account</li>
+                        <li>Go to Profile Settings</li>
+                        <li>Click on "Delete Account"</li>
+                        <li>Confirm your decision</li>
+                    </ol>
+                    <p class="small text-muted">This will permanently delete all your data, including game progress,
+                        achievements, and social connections.</p>
+                </div>
+
+                <div class="mb-4">
+                    <h3 class="h6">Option 2: Email Request</h3>
+                    <p>Send a deletion request to: <a href="mailto:lance@trickytina.com">lance@trickytina.com</a>
+                    </p>
+                    <p>Please include:</p>
+                    <ul>
+                        <li>Your registered email address</li>
+                        <li>Account display name</li>
+                        <li>Subject line: "Data Deletion Request"</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section class="mb-4">
+                <h3 class="h5">What Gets Deleted</h3>
+                <ul>
+                    <li>Account information</li>
+                    <li>Game progress and statistics</li>
+                    <li>Social connections and friend lists</li>
+                    <li>Authentication data</li>
+                    <li>User preferences and settings</li>
+                </ul>
+            </section>
+
+            <section>
+                <h3 class="h5">Timeline</h3>
+                <p>Data deletion requests are typically processed within 30 days. You'll receive a confirmation email
+                    once the deletion is complete.</p>
+                <p class="small text-muted">Note: Some information may be retained for legal compliance or legitimate
+                    business purposes.</p>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

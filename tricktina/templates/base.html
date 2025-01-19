@@ -308,6 +308,13 @@
         /* Base Styles */
         body {
             background-color: var(--gray-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column
+        }
+
+        footer {
+            margin-top: auto !important;
         }
 
         /* Layout Components */
@@ -971,6 +978,29 @@
             </div>
         </div>
     </div>
+    <footer class="mt-5 py-4 bg-purple text-white w-100">
+        <div class="container-fluid">
+            <div class="container"> <!-- Inner container for content alignment -->
+                <div class="row">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                        <p class="mb-0 small">© 2025 TrickyTina.com. All rights reserved.</p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <ul class="list-inline mb-0">
+                            <li class="list-inline-item">
+                                <a href="{{ url_for('main.privacy_policy') }}"
+                                    class="text-white text-decoration-none">Privacy Policy</a>
+                            </li>
+                            <li class="list-inline-item ms-3">
+                                <a href="{{ url_for('main.data_deletion') }}" class="text-white text-decoration-none">Data
+                                    Deletion</a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
 </body>
 
 </html>

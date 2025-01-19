@@ -82,6 +82,14 @@ def home():
 
     return render_template('home.html')
 
+@bp.route('/privacy-policy')
+def privacy_policy():
+    return render_template('privacy_policy.html', now=datetime.utcnow)
+
+@bp.route('/data-deletion')
+def data_deletion():
+    return render_template('data_deletion.html', now=datetime.utcnow)
+
 @bp.route('/challenge/<int:challenge_id>/start')
 def start_challenge(challenge_id):
     print(f"\n[DEBUG] Starting challenge {challenge_id} with referral: {request.args.get('ref')}")
