@@ -1,9 +1,22 @@
 {% extends "base.html" %}
 
 {% block meta %}
-<!-- Minimal meta tags to prevent link previews -->
-<meta property="og:title" content="Tricky Tina's Challenge">
+<!-- Facebook Open Graph Meta Tags -->
+<meta property="fb:app_id" content="1668151973740828">
+<meta property="og:url"
+    content="{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, ref=current_user.referral_code, _external=True) }}">
 <meta property="og:type" content="website">
+<meta property="og:title" content="{{ progress.challenge.subject.name }} - Tricky Tina's Challenge">
+<meta property="og:description" content="I scored {{ progress.total_score }} points! Can you beat my score? 🎯">
+<meta property="og:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
+
+<!-- Twitter Card Meta Tags -->
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ progress.challenge.subject.name }} - Tricky Tina's Challenge">
+<meta name="twitter:description" content="I scored {{ progress.total_score }} points! Can you beat my score? 🎯">
+<meta name="twitter:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
+
+<!-- Viewport -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% endblock %}
 
@@ -309,41 +322,48 @@
 
 <!-- Make social sharing functions global -->
 <script>
-    /* Define social sharing functions in global scope
+    window.fbAsyncInit = function () {
+        FB.init({
+            appId: '1668151973740828',
+            version: 'v18.0'
+        });
+    };
+
+    // Load Facebook SDK
+    (function (d, s, id) {
+        var js, fjs = d.getElementsByTagName(s)[0];
+        if (d.getElementById(id)) return;
+        js = d.createElement(s); js.id = id;
+        js.src = "https://connect.facebook.net/en_US/sdk.js";
+        fjs.parentNode.insertBefore(js, fjs);
+    }(document, 'script', 'facebook-jssdk'));
+
+    // Update the shareOnFacebook function
     window.shareOnFacebook = function () {
         const shareText = document.querySelector('.share-text')?.textContent;
         if (!shareText) return;
 
-        // Get the base URL for the challenge
-        const url = "{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, ref=current_user.referral_code, _external=True) }}";
+        // Split the shareText into lines
+        const lines = shareText.split('\n');
 
-        // For Facebook, we need to use the URL in 'u' parameter and the text in 'quote'
-        window.open(
-            `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(shareText)}`,
-            '_blank'
-        );
-    } */
+        // Get the URL from the last line
+        const url = lines.pop().trim();
 
-    window.shareOnFacebook = function () {
-            const shareText = document.querySelector('.share-text')?.textContent;
-            if (!shareText) return;
+        // Join the remaining lines for the message
+        const textWithoutUrl = lines.join('\n').trim();
 
-            // Split the shareText into lines
-            const lines = shareText.split('\n');
-
-            // Assume the last line is the URL and remove it
-            const url = lines.pop(); // Remove the URL from shareText
-            const textWithoutUrl = lines.join('\n');
-
-            // Get the base URL for the challenge
-            const challengeUrl = "{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, ref=current_user.referral_code, _external=True) }}";
-
-            // Open Facebook share dialog without the URL in the quote
-            window.open(
-                `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(challengeUrl)}&quote=${encodeURIComponent(textWithoutUrl)}`,
-                '_blank'
-            );
-        }
+        FB.ui({
+            method: 'share',
+            href: url,
+            quote: textWithoutUrl,
+        }, function (response) {
+            if (response && !response.error_message) {
+                console.log('Shared successfully');
+            } else {
+                console.log('Error while sharing');
+            }
+        });
+    };
 
     window.shareOnTwitter = function () {
         const shareText = document.querySelector('.share-text')?.textContent;
