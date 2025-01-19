@@ -46,6 +46,19 @@ google = oauth.register(
     jwks_uri='https://www.googleapis.com/oauth2/v3/certs'
 )
 
+facebook = oauth.register(
+    name='facebook',
+    client_id=os.environ['FACEBOOK_CLIENT_ID'],
+    client_secret=os.environ['FACEBOOK_CLIENT_SECRET'],
+    access_token_url='https://graph.facebook.com/v18.0/oauth/access_token',
+    access_token_params=None,
+    authorize_url='https://www.facebook.com/v18.0/dialog/oauth',
+    authorize_params=None,
+    api_base_url='https://graph.facebook.com/v18.0/',
+    client_kwargs={'scope': 'email public_profile'},
+    client_kwargs_uri='https://www.facebook.com/v18.0/oauth/access_token'
+)
+
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
     next_page = request.args.get('next')
