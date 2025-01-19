@@ -292,3 +292,83 @@ def request_magic_link():
         flash('An error occurred. Please try again.', 'error')
         
     return redirect(url_for('main.home'))
+
+@bp.route('/login/facebook')
+def login_facebook():
+    # Store next URL from query params if it exists
+    next_url = request.args.get('next')
+    if next_url:
+        session['next'] = next_url
+    
+    redirect_uri = url_for('auth.facebook_authorize', _external=True)
+    return facebook.authorize_redirect(redirect_uri)
+
+@bp.route('/facebook/authorize')
+def facebook_authorize():
+    try:
+        token = facebook.authorize_access_token()
+        if not token:
+            raise Exception("No token received from Facebook")
+            
+        # Get user info from Facebook
+        resp = facebook.get('me?fields=id,name,email,picture.type(large)')
+        if not resp:
+            raise Exception("No response from Facebook API")
+            
+        user_info = resp.json()
+        print(f"Facebook user info received: {user_info}")
+
+        if not user_info.get('email'):
+            flash('Could not get email from Facebook', 'error')
+            return redirect(url_for('main.home'))
+
+        # Check if user exists
+        user = User.query.filter_by(email=user_info['email']).first()
+        is_new_user = user is None
+        
+        if not user:
+            user = User(
+                id=str(uuid.uuid4()),
+                name=user_info.get('name'),
+                email=user_info['email'],
+                profile_pic=user_info.get('picture', {}).get('data', {}).get('url'),
+                auth_type='facebook'
+            )
+            db.session.add(user)
+            
+        # Add to SendGrid list for new users
+        add_to_sendgrid_list(user.email, user.name)
+        
+        user.last_login = datetime.utcnow()
+        
+        # Handle referral if this is a new user
+        if is_new_user:
+            referral_code = request.args.get('ref')
+            if referral_code:
+                referrer = User.query.filter_by(referral_code=referral_code).first()
+                if referrer and referrer.id != user.id:
+                    team_connection = TriviaTeam(
+                        referrer_id=referrer.id,
+                        referred_id=user.id,
+                        status='active'
+                    )
+                    db.session.add(team_connection)
+        
+        db.session.commit()
+        session.permanent = True
+        login_user(user, remember=True)
+        
+        # Check for stored next URL in session
+        next_page = session.get('next')
+        if next_page:
+            if 'challenge' in next_page and '?' not in next_page:
+                next_page = f"{next_page}?ref={referral_code}" if referral_code else next_page
+            session.pop('next', None)
+            return redirect(next_page)
+            
+        return redirect(url_for('main.home'))
+        
+    except Exception as e:
+        print(f"Error in Facebook authorize: {str(e)}")
+        flash('Failed to authenticate with Facebook', 'error')
+        return redirect(url_for('main.home'))
