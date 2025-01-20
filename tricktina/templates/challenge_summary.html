@@ -336,7 +336,7 @@
     }(document, 'script', 'facebook-jssdk'));
 
     // Your existing sharing functions
-    /* window.shareOnFacebook = function () {
+    window.shareOnFacebook = function () {
         const shareText = document.querySelector('.share-text')?.textContent;
         if (!shareText) return;
 
@@ -348,24 +348,7 @@
             href: url,
             quote: shareText  // Include the full text including emojis
         });
-    }; */
-
-    window.shareOnFacebook = function () {
-            const shareText = document.querySelector('.share-text')?.textContent;
-            if (!shareText) return;
-
-            // Copy to clipboard
-            navigator.clipboard.writeText(shareText).then(() => {
-                // Open Facebook in new window
-                const url = shareText.split('\n').pop(); // Get the URL from the last line
-                window.open('https://www.facebook.com/');
-
-                // Show tooltip or alert to user
-                alert('Results copied to clipboard! You can now paste them into your Facebook post.');
-            }).catch(err => {
-                console.error('Failed to copy text: ', err);
-            });
-        };
+    };
 
     window.shareOnTwitter = function () {
         const shareText = document.querySelector('.share-text')?.textContent;
