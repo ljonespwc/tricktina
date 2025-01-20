@@ -1,29 +1,19 @@
 {% extends "base.html" %}
 
 {% block meta %}
-<!-- Essential Meta Tags -->
-<meta property="fb:app_id" content="1668151973740828">
+<!-- Basic Meta Tags -->
+<meta property="og:title" content="{{ progress.challenge.subject.name }} - Tricky Tina's Challenge">
+<meta property="og:description" content="I scored {{ progress.total_score }} points! Can you beat my score?">
+<meta property="og:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
 <meta property="og:url"
     content="{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, ref=current_user.referral_code, _external=True) }}">
-<meta property="og:type" content="article">
-<meta property="og:title" content="{{ progress.challenge.subject.name }} - Tricky Tina's Challenge">
-<meta property="og:description"
-    content="I scored {{ progress.total_score }} points on today's challenge! Can you beat my score? 🎯">
-<meta property="og:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="fb:app_id" content="1668151973740828">
 
 <!-- Twitter Card Tags -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@TrickyTina">
-<meta name="twitter:creator" content="@TrickyTina">
+<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="{{ progress.challenge.subject.name }} - Tricky Tina's Challenge">
-<meta name="twitter:description"
-    content="I scored {{ progress.total_score }} points on today's challenge! Can you beat my score? 🎯">
+<meta name="twitter:description" content="I scored {{ progress.total_score }} points! Can you beat my score?">
 <meta name="twitter:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
-
-<!-- Viewport -->
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% endblock %}
 
 {% block content %}
@@ -328,58 +318,25 @@
 
 <!-- Make social sharing functions global -->
 <script>
-    window.fbAsyncInit = function () {
-        FB.init({
-            appId: '1668151973740828',
-            version: 'v18.0'
-        });
-    };
-
-    // Load Facebook SDK
-    (function (d, s, id) {
-        var js, fjs = d.getElementsByTagName(s)[0];
-        if (d.getElementById(id)) return;
-        js = d.createElement(s); js.id = id;
-        js.src = "https://connect.facebook.net/en_US/sdk.js";
-        fjs.parentNode.insertBefore(js, fjs);
-    }(document, 'script', 'facebook-jssdk'));
-
-    // Update the shareOnFacebook function
     window.shareOnFacebook = function () {
         const shareText = document.querySelector('.share-text')?.textContent;
         if (!shareText) return;
 
-        // Split the shareText into lines
         const lines = shareText.split('\n');
-
-        // Get the URL from the last line
-        const url = lines.pop().trim();
-
-        // Join the remaining lines for the message
-        const textWithoutUrl = lines.join('\n').trim();
+        const url = lines.pop(); // Get the URL from the last line
 
         FB.ui({
-            method: 'feed',
-            link: url,
-            quote: textWithoutUrl,
-            hashtag: '#TrickyTina',
-            display: 'popup'
-        }, function (response) {
-            if (response && !response.error_message) {
-                console.log('Shared successfully');
-            } else {
-                console.log('Error while sharing');
-            }
+            method: 'share',
+            href: url,
+            quote: shareText  // Include the full text including emojis
         });
     };
 
     window.shareOnTwitter = function () {
         const shareText = document.querySelector('.share-text')?.textContent;
         if (!shareText) return;
-
-        // Just use the text parameter, URL is already included
         window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`, '_blank');
-    }
+    };
 </script>
 
 <!-- Main functionality -->
