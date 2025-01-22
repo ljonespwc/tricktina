@@ -1975,8 +1975,8 @@ def generate_preview():
                 {"role": "system", "content": "You are Tricky Tina, a witty and engaging trivia host."},
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.7,
-            max_tokens=150
+            temperature=0.9,
+            max_tokens=250
         )
 
         description = response.choices[0].message.content.strip()
