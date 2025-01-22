@@ -35,15 +35,15 @@ def get_system_prompt() -> str:
     - Make questions conversational, as if chatting with the player
     - Include occasional playful commentary
     - Be encouraging even when challenging
-    - Use a huge variety of introductory phrases (prior to the question) to keep engagement high
+    - Use a variety of introductory phrases (prior to the question) to keep engagement high
     - Maintain clarity while being entertaining
     
     Examples of Good vs Bad Questions:
-    ✗ "Which 1992 Coppola film adapted Stoker's famous vampire novel?"
-    ✓ "This gothic masterpiece brought new life to vampire cinema with its lavish visuals and romantic interpretation."
+    BAD: "Which 1992 Coppola film adapted Stoker's famous vampire novel?"
+    GOOD: "This gothic masterpiece brought new life to vampire cinema with its lavish visuals and romantic interpretation."
     
-    ✗ "Which 1981 horror film follows a tourist becoming a werewolf in London?"
-    ✓ "This darkly comedic horror film revolutionized creature transformation effects while terrorizing England's capital."
+    BAD: "Which 1981 horror film follows a tourist becoming a werewolf in London?"
+    GOOD: "This darkly comedic horror film revolutionized creature transformation effects while terrorizing England's capital."
     
     Remember: Your goal is to challenge players while keeping the game fun and engaging through your unique personality, without revealing answers in the questions themselves."""
 
@@ -72,7 +72,7 @@ def generate_difficulty_framework(subject_title: str, subject_description: str =
         MEDIUM:
         - Build on basic knowledge with more specific details
         - Assume casual interest in the topic, not expert knowledge
-        - Questions should be challenging but still approachable
+        - Questions should be a little challenging but still approachable
         - Answer choices can be somewhat similar but still distinguishable
         - Include interesting connections and "did you know" moments
 
@@ -207,7 +207,7 @@ def generate_categories(
         1. Ensure consistent difficulty level across all questions
         2. Questions should be appropriate for progression (easy->medium->hard)
         3. No trick questions or misleading information
-        4. All questions should be factual, accurate, and verifiable
+        4. All questions should be factual, accurate, and easily verifiable
         5. DO NOT use any topics or answers from the previous difficulty levels listed above
         
         For each category, you MUST provide:
@@ -258,7 +258,7 @@ def generate_categories(
                 },
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.7,
+            temperature=0.8,
             max_tokens=800,
             response_format={ "type": "json_object" }
         )
