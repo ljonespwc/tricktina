@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, session
 from flask_login import login_required, current_user
 from datetime import datetime, timedelta, date, time
+import pytz
 from .models import db, User, Game, GameSession, Category, Subject, CategoryAttempt, GamePlay, Challenge, ChallengeGame, ChallengeProgress, TriviaTeam, TempGeneratedCategories, VotableChallenge
 from .utils.game_manager import GameManager
 from .utils.openai_helper import generate_categories, generate_difficulty_framework
@@ -42,11 +43,24 @@ def internal_error(error):
 @bp.route('/')
 def home():
     if current_user.is_authenticated:
-        today = date.today()
+        # Get Pacific timezone
+        pacific = pytz.timezone('America/Los_Angeles')
+        
+        # Get current time in Pacific
+        now_pacific = datetime.now(pacific)
+        
+        # If it's before 11 PM Pacific, use today's date
+        # If it's after 11 PM Pacific, use tomorrow's date
+        cutoff_time = now_pacific.replace(hour=23, minute=0, second=0, microsecond=0)
+        
+        if now_pacific < cutoff_time:
+            published_date = now_pacific.date()
+        else:
+            published_date = (now_pacific + timedelta(days=1)).date()
         
         # Get today's published challenge (just one)
         todays_challenge = Challenge.query.filter(
-            Challenge.publish_date == today,
+            Challenge.publish_date == published_date,
             Challenge.status == 'published'
         ).order_by(
             Challenge.created_at  # Get earliest created one first
@@ -1889,17 +1903,24 @@ def send_challenge_notification():
         return jsonify({'error': 'Unauthorized'}), 403
         
     try:
+        # Get Pacific timezone
+        pacific = pytz.timezone('America/Los_Angeles')
+        now_pacific = datetime.now(pacific)
+        cutoff_time = now_pacific.replace(hour=23, minute=0, second=0, microsecond=0)
+        
+        # If before 11 PM PT, use today's date, else use tomorrow's
+        current_date = now_pacific.date() if now_pacific < cutoff_time else (now_pacific + timedelta(days=1)).date()
+        previous_date = current_date - timedelta(days=1)        
+
         # Get today's published challenge
-        today = date.today()
         challenge = Challenge.query.filter(
-            Challenge.publish_date == today,
+            Challenge.publish_date == current_date,
             Challenge.status == 'published'
         ).order_by(Challenge.created_at).first()
         
         # Get yesterday's published challenge
-        yesterday = today - timedelta(days=1)
         yesterday_challenge = Challenge.query.filter(
-            Challenge.publish_date == yesterday,
+            Challenge.publish_date == previous_date,
             Challenge.status == 'published'
         ).order_by(Challenge.created_at).first()
         
@@ -1943,10 +1964,14 @@ def generate_preview():
         return jsonify({'error': 'Unauthorized'}), 403
         
     try:
+        # Get Pacific timezone
+        pacific = pytz.timezone('America/Los_Angeles')
+        now_pacific = datetime.now(pacific)
+        
         # Get today's published challenge
         today = date.today()
         challenge = Challenge.query.filter(
-            Challenge.publish_date == today,
+            Challenge.publish_date >= now_pacific.date(),
             Challenge.status == 'published'
         ).order_by(Challenge.created_at).first()
         
