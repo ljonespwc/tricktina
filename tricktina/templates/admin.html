@@ -277,23 +277,34 @@
                 <div class="card-body p-4">
                     <h2 class="d-flex align-items-center gap-2 mb-4">
                         <i class="fas fa-list text-purple"></i>
-                        <span class="h3 mb-0">Available Subjects</span>
+                        <span class="h3 mb-0">Challenge History</span>
                     </h2>
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead class="table-light">
                                 <tr>
-                                    <th class="border-0">Subject</th>
-                                    <th class="border-0">Challenges</th>
-                                    <th class="border-0">Total Plays</th>
-                                    <th class="border-0">Actions</th>
+                                    <th class="border-0">Title and Description</th>
+                                    <th class="border-0">Published</th>
+                                    <th class="border-0">Players</th>
+                                    <th class="border-0">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for subject in subjects %}
+                                {% for subject, latest_date in subjects %}
                                 <tr>
-                                    <td>{{ subject.name }}</td>
-                                    <td>{{ subject.challenges|length }}</td>
+                                    <td>
+                                        <div>{{ subject.name }}</div>
+                                        {% if subject.description %}
+                                        <small class="text-muted">{{ subject.description }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if latest_date %}
+                                        {{ latest_date.strftime('%Y-%m-%d') }}
+                                        {% else %}
+                                        <span class="text-muted">No challenges yet</span>
+                                        {% endif %}
+                                    </td>
                                     <td>{{ subject.total_plays }}</td>
                                     <td>
                                         <button class="btn btn-sm btn-outline-danger delete-subject"

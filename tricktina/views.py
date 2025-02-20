@@ -550,7 +550,16 @@ def admin_dashboard():
         flash('Unauthorized access', 'error')
         return redirect(url_for('main.home'))
     
-    subjects = Subject.query.all()
+    subjects = db.session.query(
+        Subject,
+        db.func.max(Challenge.publish_date).label('latest_publish_date')
+    ).outerjoin(
+        Challenge
+    ).group_by(
+        Subject
+    ).order_by(
+        db.func.max(Challenge.publish_date).desc().nullslast()
+    ).all()
     
     # Get votable challenges for the admin interface
     votable_challenges = VotableChallenge.query.order_by(VotableChallenge.created_at.desc()).all()
