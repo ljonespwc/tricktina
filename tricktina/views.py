@@ -2007,6 +2007,29 @@ def generate_preview():
     except Exception as e:
         print(f"Error generating preview: {str(e)}")
         return jsonify({'error': str(e)}), 500
+    
+@bp.route('/admin/category/<int:category_id>/update', methods=['POST'])
+@login_required
+def update_category_answer(category_id):
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    try:
+        data = request.get_json()
+        new_answer = data.get('answer')
+        
+        if not new_answer:
+            return jsonify({'error': 'Answer is required'}), 400
+            
+        category = Category.query.get_or_404(category_id)
+        category.answer = new_answer
+        db.session.commit()
+        
+        return jsonify({'success': True})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
 
 @bp.route('/challenge/<int:challenge_id>/share-text')
 @login_required

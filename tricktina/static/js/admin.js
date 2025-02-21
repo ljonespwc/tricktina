@@ -44,6 +44,11 @@ class AdminManager {
             this.votableChallengeForm.addEventListener('submit', (e) => this.handleAddVotableChallenge(e));
         }
 
+        // Answer edit forms
+        document.querySelectorAll('.save-answer').forEach(button => {
+            button.addEventListener('click', (e) => this.handleAnswerSave(e));
+        });
+
         // Regenerate buttons
         document.querySelectorAll('form[data-regenerate-form]').forEach(form => {
             form.addEventListener('submit', (e) => this.handleRegenerate(e));
@@ -109,6 +114,47 @@ class AdminManager {
             if (tab) {
                 new bootstrap.Tab(tab).show();
             }
+        }
+    }
+
+    async handleAnswerSave(e) {
+        const button = e.currentTarget;
+        const categoryId = button.dataset.categoryId;
+        const input = document.querySelector(`.answer-input[data-category-id="${categoryId}"]`);
+        const newAnswer = input.value.trim();
+
+        if (!newAnswer) {
+            this.showError('Answer cannot be empty');
+            return;
+        }
+
+        try {
+            this.setLoading(button, true);
+
+            const response = await fetch(`/admin/category/${categoryId}/update`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    answer: newAnswer
+                })
+            });
+
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.error || 'Failed to update answer');
+            }
+
+            this.showSuccess('Answer updated successfully!');
+
+        } catch (error) {
+            console.error('Error updating answer:', error);
+            this.showError(error.message || 'Failed to update answer');
+        } finally {
+            this.setLoading(button, false);
+            button.disabled = false;  // Ensure button is re-enabled
+            button.innerHTML = '<i class="fas fa-save"></i>';  // Reset button content
         }
     }
 
