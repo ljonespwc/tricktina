@@ -210,15 +210,15 @@ class AdminManager {
                 throw new Error(data.error || 'Failed to generate preview');
             }
 
-            descriptionElement.textContent = data.description;
+            descriptionElement.value = data.description;
             
         } catch (error) {
             console.error('Error generating preview:', error);
             this.showError(error.message || 'Failed to generate preview');
         } finally {
             this.setLoading(button, false);
-            button.disabled = false;  // Explicitly enable the button
-            button.innerHTML = '<i class="fas fa-wand-magic-sparkles me-1"></i>Generate Preview';  // Reset content
+            button.disabled = false;  // Ensure button is re-enabled
+            button.innerHTML = '<i class="fas fa-wand-magic-sparkles me-1"></i>Generate Preview';  // Reset button content
         }
     }
 
@@ -237,7 +237,13 @@ class AdminManager {
 
     async handleSendNotification(e) {
         e.preventDefault();
-        const button = document.getElementById('sendNotificationBtn');  // Direct ID reference
+        const button = document.getElementById('sendNotificationBtn');
+        const description = document.getElementById('challengeDescription').value.trim();
+        
+        if (!description) {
+            this.showError('Please generate or enter a challenge description first');
+            return;
+        }
         
         try {
             this.setLoading(button, true);
@@ -246,7 +252,10 @@ class AdminManager {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                }
+                },
+                body: JSON.stringify({
+                    description: description
+                })
             });
 
             const data = await response.json();
@@ -261,9 +270,9 @@ class AdminManager {
             console.error('Error sending notifications:', error);
             this.showError(error.message || 'Failed to send notifications');
         } finally {
-            this.setLoading(button, false);  // Should definitely reset now
-            button.disabled = false;  // Explicitly enable the button
-            button.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Challenge Notification';  // Reset content
+            this.setLoading(button, false);
+            button.disabled = false;  // Ensure button is re-enabled
+            button.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Challenge Notification';  // Reset button content
         }
     }
 

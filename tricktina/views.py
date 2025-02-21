@@ -1492,7 +1492,6 @@ def complete_difficulty(progress_id):
             for attempt in CategoryAttempt.query.filter_by(session_id=session.id)
         )
         
-        # LANCE: TRY TO FIX SESSION ID ISSUE
         # Mark session as completed
         session.completed = True
         session.completed_at = datetime.utcnow()
@@ -1520,9 +1519,8 @@ def complete_difficulty(progress_id):
             progress.completed_at = datetime.utcnow()
 
         # THEN get and update any missing session IDs from previous difficulties
-        completed_sessions = GameSession.query.join(Game).join(ChallengeGame).filter(
-            GameSession.user_id == current_user.id,
-            ChallengeGame.challenge_id == progress.challenge_id,
+        completed_sessions = GameSession.query.filter(
+            GameSession.challenge_progress_id == progress_id,
             GameSession.completed == True,
             GameSession.id != session.id  # Exclude current session
         ).all()
@@ -1550,59 +1548,6 @@ def complete_difficulty(progress_id):
                     session_id=completed_session.id,
                     is_correct=True
                 ).count()
-
-        # # Mark session as completed
-        # session.completed = True
-        # session.completed_at = datetime.utcnow()
-            
-        # # ADDED: Get and update ALL completed sessions for this challenge
-        # completed_sessions = GameSession.query.join(Game).join(ChallengeGame).filter(
-        #     GameSession.user_id == current_user.id,
-        #     ChallengeGame.challenge_id == progress.challenge_id,
-        #     GameSession.completed == True
-        # ).all()
-        
-        # # ADDED: Update session IDs and scores for ALL completed difficulties
-        # for completed_session in completed_sessions:
-        #     session_correct_count = CategoryAttempt.query.filter_by(
-        #         session_id=completed_session.id,
-        #         is_correct=True
-        #     ).count()
-            
-        #     if completed_session.difficulty == 'easy':
-        #         progress.easy_session_id = completed_session.id
-        #         progress.easy_score = completed_session.total_points
-        #         progress.easy_correct = session_correct_count
-        #     elif completed_session.difficulty == 'medium':
-        #         progress.medium_session_id = completed_session.id
-        #         progress.medium_score = completed_session.total_points
-        #         progress.medium_correct = session_correct_count
-        #     elif completed_session.difficulty == 'hard':
-        #         progress.hard_session_id = completed_session.id
-        #         progress.hard_score = completed_session.total_points
-        #         progress.hard_correct = session_correct_count
-
-        # # Update current session's specific data
-        # if difficulty == 'easy':
-        #     progress.easy_session_id = session.id
-        #     progress.easy_score = points + session.total_bonus_points
-        #     progress.easy_correct = correct_count
-        #     if correct_count < 4:
-        #         progress.completed = True
-        #         progress.completed_at = datetime.utcnow()
-        # elif difficulty == 'medium':
-        #     progress.medium_session_id = session.id
-        #     progress.medium_score = points + session.total_bonus_points
-        #     progress.medium_correct = correct_count
-        #     if correct_count < 4:
-        #         progress.completed = True
-        #         progress.completed_at = datetime.utcnow()
-        # elif difficulty == 'hard':
-        #     progress.hard_session_id = session.id
-        #     progress.hard_score = points + session.total_bonus_points
-        #     progress.hard_correct = correct_count
-        #     progress.completed = True
-        #     progress.completed_at = datetime.utcnow()
             
         # Add vote awarding logic here
         if progress.completed:  # Only award votes when challenge is fully completed
@@ -1903,22 +1848,26 @@ def send_challenge_notification():
         return jsonify({'error': 'Unauthorized'}), 403
         
     try:
+        data = request.get_json()
+        description = data.get('description')
+        
+        if not description:
+            return jsonify({'error': 'Challenge description is required'}), 400
+
         # Get Pacific timezone
         pacific = pytz.timezone('America/Los_Angeles')
         now_pacific = datetime.now(pacific)
         cutoff_time = now_pacific.replace(hour=23, minute=0, second=0, microsecond=0)
         
-        # If before 11 PM PT, use today's date, else use tomorrow's
         current_date = now_pacific.date() if now_pacific < cutoff_time else (now_pacific + timedelta(days=1)).date()
         previous_date = current_date - timedelta(days=1)        
 
-        # Get today's published challenge
+        # Get today's and yesterday's challenges
         challenge = Challenge.query.filter(
             Challenge.publish_date == current_date,
             Challenge.status == 'published'
         ).order_by(Challenge.created_at).first()
         
-        # Get yesterday's published challenge
         yesterday_challenge = Challenge.query.filter(
             Challenge.publish_date == previous_date,
             Challenge.status == 'published'
@@ -1933,16 +1882,51 @@ def send_challenge_notification():
         
         for user in users:
             try:
+                # Create yesterday's challenge link section if it exists
+                yesterday_section = ""
+                if yesterday_challenge:
+                    yesterday_url = url_for("main.start_challenge", 
+                                          challenge_id=yesterday_challenge.id, 
+                                          _external=True)
+                    yesterday_section = f'''
+                        <br>
+                        <p style="color: #666;">
+                            Did you miss yesterday's incredible trivia challenge? I've got you covered: 
+                            <a href="{yesterday_url}" style="color: #7c3aed;">
+                                {yesterday_challenge.subject.name} →
+                            </a>
+                        </p>
+                    '''
+
+                # Create email HTML
+                email_html = f'''
+                    <!DOCTYPE html>
+                    <html>
+                    <body>
+                        <h2>Hey {user.name}!</h2>
+                        <p>A new challenge is ready for you!</p>
+                        <p>{description}</p>
+                        <br>
+                        <p>
+                            <a href="{url_for('main.home', _external=True)}"
+                               style="background-color: #7c3aed; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">
+                                Play Now
+                            </a>
+                        </p>
+                        {yesterday_section}
+                        <br>
+                        <p style="color: #666; font-size: 12px;">
+                            To unsubscribe from these emails, <a href="<%asm_preferences_raw_url%>">click here</a>
+                        </p>
+                    </body>
+                    </html>
+                '''
+
                 send_email(
                     to_email=user.email,
                     subject=f"TODAY... {challenge.subject.name}",
                     from_name="Tricky Tina Trivia",
-                    html_content=render_template(
-                        'email/challenge_notification.html',
-                        name=user.name,
-                        challenge_name=challenge.subject.name,
-                        yesterday_challenge=yesterday_challenge  # Pass to template
-                    )
+                    html_content=email_html
                 )
                 sent_count += 1
             except Exception as e:
