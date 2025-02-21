@@ -290,6 +290,11 @@ class AdminManager {
             this.showError('Please generate or enter a challenge description first');
             return;
         }
+
+        // Add confirmation dialog
+        if (!confirm('Are you sure you want to send challenge notifications to all users?')) {
+            return;
+        }
         
         try {
             this.setLoading(button, true);
@@ -317,8 +322,8 @@ class AdminManager {
             this.showError(error.message || 'Failed to send notifications');
         } finally {
             this.setLoading(button, false);
-            button.disabled = false;  // Ensure button is re-enabled
-            button.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Challenge Notification';  // Reset button content
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Challenge Notification';
         }
     }
 
