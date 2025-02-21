@@ -115,12 +115,19 @@
                                         {{ challenge.publish_date.strftime('%Y-%m-%d') }}
                                     </p>
                                 </div>
-                                <span class="badge 
-                                    {% if challenge.status == 'published' %}bg-success
-                                    {% elif challenge.status == 'private' %}bg-secondary
-                                    {% else %}bg-warning{% endif %}">
-                                    {{ challenge.status|title }}
-                                </span>
+                                <div class="d-flex gap-2">
+                                    <span class="badge 
+                                        {% if challenge.status == 'published' %}bg-success
+                                        {% elif challenge.status == 'private' %}bg-secondary
+                                        {% else %}bg-warning{% endif %}">
+                                        {{ challenge.status|title }}
+                                    </span>
+                                    <!-- Add the copy button -->
+                                    <button class="btn btn-sm btn-outline-purple copy-qa-button" data-challenge-id="{{ challenge.id }}"
+                                        data-bs-toggle="tooltip" data-bs-title="Copy Q&As to clipboard">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
                             </div>
 
                             <!-- Preview Tabs -->
@@ -448,6 +455,12 @@
     .badge {
         font-weight: 500;
         padding: 0.5em 0.75em;
+    }
+
+    .btn-copy-success {
+        background-color: #28a745 !important;
+        border-color: #28a745 !important;
+        color: white !important;
     }
 
     /* Add new styles for the two-step process */

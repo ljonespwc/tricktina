@@ -2053,6 +2053,40 @@ def update_category(category_id):
         print(f"Error updating category: {str(e)}")  # Keep the logging
         return jsonify({'error': str(e)}), 500
 
+@bp.route('/admin/challenge/<int:challenge_id>/qa')
+@login_required
+def get_challenge_qa(challenge_id):
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    try:
+        challenge = Challenge.query.get_or_404(challenge_id)
+        
+        # Get Q&As for each difficulty
+        qa_data = {}
+        for difficulty in ['easy', 'medium', 'hard']:
+            challenge_game = ChallengeGame.query.filter_by(
+                challenge_id=challenge_id,
+                difficulty=difficulty
+            ).first()
+            
+            if challenge_game:
+                categories = Category.query.filter_by(
+                    game_id=challenge_game.game_id
+                ).order_by(Category.order).all()
+                
+                qa_data[difficulty] = [{
+                    'question': cat.question,
+                    'answer': cat.answer
+                } for cat in categories]
+            else:
+                qa_data[difficulty] = []
+        
+        return jsonify(qa_data)
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 @bp.route('/challenge/<int:challenge_id>/share-text')
 @login_required
 def generate_share_text(challenge_id):

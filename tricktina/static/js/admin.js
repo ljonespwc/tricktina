@@ -49,6 +49,13 @@ class AdminManager {
             form.addEventListener('submit', (e) => this.handleCategoryEdit(e));
         });
 
+        // Handler for copy Q&A buttons
+        document.querySelectorAll('.copy-qa-button').forEach(button => {
+            button.addEventListener('click', (e) => this.handleCopyQA(e));
+            // Initialize tooltip
+            new bootstrap.Tooltip(button);
+        });
+
         // Regenerate buttons
         document.querySelectorAll('form[data-regenerate-form]').forEach(form => {
             form.addEventListener('submit', (e) => this.handleRegenerate(e));
@@ -114,6 +121,63 @@ class AdminManager {
             if (tab) {
                 new bootstrap.Tab(tab).show();
             }
+        }
+    }
+
+    async handleCopyQA(e) {
+        const button = e.currentTarget;
+        const challengeId = button.dataset.challengeId;
+        
+        try {
+            // Get all questions and answers for this challenge
+            const response = await fetch(`/admin/challenge/${challengeId}/qa`);
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to get Q&As');
+            }
+
+            // Format the text
+            let copyText = '';
+            ['easy', 'medium', 'hard'].forEach(difficulty => {
+                copyText += `\n${difficulty.toUpperCase()} DIFFICULTY:\n\n`;
+                data[difficulty].forEach(qa => {
+                    copyText += `Question: ${qa.question}\n`;
+                    copyText += `Correct Answer: ${qa.answer}\n\n`;
+                });
+            });
+
+            await navigator.clipboard.writeText(copyText.trim());
+            
+            // Visual feedback
+            const originalContent = button.innerHTML;
+            button.classList.add('btn-copy-success');
+            button.innerHTML = '<i class="fas fa-check"></i>';
+            
+            confetti({
+                particleCount: 30,
+                spread: 40,
+                origin: { y: 0.5 },
+                zIndex: 2000
+            });
+
+            setTimeout(() => {
+                button.classList.remove('btn-copy-success');
+                button.innerHTML = originalContent;
+            }, 2000);
+
+            // Update tooltip
+            const tooltip = bootstrap.Tooltip.getInstance(button);
+            if (tooltip) {
+                tooltip.setContent({ '.tooltip-inner': 'Copied!' });
+                setTimeout(() => {
+                    tooltip.setContent({ '.tooltip-inner': 'Copy Q&As to clipboard' });
+                }, 2000);
+            }
+
+        } catch (error) {
+            console.error('Error copying Q&As:', error);
+            this.showError('Failed to copy Q&As');
         }
     }
 
