@@ -148,16 +148,47 @@
                                     <!-- Categories Preview -->
                                     <div class="categories-preview">
                                         {% for category in challenge_game.game.categories|sort(attribute='order') %}
-                                        <div class="category-item mb-2">
-                                            <strong>{{ category.name }}</strong>
-                                            <p class="mb-1 small">Q: {{ category.question }}</p>
-                                            <div class="d-flex gap-2 align-items-center">
-                                                <input type="text" class="form-control form-control-sm answer-input" value="{{ category.answer }}"
-                                                    data-category-id="{{ category.id }}">
-                                                <button class="btn btn-sm btn-outline-purple save-answer" data-category-id="{{ category.id }}">
-                                                    <i class="fas fa-save"></i>
+                                        <div class="category-item mb-4 border rounded p-3">
+                                            <form class="category-edit-form" data-category-id="{{ category.id }}">
+                                                <!-- Category Name -->
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Category Name:</label>
+                                                    <input type="text" class="form-control" value="{{ category.name }}" name="category_name" required>
+                                                </div>
+
+                                                <!-- Question -->
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Question:</label>
+                                                    <textarea class="form-control" name="question" rows="2" required>{{ category.question }}</textarea>
+                                                </div>
+
+                                                <!-- Correct Answer -->
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold text-success">
+                                                        <i class="fas fa-check-circle me-1"></i>Correct Answer:
+                                                    </label>
+                                                    <input type="text" class="form-control border-success" value="{{ category.answer }}"
+                                                        name="correct_answer" required>
+                                                </div>
+
+                                                <!-- Incorrect Answers -->
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold text-danger">
+                                                        <i class="fas fa-times-circle me-1"></i>Incorrect Answers:
+                                                    </label>
+                                                    {% for choice in category.answer_choices %}
+                                                    <div class="mb-2">
+                                                        <input type="text" class="form-control border-danger" value="{{ choice }}"
+                                                            name="incorrect_answer_{{ loop.index0 }}" required>
+                                                    </div>
+                                                    {% endfor %}
+                                                </div>
+
+                                                <!-- Save Button -->
+                                                <button type="submit" class="btn btn-sm btn-outline-purple">
+                                                    <i class="fas fa-save me-1"></i>Save Changes
                                                 </button>
-                                            </div>
+                                            </form>
                                         </div>
                                         {% endfor %}
                                     </div>

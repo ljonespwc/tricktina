@@ -45,8 +45,8 @@ class AdminManager {
         }
 
         // Answer edit forms
-        document.querySelectorAll('.save-answer').forEach(button => {
-            button.addEventListener('click', (e) => this.handleAnswerSave(e));
+        document.querySelectorAll('.category-edit-form').forEach(form => {
+            form.addEventListener('submit', (e) => this.handleCategoryEdit(e));
         });
 
         // Regenerate buttons
@@ -117,19 +117,35 @@ class AdminManager {
         }
     }
 
-    async handleAnswerSave(e) {
-        const button = e.currentTarget;
-        const categoryId = button.dataset.categoryId;
-        const input = document.querySelector(`.answer-input[data-category-id="${categoryId}"]`);
-        const newAnswer = input.value.trim();
+    async handleCategoryEdit(e) {
+        e.preventDefault();
+        const form = e.target;
+        const categoryId = form.dataset.categoryId;
+        const submitButton = form.querySelector('button[type="submit"]');
 
-        if (!newAnswer) {
-            this.showError('Answer cannot be empty');
-            return;
+        // Check for empty fields
+        const formData = new FormData(form);
+        for (let [key, value] of formData.entries()) {
+            if (!value.trim()) {
+                this.showError('All fields are required');
+                return;
+            }
         }
 
         try {
-            this.setLoading(button, true);
+            this.setLoading(submitButton, true);
+            
+            // Get the correct answer
+            const correctAnswer = formData.get('correct_answer').trim();
+            
+            // Get all incorrect answers
+            const incorrectAnswers = [];
+            for (let i = 0; i < 5; i++) {
+                const answer = formData.get(`incorrect_answer_${i}`);
+                if (answer) {
+                    incorrectAnswers.push(answer.trim());
+                }
+            }
 
             const response = await fetch(`/admin/category/${categoryId}/update`, {
                 method: 'POST',
@@ -137,24 +153,26 @@ class AdminManager {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    answer: newAnswer
+                    name: formData.get('category_name').trim(),
+                    question: formData.get('question').trim(),
+                    answer: correctAnswer,
+                    answer_choices: incorrectAnswers
                 })
             });
 
+            const data = await response.json();
             if (!response.ok) {
-                const data = await response.json();
-                throw new Error(data.error || 'Failed to update answer');
+                throw new Error(data.error || 'Failed to update category');
             }
 
-            this.showSuccess('Answer updated successfully!');
+            this.showSuccess(data.message || 'Category updated successfully!', form);
 
         } catch (error) {
-            console.error('Error updating answer:', error);
-            this.showError(error.message || 'Failed to update answer');
+            this.showError(error.message || 'Failed to update category', form);
         } finally {
-            this.setLoading(button, false);
-            button.disabled = false;  // Ensure button is re-enabled
-            button.innerHTML = '<i class="fas fa-save"></i>';  // Reset button content
+            this.setLoading(submitButton, false);
+            submitButton.disabled = false;
+            submitButton.innerHTML = '<i class="fas fa-save me-1"></i>Save Changes';
         }
     }
 
@@ -590,7 +608,7 @@ class AdminManager {
         }
     }
 
-    showSuccess(message) {
+    showSuccess(message, form = null) {
         const successDiv = document.createElement('div');
         successDiv.className = 'alert alert-success alert-dismissible fade show';
         successDiv.innerHTML = `
@@ -598,12 +616,31 @@ class AdminManager {
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         `;
 
-        const container = document.querySelector('.container');
-        container.insertBefore(successDiv, container.firstChild);
+        // If a form is provided (for category edits), insert before the form
+        // Otherwise fall back to the container
+        const targetElement = form || document.querySelector('.container');
+        targetElement.parentNode.insertBefore(successDiv, targetElement);
 
-        // Auto-dismiss after 5 seconds
         setTimeout(() => {
             successDiv.remove();
+        }, 5000);
+    }
+
+    showError(message, form = null) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'alert alert-danger alert-dismissible fade show';
+        errorDiv.innerHTML = `
+            ${this.escapeHtml(message)}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+
+        // If a form is provided (for category edits), insert before the form
+        // Otherwise fall back to the container
+        const targetElement = form || document.querySelector('.container');
+        targetElement.parentNode.insertBefore(errorDiv, targetElement);
+
+        setTimeout(() => {
+            errorDiv.remove();
         }, 5000);
     }
 
@@ -634,23 +671,6 @@ class AdminManager {
         if (message) {
             this.loadingMessage.textContent = message;
         }
-    }
-
-    showError(message) {
-        const errorDiv = document.createElement('div');
-        errorDiv.className = 'alert alert-danger alert-dismissible fade show';
-        errorDiv.innerHTML = `
-            ${this.escapeHtml(message)}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
-
-        const container = document.querySelector('.container');
-        container.insertBefore(errorDiv, container.firstChild);
-
-        // Auto-dismiss after 5 seconds
-        setTimeout(() => {
-            errorDiv.remove();
-        }, 5000);
     }
 
     initializeTooltips() {

@@ -2010,25 +2010,47 @@ def generate_preview():
     
 @bp.route('/admin/category/<int:category_id>/update', methods=['POST'])
 @login_required
-def update_category_answer(category_id):
+def update_category(category_id):
     if current_user.role != 'admin':
-        return jsonify({'error': 'Unauthorized'}), 403
+        return jsonify({'error': 'Unauthorized access'}), 403
         
     try:
         data = request.get_json()
-        new_answer = data.get('answer')
+        name = data.get('name', '').strip()
+        question = data.get('question', '').strip()
+        answer = data.get('answer', '').strip()
+        answer_choices = data.get('answer_choices', [])
         
-        if not new_answer:
-            return jsonify({'error': 'Answer is required'}), 400
+        # Validate all required fields
+        if not all([name, question, answer]):
+            return jsonify({'error': 'All fields are required'}), 400
+            
+        # Validate answer choices
+        if len(answer_choices) != 5:
+            return jsonify({'error': 'Must have exactly 5 incorrect answer choices'}), 400
+            
+        # Make sure correct answer is NOT in the answer choices
+        if answer in answer_choices:
+            return jsonify({'error': 'Correct answer should not be in the list of incorrect answers'}), 400
             
         category = Category.query.get_or_404(category_id)
-        category.answer = new_answer
+        
+        # Update all fields
+        category.name = name
+        category.question = question
+        category.answer = answer
+        category.answer_choices = answer_choices
+        
         db.session.commit()
         
-        return jsonify({'success': True})
+        return jsonify({
+            'success': True,
+            'message': 'Category updated successfully!'
+        })
         
     except Exception as e:
         db.session.rollback()
+        print(f"Error updating category: {str(e)}")  # Keep the logging
         return jsonify({'error': str(e)}), 500
 
 @bp.route('/challenge/<int:challenge_id>/share-text')
