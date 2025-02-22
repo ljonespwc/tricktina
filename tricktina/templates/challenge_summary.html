@@ -318,70 +318,28 @@
 
 <!-- Make social sharing functions global -->
 <script>
-    // Facebook SDK initialization
-    window.fbAsyncInit = function () {
-        FB.init({
-            appId: '1668151973740828',
-            version: 'v18.0',
-            xfbml: true,  // Add this
-            status: true  // Add this to check login status
-        });
+    // Remove Facebook SDK initialization and loading code
+    // (No need for window.fbAsyncInit or the SDK script tag)
 
-        // Enable the share button once FB SDK is loaded
-        document.querySelector('.btn-facebook').disabled = false;
-    };
-
-    // Load Facebook SDK
-    (function (d, s, id) {
-        var js, fjs = d.getElementsByTagName(s)[0];
-        if (d.getElementById(id)) return;
-        js = d.createElement(s); js.id = id;
-        js.src = "https://connect.facebook.net/en_US/sdk.js";
-        fjs.parentNode.insertBefore(js, fjs);
-    }(document, 'script', 'facebook-jssdk'));
-
-    // Your existing sharing functions
+    // Sharing functions
     window.shareOnFacebook = function () {
         const shareText = document.querySelector('.share-text')?.textContent;
         if (!shareText) return;
-
         const lines = shareText.split('\n');
         const url = lines.pop(); // Get the URL from the last line
+        const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
 
-        // Try SDK method first
-        if (typeof FB !== 'undefined' && FB.ui) {
-            FB.ui({
-                method: 'share',
-                href: url,
-                quote: shareText,
-                display: 'popup'
-            }, function (response) {
-                if (response && response.error_message === "User opted out of platform") {
-                    // Fall back to basic share URL if user opted out
-                    useFallbackShare();
-                }
-            });
-        } else {
-            // Use fallback if FB SDK isn't available
-            useFallbackShare();
-        }
+        // Open in a popup window
+        const width = 550;
+        const height = 450;
+        const left = (window.screen.width - width) / 2;
+        const top = (window.screen.height - height) / 2;
 
-        function useFallbackShare() {
-            // Basic Facebook share URL
-            const fallbackUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-
-            // Open in a popup window
-            const width = 550;
-            const height = 450;
-            const left = (window.screen.width - width) / 2;
-            const top = (window.screen.height - height) / 2;
-
-            window.open(
-                fallbackUrl,
-                'facebook-share-dialog',
-                `width=${width},height=${height},top=${top},left=${left}`
-            );
-        }
+        window.open(
+            shareUrl,
+            'facebook-share-dialog',
+            `width=${width},height=${height},top=${top},left=${left}`
+        );
     };
 
     window.shareOnTwitter = function () {
