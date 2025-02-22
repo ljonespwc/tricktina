@@ -7,13 +7,6 @@
 <meta property="og:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
 <meta property="og:url"
     content="{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, ref=current_user.referral_code, _external=True) }}">
-<meta property="fb:app_id" content="1668151973740828">
-
-<!-- Twitter Card Tags -->
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="{{ progress.challenge.subject.name }} - Tricky Tina's Challenge">
-<meta name="twitter:description" content="I scored {{ progress.total_score }} points! Can you beat my score?">
-<meta name="twitter:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
 {% endblock %}
 
 {% block content %}
@@ -139,7 +132,7 @@
                         </div>
                     </div>
                     <!-- Share Achievement -->
-                    <h3 class="h5 mb-3">Share Your Achievement & Challenge Friends</h3>
+                    <h3 class="h5 mb-3">Share your results & challenge friends:</h3>
                     <!-- Add the share widget here -->
                     <div class="share-widget bg-dark rounded p-3 mb-4">
                         <div id="resultImage" class="mb-3">
@@ -150,7 +143,7 @@
                         </div>
                         <div class="text-center">
                             <button class="btn btn-purple mb-3" id="copyTextBtn">
-                                <i class="fas fa-copy me-2"></i>Copy ☝️ to Clipboard to Share Anywhere
+                                <i class="fas fa-copy me-2"></i>Copy ☝️ to share on Facebook, Twitter, in a text message, etc.
                             </button>
                             <div class="legend small text-light mt-2">
                                 <div class="d-flex justify-content-center gap-3">
@@ -162,18 +155,9 @@
                             </div>
                         </div>
                     </div>
-                    <!-- Social sharing buttons -->
-                    <div class="d-grid gap-2 mb-4">
-                        <button class="btn btn-facebook" onclick="shareOnFacebook()" disabled>
-                            <i class="fab fa-facebook-f me-2"></i>Share on Facebook
-                        </button>
-                        <button class="btn btn-dark" onclick="shareOnTwitter()" disabled>
-                            <i class="fab fa-twitter me-2"></i>Share on Twitter
-                        </button>
-                    </div>
             
                     <!-- Challenge Friends -->
-                    <h3 class="h5 mb-3">Just Want the Challenge Link to Share?</h3>
+                    <h3 class="h5 mb-3">Just want the link to share this game?</h3>
                     <div class="input-group">
                         <input type="text" class="form-control bg-light" id="shareUrl"
                             value="{{ url_for('main.start_challenge', challenge_id=progress.challenge_id, ref=current_user.referral_code, _external=True) }}"
@@ -182,9 +166,6 @@
                             data-bs-title="Copy to clipboard">
                             <i class="fas fa-copy"></i>
                         </button>
-                    </div>
-                    <div class="text-center mt-2">
-                        <small class="text-muted">Copy this link to challenge your friends!</small>
                     </div>
                 </div>
             </div>
@@ -315,39 +296,6 @@
 <script src="{{ url_for('static', filename='js/challenge_share.js') }}" type="module"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
 <script src="{{ url_for('static', filename='js/challenge-comparison.js') }}" type="module"></script>
-
-<!-- Make social sharing functions global -->
-<script>
-    // Remove Facebook SDK initialization and loading code
-    // (No need for window.fbAsyncInit or the SDK script tag)
-
-    // Sharing functions
-    window.shareOnFacebook = function () {
-        const shareText = document.querySelector('.share-text')?.textContent;
-        if (!shareText) return;
-        const lines = shareText.split('\n');
-        const url = lines.pop(); // Get the URL from the last line
-        const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-
-        // Open in a popup window
-        const width = 550;
-        const height = 450;
-        const left = (window.screen.width - width) / 2;
-        const top = (window.screen.height - height) / 2;
-
-        window.open(
-            shareUrl,
-            'facebook-share-dialog',
-            `width=${width},height=${height},top=${top},left=${left}`
-        );
-    };
-
-    window.shareOnTwitter = function () {
-        const shareText = document.querySelector('.share-text')?.textContent;
-        if (!shareText) return;
-        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`, '_blank');
-    };
-</script>
 
 <!-- Main functionality -->
 <script type="module">
