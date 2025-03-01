@@ -11,7 +11,7 @@ import os
 from openai import OpenAI
 from PIL import Image, ImageDraw, ImageFont
 from io import BytesIO
-from flask import send_file
+from flask import send_file, send_from_directory
 
 bp = Blueprint('main', __name__)
 game_manager = GameManager()
@@ -39,6 +39,10 @@ def not_found_error(error):
 def internal_error(error):
     db.session.rollback()
     return render_template('errors/500.html'), 500
+
+@bp.route('/manifest.json')
+def manifest():
+    return send_from_directory('static', 'manifest.json')
 
 @bp.route('/')
 def home():

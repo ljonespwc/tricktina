@@ -1,0 +1,18 @@
+{
+    "name": "Tricky Tina's Trivia",
+    "short_name": "Tricky Tina",
+    "description": "Test your knowledge with AI-powered trivia challenges!",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#7c3aed",
+    "theme_color": "#7c3aed",
+    "orientation": "portrait-primary",
+    "icons": [
+        {
+            "src": "/static/images/tina-avatar-2.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}

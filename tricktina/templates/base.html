@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     {% block meta %}
     <!-- Default meta tags will be overridden by specific pages -->
@@ -13,16 +13,29 @@
     <meta property="og:url" content="{{ request.url }}">
     <meta property="og:site_name" content="Tricky Tina">
     <meta property="og:type" content="website">
-    
+
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Tricky Tina's Trivia Challenge">
     <meta name="twitter:description" content="Test your knowledge with AI-powered trivia challenges!">
     <meta name="twitter:image" content="{{ url_for('static', filename='images/tina-avatar-2.png', _external=True) }}">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     {% endblock %}
 
-    <!-- For iOS/Safari -->
+    <!-- PWA Support -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#7c3aed">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Tricky Tina's Trivia">
+
+    <!-- For iOS/Safari - Using your existing avatar image -->
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/tina-avatar-2.png') }}">
+    <!-- Add specific sizes for better iOS support -->
+    <link rel="apple-touch-icon" sizes="152x152"
+        href="{{ url_for('static', filename='images/tina-avatar-2-152x152.png') }}">
+    <link rel="apple-touch-icon" sizes="167x167"
+        href="{{ url_for('static', filename='images/tina-avatar-2-167x167.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180"
+        href="{{ url_for('static', filename='images/tina-avatar-2-180x180.png') }}">
 
     <title>Tricky Tina's Trivia{% block title %}{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -802,6 +815,12 @@
                         <a class="nav-link" href="{{ url_for('main.admin_dashboard') }}">Admin</a>
                     </li>
                     {% endif %}
+                    <!-- Add Install Button Here -->
+                    <li class="nav-item">
+                        <button id="installButton" class="nav-link btn btn-link d-none">
+                            <i class="fas fa-download me-1"></i>Install App
+                        </button>
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('profile.view') }}">
                             <i class="fas fa-user me-1"></i>Profile
@@ -843,16 +862,32 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
 
     <!-- Additional Scripts -->
-    {% block scripts %}{% endblock %}
+    {% block scripts %}
+    <!-- PWA Support -->
+    <script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}")
+                    .then(registration => {
+                        console.log('ServiceWorker registration successful');
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+    </script>
+    {% endblock %}
 
-<div id="tinaChatBubble" class="tina-chat-bubble">
-    <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}" class="tina-chat-avatar" alt="Tina">
-    <!-- Changed class name -->
-    <div class="chat-message" id="tinaMessage"></div>
-    <button class="close-chat" onclick="this.parentElement.classList.remove('show')">
-        <i class="fas fa-times"></i>
-    </button>
-</div>
+    <div id="tinaChatBubble" class="tina-chat-bubble">
+        <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}" class="tina-chat-avatar" alt="Tina">
+        <!-- Changed class name -->
+        <div class="chat-message" id="tinaMessage"></div>
+        <button class="close-chat" onclick="this.parentElement.classList.remove('show')">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
 
     <!-- Funstructions Modal -->
     <div class="modal fade" id="funstructionsModal" tabindex="-1">
