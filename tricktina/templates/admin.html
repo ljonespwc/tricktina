@@ -178,6 +178,14 @@
                                                         name="correct_answer" required>
                                                 </div>
 
+                                                <!-- Add Hint field here -->
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold text-info">
+                                                        <i class="fas fa-lightbulb me-1"></i>Hint:
+                                                    </label>
+                                                    <input type="text" class="form-control border-info" value="{{ category.hint }}" name="hint" required>
+                                                </div>
+
                                                 <!-- Incorrect Answers -->
                                                 <div class="mb-3">
                                                     <label class="form-label fw-bold text-danger">

@@ -2039,6 +2039,7 @@ def update_category(category_id):
         category.name = name
         category.question = question
         category.answer = answer
+        category.hint = data.get('hint', '').strip()  # Add this line
         category.answer_choices = answer_choices
         
         db.session.commit()

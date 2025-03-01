@@ -220,6 +220,7 @@ class AdminManager {
                     name: formData.get('category_name').trim(),
                     question: formData.get('question').trim(),
                     answer: correctAnswer,
+                    hint: formData.get('hint').trim(),
                     answer_choices: incorrectAnswers
                 })
             });
