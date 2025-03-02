@@ -134,13 +134,13 @@ class VotableChallenge(db.Model):
     
     @staticmethod
     def get_next_monday() -> datetime.datetime:
-        """Get next Monday at midnight UTC"""
+        """Get next Monday at 7:00 AM UTC (11:00 PM PT Sunday)"""
         today = datetime.datetime.utcnow().date()
         days_ahead = (7 - today.weekday()) % 7  # 0 = Monday, so this gives days until next Monday
         if days_ahead == 0:  # If today is Monday, go to next Monday
             days_ahead = 7
         next_monday = today + datetime.timedelta(days=days_ahead)
-        return datetime.datetime.combine(next_monday, datetime.time(0, 0))
+        return datetime.datetime.combine(next_monday, datetime.time(7, 0))  # 7:00 AM UTC
     
     @property
     def is_voting_open(self) -> bool:
