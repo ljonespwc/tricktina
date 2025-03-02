@@ -140,7 +140,7 @@ class VotableChallenge(db.Model):
         if days_ahead == 0:  # If today is Monday, go to next Monday
             days_ahead = 7
         next_monday = today + datetime.timedelta(days=days_ahead)
-        return datetime.datetime.combine(next_monday, datetime.time(7, 0))  # 7:00 AM UTC
+        return datetime.datetime.combine(next_monday, datetime.time(8, 0))  # 8:00 AM UTC
     
     @property
     def is_voting_open(self) -> bool:
