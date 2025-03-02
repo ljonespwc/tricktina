@@ -844,6 +844,22 @@
         </div>
     </nav>
 
+    {% if request.user_agent.platform == 'iphone' or request.user_agent.platform == 'ipad' %}
+    <div class="alert alert-info alert-dismissible fade show d-flex align-items-center" role="alert">
+        <div class="container d-flex align-items-center">
+            <i class="fab fa-apple me-2 fs-4"></i>
+            <div>
+                Want to install Tricky Tina on your device?
+                <button type="button" class="btn btn-link p-0 text-decoration-none" data-bs-toggle="modal"
+                    data-bs-target="#iosInstallModal">
+                    Learn how <i class="fas fa-arrow-right ms-1"></i>
+                </button>
+            </div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+        </div>
+    </div>
+    {% endif %}
+
     {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
     {% for category, message in messages %}
@@ -887,6 +903,67 @@
         <button class="close-chat" onclick="this.parentElement.classList.remove('show')">
             <i class="fas fa-times"></i>
         </button>
+    </div>
+
+    <!-- iOS Install Modal -->
+    <div class="modal fade" id="iosInstallModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fab fa-apple me-2"></i>Install Tricky Tina
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <img src="{{ url_for('static', filename='images/tina-avatar-2.png') }}" alt="Tricky Tina"
+                            class="img-fluid rounded-circle" style="max-width: 100px;">
+                    </div>
+                    <p class="text-center mb-4">Get quick access to your daily trivia challenges by installing Tricky Tina
+                        on your home screen!</p>
+                    <div class="steps">
+                        <div class="step mb-4 d-flex align-items-start">
+                            <div class="step-number bg-purple text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 28px; height: 28px; flex-shrink: 0;">1</div>
+                            <div>
+                                <div class="fw-bold mb-1">Tap the Share Button</div>
+                                <div class="text-muted">
+                                    <i class="fas fa-share-square me-1"></i>
+                                    Look for the share icon in your Safari browser
+                                </div>
+                            </div>
+                        </div>
+                        <div class="step mb-4 d-flex align-items-start">
+                            <div class="step-number bg-purple text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 28px; height: 28px; flex-shrink: 0;">2</div>
+                            <div>
+                                <div class="fw-bold mb-1">Add to Home Screen</div>
+                                <div class="text-muted">
+                                    <i class="fas fa-plus-square me-1"></i>
+                                    Select "Add to Home Screen" from the share menu
+                                </div>
+                            </div>
+                        </div>
+                        <div class="step d-flex align-items-start">
+                            <div class="step-number bg-purple text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 28px; height: 28px; flex-shrink: 0;">3</div>
+                            <div>
+                                <div class="fw-bold mb-1">Complete Installation</div>
+                                <div class="text-muted">
+                                    <i class="fas fa-check-circle me-1"></i>
+                                    Tap "Add" to create your Tricky Tina app icon
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Maybe Later</button>
+                    <button type="button" class="btn btn-purple" data-bs-dismiss="modal">Got It!</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Funstructions Modal -->
