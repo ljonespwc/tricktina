@@ -844,7 +844,7 @@
         </div>
     </nav>
 
-
+    {% if request.user_agent.platform == 'iphone' or request.user_agent.platform == 'ipad' %}
     <div class="alert alert-info alert-dismissible fade show d-flex align-items-center" role="alert">
         <div class="container d-flex align-items-center">
             <i class="fab fa-apple me-2 fs-4"></i>
@@ -858,7 +858,7 @@
             <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
         </div>
     </div>
-
+    {% endif %}
 
     {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
