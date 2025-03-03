@@ -886,8 +886,8 @@ def global_leaderboard():
             )).desc()
         )
 
-        # Get top 20 BEFORE checking user rank
-        leaderboard = base_query.limit(20).all()
+        # Get top 10 BEFORE checking user rank
+        leaderboard = base_query.limit(10).all()
         
         leaderboard_data = [{
             'name': player.name,

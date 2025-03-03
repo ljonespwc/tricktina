@@ -205,11 +205,10 @@
                             <!-- Time Span Links -->
                             <div class="btn-group btn-group-sm">
                                 <button
-                                    class="btn btn-outline-secondary btn-sm {% if request.args.get('span', 'all-time') == 'all-time' %}active{% endif %}"
-                                    data-span="all-time">All Time</button>
-                                <button
-                                    class="btn btn-outline-secondary btn-sm {% if request.args.get('span') == '7-day' %}active{% endif %}"
+                                    class="btn btn-outline-secondary btn-sm {% if request.args.get('span', '7-day') == '7-day' %}active{% endif %}"
                                     data-span="7-day">7 Days</button>
+                                <button class="btn btn-outline-secondary btn-sm {% if request.args.get('span') == 'all-time' %}active{% endif %}"
+                                    data-span="all-time">All Time</button>
                             </div>
                         </div>
                     </div>

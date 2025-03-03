@@ -9,7 +9,7 @@ export class LeaderboardManager {
         // MODIFY: Get both filter and span from URL
         const urlParams = new URLSearchParams(window.location.search);
         this.currentFilter = urlParams.get('filter') || 'global';
-        this.currentSpan = urlParams.get('span') || 'all-time';  // ADD THIS LINE
+        this.currentSpan = urlParams.get('span') || '7-day';  // Changed from 'all-time'
         
         // REPLACE initializeFilters() with initializeControls()
         this.initializeControls();
