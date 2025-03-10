@@ -30,6 +30,27 @@ class GameManager {
         this.initializeBonusElements();  // This creates timer display with correct time
         this.initializeHintSystem();
         this.bindEvents();
+        
+        // Show welcome message if this is a new game
+        this.showWelcomeMessage();
+    }
+
+    async showWelcomeMessage() {
+        // Get challenge name from the page
+        const challengeName = document.querySelector('h1')?.textContent;
+        const difficulty = document.querySelector('[data-difficulty]')?.dataset.difficulty;
+        
+        if (challengeName && difficulty) {
+            // Only show welcome message if no categories are completed yet
+            const completedCategories = document.querySelectorAll('.category-card.complete');
+            if (completedCategories.length === 0) {
+                await this.tina.showMessage({
+                    type: 'welcome',
+                    challenge_name: challengeName,
+                    difficulty: difficulty
+                });
+            }
+        }
     }
 
     initializeTimer() {

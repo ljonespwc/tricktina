@@ -1769,6 +1769,8 @@ def get_tina_feedback(feedback_type):
         message = get_tina_level_completion(data)
     elif feedback_type == 'challenge_summary':
         message = get_tina_challenge_summary(data)
+    elif feedback_type == 'welcome':
+        message = get_tina_welcome_message(data)
     
     return jsonify({'message': message})
 
@@ -1815,6 +1817,24 @@ def get_tina_challenge_summary(data):
     {f'- Add ONE final sentence reminding them to vote on upcoming challenges!' if has_active_votes else ''}
     - Keep each sentence short and punchy
     - No pop culture references or emojis"""
+
+    response = client.chat.completions.create(
+        model="gpt-3.5-turbo",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.9,
+        max_tokens=60
+    )
+    return response.choices[0].message.content
+
+def get_tina_welcome_message(data):
+    """Generate Tina's welcome message for a new challenge"""
+    prompt = f"""You are Tina, a witty and friendly trivia host. Create a single sentence welcome message for a player starting:
+    Challenge: "{data['challenge_name']}"
+
+    Guidelines:
+    - Keep it light and encouraging
+    - No pop culture references or emojis
+    - Maximum 1 sentence"""
 
     response = client.chat.completions.create(
         model="gpt-3.5-turbo",
