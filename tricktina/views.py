@@ -1780,18 +1780,13 @@ def get_tina_level_completion(data):
     time_str = f"{minutes} minutes and {seconds} seconds" if minutes > 0 else f"{seconds} seconds"
 
     prompt = f"""You are Tina, a witty trivia game host. The player just completed:
-    Categories: {', '.join(data['categories'])}
-    Correct Categories: {', '.join(data['correct_categories'])}
-    Performance:
     - Difficulty: {data['difficulty']}
     - Score: {data['score']} points
     - Time: {time_str}
-    - {'Advancing to ' + data['next_difficulty'] + ' difficulty' if data.get('next_difficulty') else 'Completed the challenge'}
     - Speed Bonus: {data.get('speed_bonus', 0)} points
     - Perfect Score Bonus: {data.get('perfect_score_bonus', 0)} points
 
-    Give a brief, encouraging comment about their performance, time, and any bonuses on the level. Reference a couple categories they did well in.
-    Keep it friendly and genuine. Two sentences maximum."""
+    Give ONE encouraging sentence about their performance. If they earned any bonuses, mention ONE in a second sentence."""
 
     response = client.chat.completions.create(
         model="gpt-3.5-turbo",
@@ -1803,31 +1798,28 @@ def get_tina_level_completion(data):
 
 def get_tina_challenge_summary(data):
     """Generate Tina's comment for challenge summary page"""
-    prompt = f"""You are Tina, a friendly trivia game host. Create an encouraging message for this completed challenge:
+    # Check if there are active votable challenges
+    has_active_votes = VotableChallenge.get_active_challenges()
+    
+    prompt = f"""You are Tina, a friendly trivia game host. Create a brief message for this completed challenge:
 
     Performance:
     - Total Score: {data['total_score']}
     - Correct Answers: {data['correct_answers']}/15
     - Best Level: {data['best_difficulty']}
     {f'- Challenge: "{data["challenge_name"]}"' if 'challenge_name' in data else ''}
-    {f'- Total Bonuses: {data["total_bonus_points"]} points' if 'total_bonus_points' in data else ''}
-    {f'- Fastest Level: {data["fastest_level"]} ({data["best_time"]} seconds)' if 'fastest_level' in data and 'best_time' in data else ''}
-    {f'- Perfect Categories: {data["perfect_categories"]}' if 'perfect_categories' in data else ''}
-    {f'- Most Attempts: "{data["hardest_category"]}" ({data["max_attempts"]} attempts)' if 'hardest_category' in data and 'max_attempts' in data else ''}
 
     Guidelines:
-    - Reference specific categories they mastered
-    - Mention their best performance level
-    - Acknowledge speed bonuses if earned
-    - Keep it genuine and specific to their gameplay
-    - Three sentences maximum
-    - No pop culture references or emojis
-    """
+    - ONE sentence congratulating them on their achievement
+    - If they reached hard difficulty, add ONE sentence acknowledging that
+    {f'- Add ONE final sentence reminding them to vote on upcoming challenges!' if has_active_votes else ''}
+    - Keep each sentence short and punchy
+    - No pop culture references or emojis"""
 
     response = client.chat.completions.create(
         model="gpt-3.5-turbo",
         messages=[{"role": "user", "content": prompt}],
-        temperature=0.9,  # Lower temperature for more consistent responses
+        temperature=0.9,
         max_tokens=60
     )
     return response.choices[0].message.content

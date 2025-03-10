@@ -697,28 +697,28 @@
             z-index: 1050;
             display: flex;
             align-items: flex-start;
-            gap: 12px;
-            padding: 16px;
-            max-width: min(500px, 95vw);
+            gap: 16px;
+            padding: 20px;
+            max-width: min(600px, 95vw);
             max-height: none;
             overflow: visible;
             background: white;
-            border-radius: 16px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
             transition: all 0.3s ease;
             opacity: 0;
             transform: translateY(20px);
             
             /* Desktop positioning */
-            bottom: 24px;
-            right: 24px;
+            bottom: 32px;
+            right: 32px;
             
             /* Mobile positioning */
             @media (max-width: 768px) {
                 bottom: auto;
-                top: 24px;  /* Show at top on mobile */
-                left: 16px;
-                right: 16px;
+                top: 32px;
+                left: 20px;
+                right: 20px;
             }
         }
 
@@ -728,26 +728,26 @@
         }
 
         .tina-chat-avatar {
-            width: 48px;
-            height: 48px;
+            width: 56px;
+            height: 56px;
             border-radius: 50%;
             flex-shrink: 0;
-            display: none;  /* Hidden by default */
+            display: none;
         }
 
         .tina-chat-bubble.show .tina-chat-avatar {
-            display: block;  /* Only show when message is visible */
+            display: block;
         }
 
         .chat-message {
             flex-grow: 1;
-            font-size: 0.95rem;
-            line-height: 1.4;
+            font-size: 1.05rem;
+            line-height: 1.5;
             color: #1f2937;
-            padding-right: 24px;  /* Space for close button */
-            overflow: visible;           /* Ensure text isn't cut off */
-            white-space: normal;         /* Allow text to wrap */
-            word-wrap: break-word;       /* Break long words if needed */
+            padding-right: 32px;
+            overflow: visible;
+            white-space: normal;
+            word-wrap: break-word;
         }
 
         .close-chat {
