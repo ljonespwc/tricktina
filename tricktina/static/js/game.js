@@ -41,9 +41,9 @@ class GameManager {
         const difficulty = document.querySelector('[data-difficulty]')?.dataset.difficulty;
         
         if (challengeName && difficulty) {
-            // Only show welcome message if no categories are completed yet
+            // Only show welcome message if this is easy difficulty and no categories are completed yet
             const completedCategories = document.querySelectorAll('.category-card.complete');
-            if (completedCategories.length === 0) {
+            if (difficulty === 'easy' && completedCategories.length === 0) {
                 await this.tina.showMessage({
                     type: 'welcome',
                     challenge_name: challengeName,
