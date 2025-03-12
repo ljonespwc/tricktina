@@ -1,7 +1,6 @@
 from flask import Blueprint, render_template, jsonify, request
 from flask_login import login_required, current_user
-from .models import db, User, ChallengeProgress, TriviaTeam, GameSession, Challenge, Subject
-from sqlalchemy import func
+from .models import db, User, ChallengeProgress, Challenge, Subject
 
 # Create blueprint
 bp = Blueprint('profile', __name__)
@@ -53,7 +52,7 @@ def view():
 def update():
     try:
         data = request.get_json()
-        name = data.get('name', '').strip()  # Strip whitespace
+        name = data.get('name', '').strip()
         share_profile = data.get('share_profile')
         
         if not name:
